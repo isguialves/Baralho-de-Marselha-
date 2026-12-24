@@ -58,14 +58,14 @@ export default function CardInspectModal({
     const nextCardId = card?.id || null;
     if (!nextCardId) {
       if (prevCardIdRef.current) {
-        stopCardAmbient({ fadeMs: 650 });
+        stopCardAmbient({ fadeMs: 650, onlyIfCardId: prevCardIdRef.current });
         prevCardIdRef.current = null;
       }
       return;
     }
     prevCardIdRef.current = nextCardId;
     if (!immersiveEnabled) {
-      stopCardAmbient({ fadeMs: 180 });
+      stopCardAmbient({ fadeMs: 180, onlyIfCardId: nextCardId });
     } else {
       startCardAmbient(nextCardId, true);
     }
@@ -74,7 +74,7 @@ export default function CardInspectModal({
   useEffect(
     () => () => {
       if (prevCardIdRef.current) {
-        stopCardAmbient({ fadeMs: 220 });
+        stopCardAmbient({ fadeMs: 220, onlyIfCardId: prevCardIdRef.current });
         prevCardIdRef.current = null;
       }
     },
@@ -266,6 +266,8 @@ export default function CardInspectModal({
                     onClick={() => {
                       if (!immersiveEnabled && card?.id) {
                         startCardAmbient(card.id, true);
+                      } else if (immersiveEnabled && card?.id) {
+                        stopCardAmbient({ fadeMs: 180, onlyIfCardId: card.id });
                       }
                       onToggleImmersive();
                     }}

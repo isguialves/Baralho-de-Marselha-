@@ -1,9 +1,12 @@
-// Calm Spatial 8D HTML5 <audio> sound engine (inspired by "Moon over Still Water")
+// Unified Web Audio API 8D spatial sound engine — Lâmina (Tarot de Marselha)
 // Sound design principles:
-// - Routine navigation/taps/modals are HAPTIC ONLY (no tiring repetitive chirps)
-// - Audio is reserved strictly for ritual moments & semantic feedback
-// - Per-sound cooldowns, single-voice cutoffs, gentle volumes & micro pitch variation
+// - 100% Web Audio API on a SINGLE shared AudioContext (zero HTMLAudioElement conflicts on iOS Safari)
 // - iOS 'ambient' audioSession respects physical Silent/Ring switch
+// - Routine navigation/taps/modals are HAPTIC ONLY (no tiring repetitive chirps)
+// - Audio unlock & playback ALWAYS run BEFORE synthetic iOS Taptic switch clicks
+// - Deferred pending playback resumes seamlessly once iOS AudioContext transitions to 'running'
+
+import { CARD_AUDIO_LOOP_SEC, CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
 
 const IMMERSIVE_STORAGE_KEY = 'lamina_tarot_immersive_enabled';
 
@@ -19,6 +22,8 @@ const SOUND_FILES = {
   complete: '/sounds/complete.wav?v=m1',
   attune: '/sounds/attune.wav?v=m1',
 };
+
+const PRELOAD_UI_KINDS = ['swap', 'flip', 'daily', 'shuffle', 'cut', 'attune'];
 
 // Restrained, velvet levels so sounds feel atmospheric instead of intrusive
 const SOUND_VOLUMES = {
@@ -51,53 +56,56 @@ const SOUND_COOLDOWNS = {
 // Subtle organic pitch jitter for repeatable sounds so they don't feel robotic
 const PITCH_JITTER_KINDS = new Set(['swap', 'flip', 'correct']);
 
-// Single voice element per sound kind (never overlaps 3 copies of itself)
-const audioElements = new Map();
+const uiBufferCache = new Map();
+const pendingUiLoads = new Map();
 const lastPlayedAt = new Map();
+
 let audioSessionConfigured = false;
-let audioUnlocked = false;
 let webAudioUnlocked = false;
+let uiPreloadStarted = false;
 let sharedAudioCtx = null;
 let iosHapticLabel = null;
 let iosHapticInput = null;
 
-function getAudioCtx() {
-  if (typeof window === 'undefined') return null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!sharedAudioCtx) {
-    sharedAudioCtx = new Ctx();
-  }
-  return sharedAudioCtx;
-}
+// Attune sound state (Web Audio API)
+let activeAttuneSource = null;
+let activeAttuneGain = null;
+let pendingAttunePlayback = null;
+let attuneToken = 0;
 
-function unlockWebAudio() {
-  const ctx = getAudioCtx();
-  if (!ctx) return null;
-  try {
-    if (ctx.state !== 'running') {
-      const p = ctx.resume();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          webAudioUnlocked = true;
-        }).catch(() => {});
+// Card ambient loop state (Web Audio API)
+const cardBufferCache = new Map();
+const pendingCardLoads = new Map();
+let activeCardSource = null;
+let activeCardGain = null;
+let activeCardId = null;
+let pendingCardPlayback = null;
+let cardAmbientToken = 0;
+
+function decodeAudioBuffer(ctx, arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const onOk = (buf) => {
+      if (!settled) {
+        settled = true;
+        resolve(buf);
       }
-    }
-    if (!webAudioUnlocked) {
-      // 1-sample silent buffer unlocks Web Audio output on iOS Safari inside a user gesture
-      const silent = ctx.createBuffer(1, 1, 22050);
-      const src = ctx.createBufferSource();
-      src.buffer = silent;
-      src.connect(ctx.destination);
-      src.start(0);
-      if (ctx.state === 'running') {
-        webAudioUnlocked = true;
+    };
+    const onErr = (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
       }
+    };
+    try {
+      const maybePromise = ctx.decodeAudioData(arrayBuffer, onOk, onErr);
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(onOk, onErr);
+      }
+    } catch (err) {
+      onErr(err);
     }
-  } catch {
-    // Will retry on next user gesture
-  }
-  return ctx;
+  });
 }
 
 function configureIosAudioSession() {
@@ -112,18 +120,129 @@ function configureIosAudioSession() {
   }
 }
 
-function getAudioElement(kind) {
-  if (typeof Audio === 'undefined' || !SOUND_FILES[kind]) return null;
-  let el = audioElements.get(kind);
-  if (!el) {
-    el = new Audio(SOUND_FILES[kind]);
-    el.preload = 'auto';
-    el.playsInline = true;
-    el.setAttribute('playsinline', '');
-    el.volume = SOUND_VOLUMES[kind] ?? 0.3;
-    audioElements.set(kind, el);
+function flushPendingAttunePlayback() {
+  if (!pendingAttunePlayback || !sharedAudioCtx || sharedAudioCtx.state !== 'running') return;
+  const { buf, loop, token } = pendingAttunePlayback;
+  if (token !== attuneToken) {
+    pendingAttunePlayback = null;
+    return;
   }
-  return el;
+  pendingAttunePlayback = null;
+  startAttuneBufferNow(sharedAudioCtx, buf, loop, token);
+}
+
+function flushPendingCardPlayback() {
+  if (!pendingCardPlayback || !sharedAudioCtx || sharedAudioCtx.state !== 'running') return;
+  const { cardId, loopBuf, token } = pendingCardPlayback;
+  if (token !== cardAmbientToken || activeCardId !== cardId) {
+    pendingCardPlayback = null;
+    return;
+  }
+  pendingCardPlayback = null;
+  startCardBufferNow(sharedAudioCtx, cardId, loopBuf, token);
+}
+
+function handleAudioCtxStateChange() {
+  if (!sharedAudioCtx) return;
+  if (sharedAudioCtx.state === 'running') {
+    webAudioUnlocked = true;
+    flushPendingAttunePlayback();
+    flushPendingCardPlayback();
+  }
+}
+
+function getAudioCtx() {
+  if (typeof window === 'undefined') return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (sharedAudioCtx && sharedAudioCtx.state === 'closed') {
+    try {
+      sharedAudioCtx.removeEventListener('statechange', handleAudioCtxStateChange);
+    } catch {
+      // Ignore
+    }
+    sharedAudioCtx = null;
+    uiBufferCache.clear();
+    cardBufferCache.clear();
+    webAudioUnlocked = false;
+  }
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new Ctx();
+    try {
+      sharedAudioCtx.addEventListener('statechange', handleAudioCtxStateChange);
+    } catch {
+      sharedAudioCtx.onstatechange = handleAudioCtxStateChange;
+    }
+  }
+  return sharedAudioCtx;
+}
+
+function fetchAndDecodeUiSound(ctx, kind) {
+  if (!SOUND_FILES[kind]) return Promise.reject(new Error('Unknown sound'));
+  if (uiBufferCache.has(kind)) return Promise.resolve(uiBufferCache.get(kind));
+  if (pendingUiLoads.has(kind)) return pendingUiLoads.get(kind);
+
+  const url = SOUND_FILES[kind];
+  const promise = fetch(url)
+    .then((res) => {
+      if (!res.ok) throw new Error(`UI audio fetch failed: ${kind}`);
+      return res.arrayBuffer();
+    })
+    .then((ab) => decodeAudioBuffer(ctx, ab))
+    .then((buf) => {
+      uiBufferCache.set(kind, buf);
+      pendingUiLoads.delete(kind);
+      return buf;
+    })
+    .catch((err) => {
+      pendingUiLoads.delete(kind);
+      throw err;
+    });
+
+  pendingUiLoads.set(kind, promise);
+  return promise;
+}
+
+function preloadUiSoundsInBackground(ctx) {
+  if (uiPreloadStarted || !ctx) return;
+  uiPreloadStarted = true;
+  PRELOAD_UI_KINDS.forEach((kind) => {
+    fetchAndDecodeUiSound(ctx, kind).catch(() => {});
+  });
+}
+
+function unlockWebAudio() {
+  configureIosAudioSession();
+  const ctx = getAudioCtx();
+  if (!ctx) return null;
+  try {
+    if (ctx.state !== 'running') {
+      const p = ctx.resume();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (ctx.state === 'running') {
+            webAudioUnlocked = true;
+            flushPendingAttunePlayback();
+            flushPendingCardPlayback();
+          }
+        }).catch(() => {});
+      }
+    }
+    if (!webAudioUnlocked || ctx.state !== 'running') {
+      // 1-sample silent buffer unlocks Web Audio output on iOS Safari inside a user gesture
+      const silent = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+      if (ctx.state === 'running') {
+        webAudioUnlocked = true;
+      }
+    }
+  } catch {
+    // Will retry on next user gesture
+  }
+  return ctx;
 }
 
 function ensureIosHapticSwitch() {
@@ -161,49 +280,60 @@ function ensureIosHapticSwitch() {
 }
 
 function primeAudioOnFirstGesture() {
-  configureIosAudioSession();
-  ensureIosHapticSwitch();
-  unlockWebAudio();
-  if (audioUnlocked) return;
-  try {
-    Object.keys(SOUND_FILES)
-      .filter((k) => k !== 'attune')
-      .forEach((k) => getAudioElement(k));
-    const primer = getAudioElement('swap');
-    if (primer) {
-      const prevVol = primer.volume;
-      primer.volume = 0;
-      const p = primer.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          primer.pause();
-          primer.currentTime = 0;
-          primer.volume = prevVol;
-          audioUnlocked = true;
-        }).catch(() => {
-          primer.volume = prevVol;
-        });
-      } else {
-        primer.volume = prevVol;
-        audioUnlocked = true;
-      }
-    }
-  } catch {
-    // Will retry on next user interaction
+  const ctx = unlockWebAudio();
+  if (ctx) {
+    preloadUiSoundsInBackground(ctx);
   }
+  ensureIosHapticSwitch();
 }
 
 if (typeof window !== 'undefined') {
   configureIosAudioSession();
-  const handleGestureUnlock = () => {
-    // Always re-unlock if Web Audio is suspended/interrupted (common after iOS lock/background)
-    if (!audioUnlocked || !webAudioUnlocked || (sharedAudioCtx && sharedAudioCtx.state !== 'running')) {
+  const handleGestureUnlock = (ev) => {
+    if (ev && ev.isTrusted === false) return;
+    if (ev && (ev.target === iosHapticLabel || ev.target === iosHapticInput)) return;
+
+    const needsUnlock =
+      !webAudioUnlocked ||
+      !uiPreloadStarted ||
+      (sharedAudioCtx && sharedAudioCtx.state !== 'running') ||
+      Boolean(pendingCardPlayback) ||
+      Boolean(pendingAttunePlayback);
+
+    if (needsUnlock) {
       primeAudioOnFirstGesture();
+      if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+        flushPendingAttunePlayback();
+        flushPendingCardPlayback();
+      }
     }
   };
-  window.addEventListener('pointerdown', handleGestureUnlock, { capture: true, passive: true });
-  window.addEventListener('touchstart', handleGestureUnlock, { capture: true, passive: true });
+
+  window.addEventListener('touchend', handleGestureUnlock, { capture: true, passive: true });
+  window.addEventListener('pointerup', handleGestureUnlock, { capture: true, passive: true });
   window.addEventListener('click', handleGestureUnlock, { capture: true, passive: true });
+  window.addEventListener('keydown', handleGestureUnlock, { capture: true, passive: true });
+
+  const handlePageVisible = () => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    if (
+      sharedAudioCtx &&
+      sharedAudioCtx.state !== 'running' &&
+      (activeCardId || pendingCardPlayback || activeAttuneSource || pendingAttunePlayback)
+    ) {
+      configureIosAudioSession();
+      sharedAudioCtx
+        .resume()
+        .then(() => {
+          flushPendingAttunePlayback();
+          flushPendingCardPlayback();
+        })
+        .catch(() => {});
+    }
+  };
+
+  document.addEventListener('visibilitychange', handlePageVisible);
+  window.addEventListener('pageshow', handlePageVisible);
 }
 
 export function loadImmersivePreference() {
@@ -243,18 +373,43 @@ export function triggerHaptic(pattern = 8) {
     const label = ensureIosHapticSwitch();
     if (label) {
       label.click();
-      if (iosHapticInput && typeof iosHapticInput.checked === 'boolean') {
-        // Keep toggling naturally for crisp Taptic pulses
-      }
     }
   } catch {
     // Unsupported device
   }
 }
 
+function playUiBufferNow(ctx, kind, buf) {
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.playbackRate.value = PITCH_JITTER_KINDS.has(kind)
+      ? 0.975 + Math.random() * 0.05
+      : 1.0;
+
+    const gain = ctx.createGain();
+    gain.gain.value = SOUND_VOLUMES[kind] ?? 0.3;
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.onended = () => {
+      try {
+        source.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore
+      }
+    };
+    source.start(0);
+  } catch {
+    // Safely ignore playback errors
+  }
+}
+
 function playSoundFile(kind) {
   if (!SOUND_FILES[kind]) return; // Haptic-only event (e.g. 'tap', 'modal')
-  configureIosAudioSession();
+  const ctx = unlockWebAudio();
+  if (!ctx) return;
 
   const now = performance.now ? performance.now() : Date.now();
   const minGap = SOUND_COOLDOWNS[kind] ?? 180;
@@ -262,30 +417,41 @@ function playSoundFile(kind) {
   if (now - last < minGap) return;
   lastPlayedAt.set(kind, now);
 
-  const el = getAudioElement(kind);
-  if (!el) return;
-  try {
-    el.pause();
-    el.currentTime = 0;
-    el.volume = SOUND_VOLUMES[kind] ?? 0.3;
-    if (PITCH_JITTER_KINDS.has(kind)) {
-      el.playbackRate = 0.975 + Math.random() * 0.05;
+  const triggeredAt = now;
+  const launch = (buf) => {
+    const elapsed = (performance.now ? performance.now() : Date.now()) - triggeredAt;
+    if (elapsed > 650) return; // Avoid delayed stale UI sound after slow first fetch
+    if (ctx.state === 'running') {
+      playUiBufferNow(ctx, kind, buf);
     } else {
-      el.playbackRate = 1.0;
+      ctx
+        .resume()
+        .then(() => {
+          const late = (performance.now ? performance.now() : Date.now()) - triggeredAt;
+          if (late <= 650 && ctx.state === 'running') {
+            playUiBufferNow(ctx, kind, buf);
+          }
+        })
+        .catch(() => {});
     }
-    const playPromise = el.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
-    }
-  } catch {
-    // Safely ignore playback errors
+  };
+
+  if (uiBufferCache.has(kind)) {
+    launch(uiBufferCache.get(kind));
+    return;
   }
+
+  fetchAndDecodeUiSound(ctx, kind).then(launch).catch(() => {});
 }
 
 export function triggerImmersive(kind, enabled) {
   if (!enabled) return;
 
-  // 1. Synchronous haptic pulse (subtle for routine UI, expressive for rituals)
+  // 1. Unlock & play Web Audio BEFORE synthetic iOS Taptic switch label.click()
+  unlockWebAudio();
+  playSoundFile(kind);
+
+  // 2. Synchronous haptic pulse (subtle for routine UI, expressive for rituals)
   if (kind === 'tap' || kind === 'modal') triggerHaptic(6);
   else if (kind === 'swap') triggerHaptic(10);
   else if (kind === 'shuffle') triggerHaptic([12, 28, 12, 28, 16]);
@@ -296,122 +462,192 @@ export function triggerImmersive(kind, enabled) {
   else if (kind === 'correct') triggerHaptic([10, 16, 12]);
   else if (kind === 'wrong') triggerHaptic([20, 26, 20]);
   else if (kind === 'complete') triggerHaptic([12, 22, 14, 22, 24]);
-
-  // 2. Refined spatial 8D sound (strictly skipped for 'tap' and 'modal'!)
-  playSoundFile(kind);
 }
 
-let attuneFadeTimer = null;
+function stopActiveAttuneNodes(fadeMs = 420) {
+  const src = activeAttuneSource;
+  const gain = activeAttuneGain;
+  activeAttuneSource = null;
+  activeAttuneGain = null;
+  if (!src || !gain || !sharedAudioCtx) return;
 
-/**
- * Starts the 10-second 8D spatial meditation sound (must be called inside user gesture on iOS).
- * Supports loop=true for indeterminate waits like Gemini AI generation.
- */
-export function startAttuneAudio(enabled, { loop = false } = {}) {
-  if (!enabled) return;
-  configureIosAudioSession();
-  if (attuneFadeTimer) {
-    window.clearInterval(attuneFadeTimer);
-    attuneFadeTimer = null;
-  }
-  const el = getAudioElement('attune');
-  if (!el) return;
-  try {
-    el.pause();
-    el.loop = Boolean(loop);
-    el.currentTime = 0;
-    el.playbackRate = 1.0;
-    el.volume = SOUND_VOLUMES.attune ?? 0.4;
-    const p = el.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
+  const ctx = sharedAudioCtx;
+  const now = ctx.currentTime;
+  const fadeSec = Math.max(0.02, (fadeMs || 0) / 1000);
+
+  const cleanup = () => {
+    try {
+      src.stop();
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      // Already stopped
     }
+  };
+
+  try {
+    gain.gain.cancelScheduledValues(now);
+    const currentVal = Math.max(0.0001, gain.gain.value);
+    gain.gain.setValueAtTime(currentVal, now);
+    if (fadeMs > 0 && ctx.state === 'running') {
+      gain.gain.linearRampToValueAtTime(0, now + fadeSec);
+      window.setTimeout(cleanup, fadeMs + 60);
+    } else {
+      cleanup();
+    }
+  } catch {
+    cleanup();
+  }
+}
+
+function startAttuneBufferNow(ctx, buf, loop, token) {
+  if (token !== attuneToken) return;
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.loop = Boolean(loop);
+
+    const gain = ctx.createGain();
+    const targetVol = SOUND_VOLUMES.attune ?? 0.4;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(targetVol, now + 0.14);
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.onended = () => {
+      if (activeAttuneSource === source) {
+        activeAttuneSource = null;
+        activeAttuneGain = null;
+      }
+      try {
+        source.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore
+      }
+    };
+    source.start(0);
+
+    activeAttuneSource = source;
+    activeAttuneGain = gain;
   } catch {
     // Safely ignore playback errors
   }
 }
 
 /**
- * Gracefully fades out and stops the 8D meditation sound.
+ * Starts the 10-second 8D spatial meditation sound on the unified Web Audio context.
+ * Supports loop=true for indeterminate waits like Gemini AI generation.
  */
-export function stopAttuneAudio({ fadeMs = 420 } = {}) {
-  if (attuneFadeTimer) {
-    window.clearInterval(attuneFadeTimer);
-    attuneFadeTimer = null;
-  }
-  const el = audioElements.get('attune');
-  if (!el || el.paused) return;
+export function startAttuneAudio(enabled, { loop = false } = {}) {
+  if (!enabled) return;
+  const ctx = unlockWebAudio();
+  if (!ctx) return;
 
-  if (!fadeMs || fadeMs <= 0) {
-    try {
-      el.pause();
-      el.currentTime = 0;
-      el.loop = false;
-      el.volume = SOUND_VOLUMES.attune ?? 0.4;
-    } catch {
-      // Ignore
+  stopActiveAttuneNodes(160);
+  pendingAttunePlayback = null;
+  const token = (attuneToken += 1);
+
+  const launch = (buf) => {
+    if (token !== attuneToken) return;
+    if (ctx.state === 'running') {
+      startAttuneBufferNow(ctx, buf, loop, token);
+    } else {
+      pendingAttunePlayback = { buf, loop, token };
+      ctx
+        .resume()
+        .then(() => {
+          flushPendingAttunePlayback();
+        })
+        .catch(() => {});
     }
+  };
+
+  if (uiBufferCache.has('attune')) {
+    launch(uiBufferCache.get('attune'));
     return;
   }
 
-  const startVol = el.volume;
-  const steps = 12;
-  const stepMs = Math.max(16, Math.round(fadeMs / steps));
-  let step = 0;
-  attuneFadeTimer = window.setInterval(() => {
-    step += 1;
-    const nextVol = Math.max(0, startVol * (1 - step / steps));
-    try {
-      el.volume = nextVol;
-      if (step >= steps) {
-        window.clearInterval(attuneFadeTimer);
-        attuneFadeTimer = null;
-        el.pause();
-        el.currentTime = 0;
-        el.loop = false;
-        el.volume = SOUND_VOLUMES.attune ?? 0.4;
-      }
-    } catch {
-      window.clearInterval(attuneFadeTimer);
-      attuneFadeTimer = null;
-    }
-  }, stepMs);
+  fetchAndDecodeUiSound(ctx, 'attune').then(launch).catch(() => {});
 }
 
-const cardBufferCache = new Map();
-let activeCardSource = null;
-let activeCardGain = null;
-let activeCardId = null;
-let cardAmbientToken = 0;
+/**
+ * Gracefully fades out and stops the 8D meditation sound.
+ */
+export function stopAttuneAudio({ fadeMs = 420 } = {}) {
+  attuneToken += 1;
+  pendingAttunePlayback = null;
+  stopActiveAttuneNodes(fadeMs);
+}
 
 /**
- * Builds a sample-accurate, mathematically seamless looping AudioBuffer by:
- * 1. Trimming any AAC encoder priming silence at the start/end.
- * 2. Applying a short 140ms equal-power crossfade across the loop boundary.
+ * Builds a sample-accurate, mathematically seamless looping AudioBuffer for AAC .m4a:
+ * 1. Scans across all channels to trim exact AAC encoder priming silence (up to 80ms).
+ * 2. Slices to the exact known musical loop length L (from CARD_AUDIO_LOOP_SEC) so tempo
+ *    never drifts across bars.
+ * 3. Blends the extra wrapped continuation tail past L into the head with a 25ms equal-power
+ *    crossfade for zero click and unbroken chamber reverb.
  */
-function buildSeamlessLoopBuffer(ctx, rawBuffer) {
+function buildSeamlessLoopBuffer(ctx, rawBuffer, expectedLoopSec = 0) {
   const sr = rawBuffer.sampleRate;
   const numCh = rawBuffer.numberOfChannels;
   const totalLen = rawBuffer.length;
-  const ch0 = rawBuffer.getChannelData(0);
 
-  // Trim ONLY small AAC encoder priming/padding silence (max 120ms each side)
-  // so intentional meditative silence in sparse cards (stop, isolation, space) is preserved!
-  const thr = 0.0004;
-  const maxTrim = Math.floor(0.12 * sr);
+  const thr = 0.0008;
+  const maxTrim = Math.min(Math.floor(0.08 * sr), totalLen);
   let start = 0;
-  while (start < Math.min(maxTrim, totalLen) && Math.abs(ch0[start]) < thr) start += 1;
+  outer: for (let i = 0; i < maxTrim; i += 1) {
+    for (let c = 0; c < numCh; c += 1) {
+      if (Math.abs(rawBuffer.getChannelData(c)[i]) >= thr) {
+        start = i;
+        break outer;
+      }
+    }
+  }
+
+  const targetLen = expectedLoopSec > 0 ? Math.round(expectedLoopSec * sr) : 0;
+  const exactXf = Math.floor(0.025 * sr);
+
+  if (targetLen > sr * 4 && start + targetLen + exactXf <= totalLen) {
+    const outBuf = ctx.createBuffer(numCh, targetLen, sr);
+    for (let c = 0; c < numCh; c += 1) {
+      const src = rawBuffer.getChannelData(c);
+      const dst = outBuf.getChannelData(c);
+      for (let i = 0; i < targetLen; i += 1) {
+        dst[i] = src[start + i];
+      }
+      for (let i = 0; i < exactXf; i += 1) {
+        const t = i / exactXf;
+        const fadeIn = Math.sin(t * Math.PI * 0.5);
+        const fadeOut = Math.cos(t * Math.PI * 0.5);
+        const headSample = src[start + i];
+        const tailContSample = src[start + targetLen + i];
+        dst[i] = headSample * fadeIn + tailContSample * fadeOut;
+      }
+    }
+    return outBuf;
+  }
+
+  // Defensive fallback if continuation tail is unavailable
   let end = totalLen - 1;
   const minEnd = Math.max(start, totalLen - 1 - maxTrim);
-  while (end > minEnd && Math.abs(ch0[end]) < thr) end -= 1;
+  while (end > minEnd) {
+    let loud = false;
+    for (let c = 0; c < numCh; c += 1) {
+      if (Math.abs(rawBuffer.getChannelData(c)[end]) >= thr) {
+        loud = true;
+        break;
+      }
+    }
+    if (loud) break;
+    end -= 1;
+  }
 
-  // Fallback if buffer looks too short after trim
   const trimmedLen = end - start + 1;
   const useStart = trimmedLen > sr * 4 ? start : 0;
   const useLen = trimmedLen > sr * 4 ? trimmedLen : totalLen;
-
-  // Equal-power 140ms crossfade folded from the tail into the head
-  const xf = Math.min(Math.floor(0.14 * sr), Math.floor(useLen * 0.1));
+  const xf = Math.min(Math.floor(0.04 * sr), Math.floor(useLen * 0.05));
   const outLen = Math.max(1, useLen - xf);
   const outBuf = ctx.createBuffer(numCh, outLen, sr);
 
@@ -425,9 +661,7 @@ function buildSeamlessLoopBuffer(ctx, rawBuffer) {
       const t = i / xf;
       const fadeIn = Math.sin(t * Math.PI * 0.5);
       const fadeOut = Math.cos(t * Math.PI * 0.5);
-      const headSample = src[useStart + i];
-      const tailSample = src[useStart + outLen + i];
-      dst[i] = headSample * fadeIn + tailSample * fadeOut;
+      dst[i] = src[useStart + i] * fadeIn + src[useStart + outLen + i] * fadeOut;
     }
   }
   return outBuf;
@@ -469,162 +703,175 @@ function stopActiveCardNodes(fadeMs = 600) {
   }
 }
 
-function decodeAudioBuffer(ctx, arrayBuffer) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const onOk = (buf) => {
-      if (!settled) {
-        settled = true;
-        resolve(buf);
+const CARD_CACHE_MAX = 20;
+
+function getCachedCardBuffer(cardId) {
+  if (!cardBufferCache.has(cardId)) return null;
+  const buf = cardBufferCache.get(cardId);
+  // Refresh LRU recency
+  cardBufferCache.delete(cardId);
+  cardBufferCache.set(cardId, buf);
+  return buf;
+}
+
+function setCachedCardBuffer(cardId, buf) {
+  if (cardBufferCache.has(cardId)) {
+    cardBufferCache.delete(cardId);
+  }
+  cardBufferCache.set(cardId, buf);
+  while (cardBufferCache.size > CARD_CACHE_MAX) {
+    let evicted = false;
+    for (const key of cardBufferCache.keys()) {
+      if (key !== activeCardId && key !== cardId) {
+        cardBufferCache.delete(key);
+        evicted = true;
+        break;
       }
-    };
-    const onErr = (err) => {
-      if (!settled) {
-        settled = true;
-        reject(err);
-      }
-    };
-    try {
-      const maybePromise = ctx.decodeAudioData(arrayBuffer, onOk, onErr);
-      if (maybePromise && typeof maybePromise.then === 'function') {
-        maybePromise.then(onOk, onErr);
-      }
-    } catch (err) {
-      onErr(err);
     }
-  });
+    if (!evicted) break;
+  }
 }
 
-const CARD_AUDIO_VERSION = 'm1';
-const pendingCardLoads = new Map();
+function fetchAndDecodeCard(ctx, cardId) {
+  const cached = getCachedCardBuffer(cardId);
+  if (cached) return Promise.resolve(cached);
+  if (pendingCardLoads.has(cardId)) return pendingCardLoads.get(cardId);
 
-function cardIdToSuitAudioKey(cardId) {
-  const id = String(cardId || '').toLowerCase();
-  if (id.startsWith('b')) return 'wands';
-  if (id.startsWith('c')) return 'cups';
-  if (id.startsWith('e')) return 'swords';
-  if (id.startsWith('d')) return 'coins';
-  return 'major';
-}
+  const url = `/sounds/cards/${cardId}.m4a?v=${CARD_AUDIO_VERSION}`;
+  const expectedLoopSec = CARD_AUDIO_LOOP_SEC[cardId] || 0;
 
-// Gentle pentatonic micro-ratios so every card feels harmonically unique without harsh pitch shifts
-const CARD_PITCH_RATIOS = [0.935, 0.96, 0.985, 1.0, 1.025, 1.05, 1.075];
-
-function cardIdToPlaybackRate(cardId) {
-  const numMatch = String(cardId || '').match(/\d+/);
-  const n = numMatch ? parseInt(numMatch[0], 10) : 0;
-  return CARD_PITCH_RATIOS[n % CARD_PITCH_RATIOS.length] || 1.0;
-}
-
-function fetchAndDecodeSuit(ctx, suitKey) {
-  if (cardBufferCache.has(suitKey)) return Promise.resolve(cardBufferCache.get(suitKey));
-  if (pendingCardLoads.has(suitKey)) return pendingCardLoads.get(suitKey);
-  const url = `/sounds/suits/${suitKey}.wav?v=${CARD_AUDIO_VERSION}`;
   const promise = fetch(url)
     .then((res) => {
-      if (!res.ok) throw new Error('Audio fetch failed');
+      if (!res.ok) throw new Error(`Card audio fetch failed: ${cardId}`);
       return res.arrayBuffer();
     })
     .then((ab) => decodeAudioBuffer(ctx, ab))
     .then((rawBuf) => {
-      const seamless = buildSeamlessLoopBuffer(ctx, rawBuf);
-      cardBufferCache.set(suitKey, seamless);
-      pendingCardLoads.delete(suitKey);
+      const seamless = buildSeamlessLoopBuffer(ctx, rawBuf, expectedLoopSec);
+      setCachedCardBuffer(cardId, seamless);
+      pendingCardLoads.delete(cardId);
       return seamless;
     })
     .catch((err) => {
-      pendingCardLoads.delete(suitKey);
+      pendingCardLoads.delete(cardId);
       throw err;
     });
-  pendingCardLoads.set(suitKey, promise);
+
+  pendingCardLoads.set(cardId, promise);
   return promise;
 }
 
+function startCardBufferNow(ctx, cardId, loopBuf, token) {
+  if (token !== cardAmbientToken || activeCardId !== cardId || ctx.state !== 'running') return;
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = loopBuf;
+    source.loop = true;
+    source.loopStart = 0;
+    source.loopEnd = loopBuf.duration;
+    // Exact original Renaissance tuning and tempo per card
+    source.playbackRate.value = 1.0;
+
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    const targetVol = 0.46;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(targetVol, now + 0.30);
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(0);
+
+    activeCardSource = source;
+    activeCardGain = gain;
+  } catch {
+    if (token === cardAmbientToken) {
+      activeCardId = null;
+    }
+  }
+}
+
 export function preloadCardAmbient(cardId) {
-  if (!cardId) return;
-  const suitKey = cardIdToSuitAudioKey(cardId);
-  if (cardBufferCache.has(suitKey)) return;
+  if (!cardId || !CARD_AUDIO_LOOP_SEC[cardId]) return;
+  if (cardBufferCache.has(cardId)) return;
   const ctx = getAudioCtx();
   if (!ctx) return;
-  fetchAndDecodeSuit(ctx, suitKey).catch(() => {});
+  fetchAndDecodeCard(ctx, cardId).catch(() => {});
 }
 
 /**
- * Starts the truly gapless 8D spatial ambient loop tailored to the card's Tarot suit/element
- * with subtle per-card pentatonic tuning. Uses Web Audio API (AudioBufferSourceNode + GainNode)
- * so looping has ZERO gap/cut and fade-in/fade-out work natively on iOS Safari.
+ * Starts the truly gapless Renaissance chamber music loop composed specifically for this card.
+ * Uses Web Audio API (AudioBufferSourceNode + GainNode) on the shared AudioContext.
+ * Never schedules a dead source on a suspended/interrupted iOS AudioContext — queues
+ * cleanly and starts the instant ctx.state transitions to 'running'.
  */
 export function startCardAmbient(cardId, enabled) {
   if (!enabled || !cardId) return;
-  configureIosAudioSession();
   const ctx = unlockWebAudio();
   if (!ctx) return;
 
-  const suitKey = cardIdToSuitAudioKey(cardId);
-
-  if (activeCardId === cardId && (activeCardSource || pendingCardLoads.has(suitKey))) {
-    if (ctx.state !== 'running') {
-      ctx.resume().catch(() => {});
+  if (
+    activeCardId === cardId &&
+    (activeCardSource || pendingCardLoads.has(cardId) || pendingCardPlayback?.cardId === cardId)
+  ) {
+    if (ctx.state === 'running' && pendingCardPlayback?.cardId === cardId) {
+      flushPendingCardPlayback();
+    } else if (ctx.state !== 'running') {
+      ctx
+        .resume()
+        .then(() => {
+          flushPendingCardPlayback();
+        })
+        .catch(() => {});
     }
     return;
   }
 
-  stopActiveCardNodes(240);
+  pendingCardPlayback = null;
+  stopActiveCardNodes(220);
   activeCardId = cardId;
 
   const token = (cardAmbientToken += 1);
 
   const launchBuffer = (loopBuf) => {
     if (token !== cardAmbientToken || activeCardId !== cardId) return;
-    try {
-      if (ctx.state !== 'running') {
-        ctx.resume().catch(() => {});
-      }
-      const source = ctx.createBufferSource();
-      source.buffer = loopBuf;
-      source.loop = true;
-      source.loopStart = 0;
-      source.loopEnd = loopBuf.duration;
-      source.playbackRate.value = cardIdToPlaybackRate(cardId);
-
-      const gain = ctx.createGain();
-      const now = ctx.currentTime;
-      const targetVol = 0.44;
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(targetVol, now + 0.28);
-
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.start(0);
-
-      activeCardSource = source;
-      activeCardGain = gain;
-    } catch {
-      if (token === cardAmbientToken) {
-        activeCardId = null;
-      }
+    if (ctx.state === 'running') {
+      startCardBufferNow(ctx, cardId, loopBuf, token);
+    } else {
+      pendingCardPlayback = { cardId, loopBuf, token };
+      ctx
+        .resume()
+        .then(() => {
+          flushPendingCardPlayback();
+        })
+        .catch(() => {});
     }
   };
 
-  if (cardBufferCache.has(suitKey)) {
-    launchBuffer(cardBufferCache.get(suitKey));
+  const cached = getCachedCardBuffer(cardId);
+  if (cached) {
+    launchBuffer(cached);
     return;
   }
 
-  fetchAndDecodeSuit(ctx, suitKey)
+  fetchAndDecodeCard(ctx, cardId)
     .then(launchBuffer)
     .catch(() => {
       if (token === cardAmbientToken && activeCardId === cardId) {
         activeCardId = null;
+        pendingCardPlayback = null;
       }
     });
 }
 
 /**
  * Smoothly fades out (via Web Audio GainNode — works on iOS Safari) and stops the card loop.
+ * When onlyIfCardId is provided, leaves playback untouched if a different card is now active.
  */
-export function stopCardAmbient({ fadeMs = 620 } = {}) {
+export function stopCardAmbient({ fadeMs = 620, onlyIfCardId = null } = {}) {
+  if (onlyIfCardId && activeCardId !== onlyIfCardId) return;
   cardAmbientToken += 1;
   activeCardId = null;
+  pendingCardPlayback = null;
   stopActiveCardNodes(fadeMs);
 }

@@ -58,7 +58,7 @@ function laminaPwaPlugin() {
 
       const swSource = `// Lâmina (Tarot de Marselha) Service Worker — Build ${buildHash}
 const CACHE_APP = 'lamina-tarot-app-${buildHash}';
-const CACHE_MEDIA = 'lamina-tarot-media-v1';
+const CACHE_MEDIA = 'lamina-tarot-media-v2';
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
@@ -86,7 +86,11 @@ self.addEventListener('activate', (event) => {
       .then((names) =>
         Promise.all(
           names
-            .filter((name) => name.startsWith('lamina-tarot-app-') && name !== CACHE_APP)
+            .filter(
+              (name) =>
+                (name.startsWith('lamina-tarot-app-') && name !== CACHE_APP) ||
+                (name.startsWith('lamina-tarot-media-') && name !== CACHE_MEDIA)
+            )
             .map((name) => caches.delete(name))
         )
       )

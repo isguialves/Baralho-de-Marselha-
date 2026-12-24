@@ -374,6 +374,8 @@ export default function App() {
 
   useEffect(() => {
     setHeaderMenuOpen(false);
+    setInspectItem(null);
+    stopCardAmbient({ fadeMs: 260 });
     const scrollTop = () => {
       try {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -422,8 +424,12 @@ export default function App() {
     setImmersiveEnabled((prev) => {
       const next = !prev;
       saveImmersivePreference(next);
-      if (next) triggerImmersive('tap', true);
-      else stopAttuneAudio({ fadeMs: 180 });
+      if (next) {
+        triggerImmersive('tap', true);
+      } else {
+        stopAttuneAudio({ fadeMs: 180 });
+        stopCardAmbient({ fadeMs: 180 });
+      }
       return next;
     });
   };
@@ -477,6 +483,21 @@ export default function App() {
       stopAttuneAudio({ fadeMs: 250 });
     }
   }, [activeTab, aiLoading]);
+
+  useEffect(() => {
+    if (dailyCard?.id) {
+      preloadCardAmbient(dailyCard.id);
+    }
+  }, [dailyCard?.id]);
+
+  useEffect(() => {
+    if (stage !== 'board' || !slots.length) return;
+    slots.forEach((s, idx) => {
+      if (s?.card?.id && (s.revealed || (mode === 'virtual' && idx === 0))) {
+        preloadCardAmbient(s.card.id);
+      }
+    });
+  }, [stage, slots, mode]);
 
   useEffect(() => () => stopAttuneAudio({ fadeMs: 0 }), []);
 
@@ -963,6 +984,10 @@ export default function App() {
   };
 
   const revealCard = (index) => {
+    const target = slots[index];
+    if (target?.card?.id) {
+      preloadCardAmbient(target.card.id);
+    }
     triggerImmersive('flip', immersiveEnabled);
     setSlots((prev) =>
       prev.map((s, i) => (i === index ? { ...s, revealed: true } : s))
@@ -970,6 +995,9 @@ export default function App() {
   };
 
   const revealAll = () => {
+    slots.forEach((s) => {
+      if (s?.card?.id) preloadCardAmbient(s.card.id);
+    });
     triggerImmersive('flip', immersiveEnabled);
     setSlots((prev) => prev.map((s) => ({ ...s, revealed: true })));
   };
@@ -1523,8 +1551,8 @@ export default function App() {
                         dailyCardReversed={dailyCardReversed}
                         onDrawDaily={handleDrawDailyCard}
                         onInspectDaily={(card, isRev) => {
-                          triggerImmersive('modal', immersiveEnabled);
                           startCardAmbient(card.id, immersiveEnabled);
+                          triggerImmersive('modal', immersiveEnabled);
                           setInspectItem({
                             card,
                             reversed: Boolean(isRev),
@@ -1688,8 +1716,8 @@ export default function App() {
                                 if (!slot.revealed) {
                                   revealCard(idx);
                                 } else if (slot.card) {
-                                  triggerImmersive('modal', immersiveEnabled);
                                   startCardAmbient(slot.card.id, immersiveEnabled);
+                                  triggerImmersive('modal', immersiveEnabled);
                                   setInspectItem({
                                     card: slot.card,
                                     reversed: Boolean(slot.reversed),
@@ -1705,8 +1733,8 @@ export default function App() {
                                   if (!slot.revealed) {
                                     revealCard(idx);
                                   } else if (slot.card) {
-                                    triggerImmersive('modal', immersiveEnabled);
                                     startCardAmbient(slot.card.id, immersiveEnabled);
+                                    triggerImmersive('modal', immersiveEnabled);
                                     setInspectItem({
                                       card: slot.card,
                                       reversed: Boolean(slot.reversed),
@@ -1922,8 +1950,8 @@ export default function App() {
                                     type="button"
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => {
-                                      triggerImmersive('modal', immersiveEnabled);
                                       startCardAmbient(c.id, immersiveEnabled);
+                                      triggerImmersive('modal', immersiveEnabled);
                                       setInspectItem({
                                         card: c,
                                         reversed: isRev,
@@ -2305,10 +2333,10 @@ export default function App() {
         const canStep = inspectIdx >= 0 && revealedSlots.length > 1;
         const stepReadingCard = (delta) => {
           if (!canStep) return;
-          triggerImmersive('tap', immersiveEnabled);
           const nextIdx = (inspectIdx + delta + revealedSlots.length) % revealedSlots.length;
           const next = revealedSlots[nextIdx];
           startCardAmbient(next.card.id, immersiveEnabled);
+          triggerImmersive('tap', immersiveEnabled);
           const aheadIdx = (nextIdx + delta + revealedSlots.length) % revealedSlots.length;
           if (revealedSlots[aheadIdx]?.card?.id) {
             preloadCardAmbient(revealedSlots[aheadIdx].card.id);
@@ -2335,7 +2363,7 @@ export default function App() {
                 : ''
             }
             onClose={() => {
-              stopCardAmbient({ fadeMs: 650 });
+              stopCardAmbient({ fadeMs: 650, onlyIfCardId: inspectItem?.card?.id });
               setInspectItem(null);
             }}
           />

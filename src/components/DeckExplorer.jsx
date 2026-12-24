@@ -316,7 +316,7 @@ export default function DeckExplorer({
 
         <div className="deck-grid-hint" role="note">
           <Volume2 size={14} aria-hidden="true" />
-          <span>Toque em qualquer lâmina para ver em 3D, testar posição invertida e ouvir o som 8D</span>
+          <span>Toque em qualquer lâmina para ver em 3D, testar posição invertida e ouvir a música renascentista</span>
         </div>
 
         <div className="cards-grid">
@@ -327,8 +327,8 @@ export default function DeckExplorer({
               className="deck-tile"
               whileTap={{ scale: 0.96 }}
               onClick={() => {
-                triggerImmersive('modal', immersiveEnabled);
                 startCardAmbient(card.id, immersiveEnabled);
+                triggerImmersive('modal', immersiveEnabled);
                 if (filteredCards.length > 1) {
                   preloadCardAmbient(filteredCards[(i + 1) % filteredCards.length].id);
                   preloadCardAmbient(
@@ -364,8 +364,8 @@ export default function DeckExplorer({
           if (!canStep) return;
           const nextIdx = (activeIdx + delta + filteredCards.length) % filteredCards.length;
           const nextCard = filteredCards[nextIdx];
-          triggerImmersive('tap', immersiveEnabled);
           startCardAmbient(nextCard.id, immersiveEnabled);
+          triggerImmersive('tap', immersiveEnabled);
           setActiveCard(nextCard);
           const aheadIdx = (nextIdx + delta + filteredCards.length) % filteredCards.length;
           preloadCardAmbient(filteredCards[aheadIdx].id);
@@ -385,7 +385,7 @@ export default function DeckExplorer({
                 : ''
             }
             onClose={() => {
-              stopCardAmbient({ fadeMs: 650 });
+              stopCardAmbient({ fadeMs: 650, onlyIfCardId: activeCard?.id });
               setActiveCard(null);
             }}
           />

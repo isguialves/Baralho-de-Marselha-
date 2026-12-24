@@ -259,7 +259,7 @@ export default function SettingsModal({
                 <div className="settings-pref-text">
                   <div className="settings-pref-title">Modo Imersivo 8D</div>
                   <div className="settings-pref-sub">
-                    Som de pergaminho, sinos suaves, drones e tátil
+                    Música renascentista por carta, pergaminho e tátil
                   </div>
                 </div>
                 <span className={`settings-toggle-pill ${immersiveEnabled ? 'is-on' : ''}`}>
@@ -489,7 +489,7 @@ export default function SettingsModal({
                     <div className="settings-pref-text">
                       <div className="settings-pref-title">Baralho &amp; Sons Offline</div>
                       <div className="settings-pref-sub">
-                        78 xilogravuras WebP + paisagens sonoras 8D (~6 MB)
+                        78 xilogravuras WebP + 78 temas renascentistas (~14 MB)
                       </div>
                     </div>
                     <span className="mono-tag mono-muted">

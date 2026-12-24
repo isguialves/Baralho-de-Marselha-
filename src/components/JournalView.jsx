@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import {
   Calendar,
@@ -18,7 +18,12 @@ import MarkdownView from './MarkdownView.jsx';
 import HoloCard from './HoloCard.jsx';
 import CardInspectModal from './CardInspectModal.jsx';
 import KineticButton from './KineticButton.jsx';
-import { startCardAmbient, triggerImmersive } from '../utils/immersive.js';
+import {
+  preloadCardAmbient,
+  startCardAmbient,
+  stopCardAmbient,
+  triggerImmersive,
+} from '../utils/immersive.js';
 
 const SUIT_BAR_PALETTE = {
   major:  { bg: '#C99B3B', ink: '#17120A', pillBg: 'rgba(23,18,10,0.14)', border: 'transparent' },
@@ -59,6 +64,30 @@ export default function JournalView({
   const [inspectItem, setInspectItem] = useState(null);
   const [podiumScope, setPodiumScope] = useState('all');
   const [exportBusy, setExportBusy] = useState(null);
+
+  useEffect(() => {
+    const ids = new Set();
+    const firstReading = readings[0];
+    if (firstReading?.cards) {
+      for (const item of firstReading.cards) {
+        if (item?.cardId && cardsById[item.cardId]) {
+          ids.add(item.cardId);
+          if (ids.size >= 4) break;
+        }
+      }
+    }
+    if (expandedId) {
+      const expanded = readings.find((r) => r.id === expandedId);
+      if (expanded?.cards) {
+        for (const item of expanded.cards) {
+          if (item?.cardId && cardsById[item.cardId]) {
+            ids.add(item.cardId);
+          }
+        }
+      }
+    }
+    ids.forEach((id) => preloadCardAmbient(id));
+  }, [readings, expandedId, cardsById]);
 
   const handleExport = async (kind) => {
     if (exportBusy) return;
@@ -364,8 +393,8 @@ export default function JournalView({
                             className="journal-card-trigger"
                             whileTap={{ scale: 0.94 }}
                             onClick={() => {
-                              triggerImmersive('modal', immersiveEnabled);
                               startCardAmbient(c.id, immersiveEnabled);
+                              triggerImmersive('modal', immersiveEnabled);
                               setInspectItem({
                                 card: c,
                                 reversed: Boolean(item.reversed),
@@ -416,8 +445,8 @@ export default function JournalView({
                                     type="button"
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => {
-                                      triggerImmersive('modal', immersiveEnabled);
                                       startCardAmbient(c.id, immersiveEnabled);
+                                      triggerImmersive('modal', immersiveEnabled);
                                       setInspectItem({
                                         card: c,
                                         reversed: isRev,
@@ -490,7 +519,10 @@ export default function JournalView({
         positionTitle={inspectItem?.positionTitle}
         immersiveEnabled={immersiveEnabled}
         onToggleImmersive={onToggleImmersive}
-        onClose={() => setInspectItem(null)}
+        onClose={() => {
+          stopCardAmbient({ fadeMs: 650, onlyIfCardId: inspectItem?.card?.id });
+          setInspectItem(null);
+        }}
       />
     </main>
   );

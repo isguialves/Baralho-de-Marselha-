@@ -1,20 +1,15 @@
 // PWA Service Worker registration, update notifications & offline deck/audio cache manager — Lâmina
 
-export const SW_MEDIA_CACHE = 'lamina-tarot-media-v1';
+import { CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
+
+export const SW_MEDIA_CACHE = 'lamina-tarot-media-v2';
 export const SOUND_VERSION = 'm1';
 export const ATTUNE_AUDIO_URL = `/sounds/attune.wav?v=${SOUND_VERSION}`;
 
-const SUIT_AMBIENT_URLS = [
-  `/sounds/suits/major.wav?v=${SOUND_VERSION}`,
-  `/sounds/suits/wands.wav?v=${SOUND_VERSION}`,
-  `/sounds/suits/cups.wav?v=${SOUND_VERSION}`,
-  `/sounds/suits/swords.wav?v=${SOUND_VERSION}`,
-  `/sounds/suits/coins.wav?v=${SOUND_VERSION}`,
-];
-
 function buildOfflineMediaUrls(cardIds = []) {
   const cardUrls = cardIds.map((id) => `/cards/${id}.webp`);
-  return [...cardUrls, ...SUIT_AMBIENT_URLS, ATTUNE_AUDIO_URL];
+  const cardAudioUrls = cardIds.map((id) => `/sounds/cards/${id}.m4a?v=${CARD_AUDIO_VERSION}`);
+  return [...cardUrls, ...cardAudioUrls, ATTUNE_AUDIO_URL];
 }
 
 export function registerPwa({ onUpdateReady } = {}) {
