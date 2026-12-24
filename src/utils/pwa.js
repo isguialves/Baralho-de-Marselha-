@@ -2,7 +2,7 @@
 
 import { CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
 
-export const SW_MEDIA_CACHE = 'lamina-tarot-media-v2';
+export const SW_MEDIA_CACHE = 'lamina-tarot-media-v3';
 export const SOUND_VERSION = 'm1';
 export const ATTUNE_AUDIO_URL = `/sounds/attune.wav?v=${SOUND_VERSION}`;
 
