@@ -1,0 +1,163 @@
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.use(express.json({ limit: '1mb' }));
+
+const distDir = path.join(__dirname, 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(
+    express.static(distDir, {
+      index: false,
+      setHeaders(res, filePath) {
+        const base = path.basename(filePath);
+        if (base === 'sw.js' || base === 'manifest.json' || base === 'index.html') {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+      },
+    })
+  );
+}
+
+app.get('/api/status', (_req, res) => {
+  res.json({
+    ok: true,
+    app: 'Lâmina — Tarot de Marselha',
+    serverAiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+  });
+});
+
+app.post('/api/analyze', async (req, res) => {
+  try {
+    const headerKey = typeof req.headers['x-gemini-api-key'] === 'string'
+      ? req.headers['x-gemini-api-key'].trim()
+      : '';
+    const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+
+    if (!apiKey) {
+      return res.status(400).json({
+        error: 'Chave da API do Gemini não configurada. Adicione sua chave gratuita do Google AI Studio em Configurações.',
+        code: 'MISSING_API_KEY',
+      });
+    }
+
+    const { spread, question, cards, dominantSuit, mode, reversalsEnabled } = req.body || {};
+    if (!spread || !Array.isArray(cards) || cards.length === 0) {
+      return res.status(400).json({ error: 'Dados da tiragem incompletos.' });
+    }
+
+    const cardsBlock = cards
+      .map((item, idx) => {
+        const posTitle = item.positionTitle || `Posição ${idx + 1}`;
+        const c = item.card;
+        const orientation = item.reversed ? 'INVERTIDA (de ponta-cabeça)' : 'Posição normal (direita)';
+        const activeMeaning = item.reversed && c.reversedMeaning ? c.reversedMeaning : c.meaning;
+        return [
+          `Posição ${idx + 1} (${posTitle}): ${c.pt} (${c.name}) — ${c.suitPt} · Elemento: ${c.element || 'Éter'} · Orientação: ${orientation}`,
+          `Palavras-chave: ${(c.keywords || []).join(', ')}`,
+          `Significado-base (${item.reversed ? 'invertido' : 'direito'}): ${activeMeaning}`,
+          c.symbolism ? `Nota iconográfica de Marselha: ${c.symbolism}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+      })
+      .join('\n\n');
+
+    const dominantBlock = dominantSuit
+      ? `\nFamília predominante na mesa: ${dominantSuit.pt} (${dominantSuit.element})\nContexto de predominância: ${dominantSuit.inReading}\n`
+      : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
+
+    const prompt = `Você é um estudioso sensível, claro e acolhedor da tradição clássica do Tarot de Marselha (baralho histórico de Jean Dodal, 1701–1715), escrevendo para o aplicativo "Lâmina".
+Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").
+
+DADOS DA TIRAGEM:
+- Método clássico: ${spread.pt} (${spread.name})
+- Descrição do método: ${spread.descriptionPt}
+- Modo: ${mode === 'physical' ? 'Baralho físico registrado no app' : 'Tiragem virtual'}
+- Cartas invertidas na sessão: ${reversalsEnabled ? 'Ativadas' : 'Desativadas (todas na posição normal)'}
+- Pergunta ou intenção do consulente: ${question && question.trim() ? question.trim() : 'Leitura aberta / orientação reflexiva do momento'}
+
+LÂMINAS TIRADAS:
+${cardsBlock}
+${dominantBlock}
+
+INSTRUÇÕES PARA A ANÁLISE:
+Estruture a resposta em seções limpas com títulos em Markdown (###):
+1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.
+2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões com a iconografia de Marselha quando enriquecer a compreensão.
+3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
+
+    const modelsToTry = [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-flash-latest',
+      'gemini-flash-lite-latest',
+    ];
+    let lastErr = 'Não foi possível conectar ao Gemini.';
+
+    for (const model of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.72,
+            maxOutputTokens: 2400,
+          },
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const text = data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || '')
+          .join('')
+          .trim();
+        if (text) {
+          return res.json({ analysis: text, model });
+        }
+        lastErr = 'O modelo retornou uma resposta vazia.';
+      } else {
+        const msg = data?.error?.message || `HTTP ${response.status}`;
+        lastErr = msg;
+        if (response.status === 401 || response.status === 403 || (response.status === 400 && /API key/i.test(msg))) {
+          return res.status(response.status).json({
+            error: `Erro de autenticação na Gemini API: ${msg}`,
+            code: 'API_KEY_ERROR',
+          });
+        }
+      }
+    }
+
+    return res.status(502).json({ error: lastErr });
+  } catch (err) {
+    console.error('Analyze route error:', err instanceof Error ? err.message : String(err));
+    return res.status(500).json({ error: 'Erro interno ao gerar a análise.' });
+  }
+});
+
+app.use((_req, res) => {
+  const indexFile = path.join(distDir, 'index.html');
+  if (fs.existsSync(indexFile)) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(indexFile);
+  }
+  return res.status(503).send('Build not found. Run npm run build first.');
+});
+
+const port = Number(process.env.PORT || 8080);
+const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+app.listen(port, host, () => {
+  console.log(`Lâmina (Tarot de Marselha) server listening on http://localhost:${port}`);
+});

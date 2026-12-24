@@ -1,0 +1,203 @@
+rules_version = '2';
+
+// Assumed Data Model (Database: lamina-tarot-db):
+// Collection tarotReadings (ID: auto-generated) ->
+//   ownerId: string (required, immutable, size 1..128, == request.auth.uid)
+//   mode: string (required, enum: 'virtual' | 'physical')
+//   spreadId: string (required, size 1..64)
+//   spreadName: string (required, size 1..120)
+//   question: string (optional, size <= 600)
+//   cards: list (required, size 1..12)
+//   dominantSuitId: string (optional, size <= 32)
+//   aiAnalysis: string (optional, size <= 12000)
+//   notes: string (optional, size <= 4000)
+//   createdAt: string (required, immutable, ISO 8601, size 1..64)
+//
+// Collection tarotUserSettings (ID: userId == request.auth.uid) ->
+//   geminiApiKey: string (optional, size <= 256)
+//   dailyCard: map (optional -> dateKey: string 8..16, cardId: string 1..64, reversed: bool optional)
+//   updatedAt: string (optional, size 1..64)
+//
+// Collection tarotStudyProgress (ID: userId == request.auth.uid) ->
+//   streak, bestStreak: int (0..10000)
+//   lastStudyDate: string (size <= 16)
+//   activeDates, dailyCompletedDates: list (size <= 60)
+//   topicStats: map (size <= 10)
+//   masteredItems: list (size <= 160)
+//   weakItems: list (size <= 100)
+//   history: list (size <= 40)
+//   updatedAt: string (size <= 64)
+//
+// Access Matrix:
+// Collection tarotReadings ->
+//   get, list: owner only (resource.data.ownerId == request.auth.uid)
+//   create: authenticated owner (request.resource.data.ownerId == request.auth.uid) + isValidTarotReading
+//   update: owner only + immutable ownerId/createdAt + isValidTarotReading
+//   delete: owner only (resource.data.ownerId == request.auth.uid)
+// Collection tarotUserSettings ->
+//   get, delete: owner only (request.auth.uid == userId); list: denied
+//   create, update: owner only + isValidTarotUserSettings
+// Collection tarotStudyProgress ->
+//   get, delete: owner only (request.auth.uid == userId); list: denied
+//   create, update: owner only + isValidTarotStudyProgress
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidTarotReading(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'mode',
+          'spreadId',
+          'spreadName',
+          'cards',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'mode',
+          'spreadId',
+          'spreadName',
+          'question',
+          'cards',
+          'dominantSuitId',
+          'aiAnalysis',
+          'notes',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.mode is string
+        && (data.mode == 'virtual' || data.mode == 'physical')
+        && data.spreadId is string
+        && data.spreadId.size() >= 1
+        && data.spreadId.size() <= 64
+        && data.spreadName is string
+        && data.spreadName.size() >= 1
+        && data.spreadName.size() <= 120
+        && data.cards is list
+        && data.cards.size() >= 1
+        && data.cards.size() <= 12
+        && data.createdAt is string
+        && data.createdAt.size() >= 1
+        && data.createdAt.size() <= 64
+        && (!('question' in data) || (data.question is string && data.question.size() <= 600))
+        && (!('dominantSuitId' in data) || (data.dominantSuitId is string && data.dominantSuitId.size() <= 32))
+        && (!('aiAnalysis' in data) || (data.aiAnalysis is string && data.aiAnalysis.size() <= 12000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000));
+    }
+
+    function isValidDailyCard(card) {
+      return card is map
+        && hasRequiredFields(card, ['dateKey', 'cardId'])
+        && hasOnlyAllowedFields(card, ['dateKey', 'cardId', 'reversed'])
+        && card.dateKey is string
+        && card.dateKey.size() >= 8
+        && card.dateKey.size() <= 16
+        && card.cardId is string
+        && card.cardId.size() >= 1
+        && card.cardId.size() <= 64
+        && (!('reversed' in card) || card.reversed is bool);
+    }
+
+    function isValidTarotUserSettings(data) {
+      return hasOnlyAllowedFields(data, ['geminiApiKey', 'dailyCard', 'updatedAt'])
+        && (!('geminiApiKey' in data) || (data.geminiApiKey is string && data.geminiApiKey.size() <= 256))
+        && (!('dailyCard' in data) || isValidDailyCard(data.dailyCard))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64));
+    }
+
+    function isValidTopicStat(stat) {
+      return stat is map
+        && hasOnlyAllowedFields(stat, ['correct', 'total'])
+        && (!('correct' in stat) || (stat.correct is int && stat.correct >= 0 && stat.correct <= 100000))
+        && (!('total' in stat) || (stat.total is int && stat.total >= 0 && stat.total <= 100000));
+    }
+
+    function isValidTopicStatsMap(stats) {
+      return stats is map
+        && hasOnlyAllowedFields(stats, ['suits', 'majors', 'minors', 'spreads'])
+        && (!('suits' in stats) || isValidTopicStat(stats.suits))
+        && (!('majors' in stats) || isValidTopicStat(stats.majors))
+        && (!('minors' in stats) || isValidTopicStat(stats.minors))
+        && (!('spreads' in stats) || isValidTopicStat(stats.spreads));
+    }
+
+    function isValidTarotStudyProgress(data) {
+      return hasOnlyAllowedFields(data, [
+          'streak',
+          'bestStreak',
+          'lastStudyDate',
+          'activeDates',
+          'dailyCompletedDates',
+          'topicStats',
+          'masteredItems',
+          'weakItems',
+          'history',
+          'updatedAt'
+        ])
+        && (!('streak' in data) || (data.streak is int && data.streak >= 0 && data.streak <= 10000))
+        && (!('bestStreak' in data) || (data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000))
+        && (!('lastStudyDate' in data) || (data.lastStudyDate is string && data.lastStudyDate.size() <= 16))
+        && (!('activeDates' in data) || (data.activeDates is list && data.activeDates.size() <= 60))
+        && (!('dailyCompletedDates' in data) || (data.dailyCompletedDates is list && data.dailyCompletedDates.size() <= 60))
+        && (!('topicStats' in data) || isValidTopicStatsMap(data.topicStats))
+        && (!('masteredItems' in data) || (data.masteredItems is list && data.masteredItems.size() <= 160))
+        && (!('weakItems' in data) || (data.weakItems is list && data.weakItems.size() <= 100))
+        && (!('history' in data) || (data.history is list && data.history.size() <= 40))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /tarotReadings/{readingId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidTarotReading(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTarotReading(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /tarotUserSettings/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && isValidTarotUserSettings(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /tarotStudyProgress/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && isValidTarotStudyProgress(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

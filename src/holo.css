@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Lâmina — Holographic 3D Shadowbox Card Engine (60-120 FPS Pure GPU)
+   Zero animated filter: drop-shadow / box-shadow / background-position!
+   Everything runs on GPU compositor transform & opacity only.
+   ========================================================================== */
+.holo-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --tx: 0;
+  --ty: 0;
+  --hyp: 0;
+  --holo-o: 0.28;
+  --card-accent: #d6ae52;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 17.6;
+  border-radius: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.holo-card-static {
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.holo-static-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    125deg,
+    rgba(244, 219, 152, 0.16) 0%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(232, 198, 120, 0.1) 54%,
+    rgba(255, 250, 238, 0.06) 72%,
+    rgba(244, 219, 152, 0.12) 100%
+  );
+  mix-blend-mode: overlay;
+}
+
+.holo-card-3d {
+  perspective: 960px;
+  -webkit-perspective: 960px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.holo-drag-3d,
+.holo-drag-3d * {
+  touch-action: none;
+}
+
+.holo-drag-3d {
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.holo-drag-3d:active {
+  cursor: grabbing;
+}
+
+.holo-card-rotator {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.48),
+    0 4px 14px rgba(0, 0, 0, 0.26),
+    inset 0 0 0 1px rgba(214, 174, 82, 0.42);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.holo-card-3d.is-tilting .holo-card-rotator,
+.holo-card-3d.is-tilting .holo-win-layer {
+  transition: none;
+}
+
+.holo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+/* Editorial Marseille Inner Frame */
+.holo-tarot-inner-frame {
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 44%, transparent);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #141210;
+}
+
+.holo-card.is-compact .holo-tarot-inner-frame {
+  inset: 3px;
+  border-radius: 7px;
+}
+
+.holo-tarot-3d-frame {
+  transform: translateZ(4px);
+}
+
+.holo-tarot-window {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #efe5cf;
+}
+
+.holo-tarot-art-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #efe5cf;
+}
+
+.holo-tarot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+}
+
+.holo-tarot-art-wrap.is-reversed .holo-tarot-img {
+  transform: rotate(180deg);
+}
+
+.holo-win-layer {
+  will-change: transform;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holo-tarot-parallax {
+  transform: scale(1.035) translate3d(calc(var(--tx) * 5px), calc(var(--ty) * 5px), 0);
+}
+
+/* Blind-3D quiz masks hiding historical French numerals/titles printed on woodcut */
+.holo-blind-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, #171512 0%, #1e1913 100%);
+  border-color: rgba(214, 174, 82, 0.55);
+  pointer-events: none;
+}
+
+.holo-blind-mask-top {
+  top: 0;
+  height: 11.5%;
+  border-bottom: 1px solid rgba(214, 174, 82, 0.55);
+}
+
+.holo-blind-mask-bottom {
+  bottom: 0;
+  height: 13.5%;
+  border-top: 1px solid rgba(214, 174, 82, 0.55);
+}
+
+/* Bilingual Editorial Plaque */
+.holo-tarot-plaque {
+  flex: 0 0 auto;
+  padding: 6px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(16, 15, 19, 0.96) 0%, rgba(10, 10, 14, 0.99) 100%);
+  border-top: 1px solid color-mix(in srgb, var(--card-accent) 42%, transparent);
+  color: #f4ebd8;
+  line-height: 1.12;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.holo-label-3d {
+  transform: translate3d(calc(var(--tx) * 2px), calc(var(--ty) * 2px), 10px);
+}
+
+.holo-label-pt {
+  display: block;
+  width: 100%;
+  font-weight: 800;
+  font-size: clamp(0.6rem, 2.7vw, 0.82rem);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #f7efe0;
+}
+
+.holo-label-en {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+  font-size: clamp(0.45rem, 1.8vw, 0.58rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--card-accent) 85%, #f5ebd6);
+}
+
+.holo-card.is-reversed-card .holo-label-en {
+  color: #ef8a7f;
+}
+
+/* Pure GPU-Translated Gilded Holographic Foil & Glare */
+.holo-fx-clip {
+  transform: translateZ(18px);
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.holo-foil-mover {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background-image:
+    repeating-linear-gradient(
+      118deg,
+      rgba(235, 196, 104, 0.3) 0%,
+      rgba(255, 248, 226, 0.1) 14%,
+      rgba(202, 148, 72, 0.24) 28%,
+      rgba(148, 196, 228, 0.12) 42%,
+      rgba(235, 196, 104, 0.3) 56%
+    ),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 4px,
+      rgba(255, 244, 214, 0.07) 4.5px,
+      rgba(255, 255, 255, 0) 6px
+    );
+  mix-blend-mode: screen;
+  opacity: calc(0.08 + var(--hyp) * 0.28 * var(--holo-o));
+  transform: translate3d(calc(var(--tx) * -20%), calc(var(--ty) * -20%), 0);
+  will-change: transform, opacity;
+}
+
+.holo-glare-mover {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 247, 224, 0.46) 0%,
+    rgba(232, 194, 108, 0.16) 22%,
+    rgba(255, 255, 255, 0) 48%
+  );
+  mix-blend-mode: soft-light;
+  opacity: calc(0.14 + var(--hyp) * 0.56 * var(--holo-o));
+  transform: translate3d(calc(var(--tx) * 26%), calc(var(--ty) * 26%), 0);
+  will-change: transform, opacity;
+}
+
+.flip-scene .flip-face-front {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.flip-scene .flip-card.is-flipped {
+  overflow: visible;
+}
+
+.inspect-3d-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 8px;
+}
+
+.inspect-3d-card-wrap {
+  width: 226px;
+  max-width: 72vw;
+}
+
+.inspect-card-nav-row.has-arrows .inspect-3d-card-wrap {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 226px;
+  min-width: 0;
+}
+
+.inspect-3d-card-wrap .holo-label-pt {
+  font-size: 0.96rem;
+}
+
+.inspect-3d-card-wrap .holo-label-en {
+  font-size: 0.66rem;
+}
+
+.inspect-3d-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.88;
+  text-align: center;
+  margin: 0;
+  max-width: 300px;
+}
+
+.gyro-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(214, 174, 82, 0.28);
+  background: rgba(14, 18, 28, 0.88);
+  color: #f6efe0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.gyro-pill-btn.is-active {
+  background: #2b6e4f;
+  border-color: rgba(244, 232, 206, 0.4);
+  color: #ffffff;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .holo-card-rotator,
+  .holo-win-layer,
+  .holo-tarot-parallax,
+  .holo-label-3d,
+  .holo-foil-mover,
+  .holo-glare-mover {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .holo-foil-mover,
+  .holo-glare-mover {
+    opacity: 0.12 !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .holo-card-rotator,
+:root[data-reduced-motion='true'] .holo-win-layer,
+:root[data-reduced-motion='true'] .holo-tarot-parallax,
+:root[data-reduced-motion='true'] .holo-label-3d,
+:root[data-reduced-motion='true'] .holo-foil-mover,
+:root[data-reduced-motion='true'] .holo-glare-mover {
+  transform: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+:root[data-reduced-motion='true'] .holo-foil-mover,
+:root[data-reduced-motion='true'] .holo-glare-mover {
+  opacity: 0.12 !important;
+}

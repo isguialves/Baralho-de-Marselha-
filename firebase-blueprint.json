@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "TarotReading": {
+      "title": "Tarot de Marselha Reading",
+      "description": "A saved Lâmina (Tarot de Marselha) card reading belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this reading.",
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "description": "Whether cards were drawn virtually or entered from a physical deck.",
+          "enum": ["virtual", "physical"]
+        },
+        "spreadId": {
+          "type": "string",
+          "description": "Identifier of the classical Marseille spread used.",
+          "maxLength": 64
+        },
+        "spreadName": {
+          "type": "string",
+          "description": "Display name of the spread.",
+          "maxLength": 120
+        },
+        "question": {
+          "type": "string",
+          "description": "The user's question or intention for the reading.",
+          "maxLength": 600
+        },
+        "cards": {
+          "type": "array",
+          "description": "Ordered list of drawn Marseille cards, positions, suitId, and reversed orientation."
+        },
+        "dominantSuitId": {
+          "type": "string",
+          "description": "Dominant suit/arcana family ID (major, wands, cups, swords, coins) or empty string.",
+          "maxLength": 32
+        },
+        "aiAnalysis": {
+          "type": "string",
+          "description": "Optional Gemini AI reading synthesis.",
+          "maxLength": 12000
+        },
+        "notes": {
+          "type": "string",
+          "description": "Personal reflection or journal notes written by the user.",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp when the reading was saved.",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "spreadId",
+        "spreadName",
+        "cards",
+        "createdAt"
+      ]
+    },
+    "TarotUserSettings": {
+      "title": "User Settings",
+      "description": "Private per-user preferences, synced daily card, and optional personal Gemini API key.",
+      "type": "object",
+      "properties": {
+        "geminiApiKey": { "type": "string", "maxLength": 256 },
+        "dailyCard": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "TarotStudyProgress": {
+      "title": "Study Progress",
+      "description": "Private per-user Duolingo-style Marseille Tarot study progress, streak, mastery, and history.",
+      "type": "object",
+      "properties": {
+        "streak": { "type": "integer" },
+        "bestStreak": { "type": "integer" },
+        "lastStudyDate": { "type": "string", "maxLength": 16 },
+        "activeDates": { "type": "array" },
+        "dailyCompletedDates": { "type": "array" },
+        "topicStats": { "type": "object" },
+        "masteredItems": { "type": "array" },
+        "weakItems": { "type": "array" },
+        "history": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      }
+    }
+  },
+  "firestore": {
+    "/tarotReadings/{readingId}": {
+      "schema": "TarotReading",
+      "description": "Private Tarot de Marselha journal entries owned by individual users."
+    },
+    "/tarotUserSettings/{userId}": {
+      "schema": "TarotUserSettings",
+      "description": "Private per-user settings and daily card sync."
+    },
+    "/tarotStudyProgress/{userId}": {
+      "schema": "TarotStudyProgress",
+      "description": "Private per-user study progress and streak."
+    }
+  }
+}
