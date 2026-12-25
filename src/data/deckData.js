@@ -1,6 +1,8 @@
 // Lâmina — Tarot de Marselha (CBD Tarot · Nicolas Conver 1760, por Yoav Ben-Dov · CC BY 3.0)
 // Textos originais em português do Brasil escritos especialmente para iniciantes e prática reflexiva.
 
+export const CARD_IMAGE_VERSION = 'cbd1';
+
 export const SUITS = [
   {
     id: 'major',
@@ -93,7 +95,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m00.webp',
+    image: '/cards/m00.webp?v=cbd1',
     keywords: ['Liberdade', 'Recomeço', 'Espontaneidade'],
     meaning:
       'O Louco simboliza o impulso puro de partir sem amarras, confiando na própria curiosidade. Ele anuncia um território novo onde vale experimentar, soltar roteiros rígidos e caminhar com leveza diante do desconhecido.',
@@ -114,7 +116,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m01.webp',
+    image: '/cards/m01.webp?v=cbd1',
     keywords: ['Iniciativa', 'Talento', 'Começo ativo'],
     meaning:
       'O Mago mostra que você já tem sobre a mesa todas as ferramentas necessárias para tirar uma ideia do papel. É uma carta de destreza, foco e poder de realização quando você transforma intenção em gesto concreto.',
@@ -135,7 +137,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m02.webp',
+    image: '/cards/m02.webp?v=cbd1',
     keywords: ['Intuição', 'Silêncio', 'Sabedoria interna'],
     meaning:
       'A Papisa convida à escuta silenciosa, ao estudo paciente e à confiança no que ainda amadurece nos bastidores. Nem tudo precisa ser dito ou resolvido hoje; observar com calma revela mais do que agir com pressa.',
@@ -156,7 +158,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m03.webp',
+    image: '/cards/m03.webp?v=cbd1',
     keywords: ['Criatividade', 'Abundância', 'Expressão'],
     meaning:
       'A Imperatriz traz fertilidade de ideias, prazer de viver e capacidade de nutrir projetos até que floresçam. É um sinal favorável para criar, comunicar-se com presença e acolher a beleza no cotidiano.',
@@ -177,7 +179,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m04.webp',
+    image: '/cards/m04.webp?v=cbd1',
     keywords: ['Estrutura', 'Estabilidade', 'Autoridade'],
     meaning:
       'O Imperador representa base sólida, organização, disciplina e responsabilidade sobre o próprio território. Ele pede método, limites claros e constância para sustentar aquilo que você deseja construir.',
@@ -198,7 +200,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m05.webp',
+    image: '/cards/m05.webp?v=cbd1',
     keywords: ['Ensinamento', 'Ponte', 'Valores'],
     meaning:
       'O Papa simboliza orientação, ética, estudo compartilhado e transmissão de sabedoria. Pode indicar um bom conselho, um mentor ou a importância de alinhar suas escolhas aos valores que realmente respeita.',
@@ -219,7 +221,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m06.webp',
+    image: '/cards/m06.webp?v=cbd1',
     keywords: ['Escolha', 'Afeto', 'Alinhamento'],
     meaning:
       'No Tarot de Marselha, Os Enamorados fala sobretudo de escolha afetiva e autenticidade: decidir com o coração inteiro em vez de permanecer dividido. Também celebra vínculos verdadeiros, sintonia e prazer compartilhado.',
@@ -240,7 +242,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m07.webp',
+    image: '/cards/m07.webp?v=cbd1',
     keywords: ['Avanço', 'Direção', 'Determinação'],
     meaning:
       'O Carro anuncia movimento decidido, conquista e progresso quando você assume o leme da própria jornada. Forças opostas podem puxar para lados diferentes, mas seu foco firme conduz tudo adiante.',
@@ -261,7 +263,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m08.webp',
+    image: '/cards/m08.webp?v=cbd1',
     keywords: ['Equilíbrio', 'Verdade', 'Responsabilidade'],
     meaning:
       'Na ordem tradicional de Marselha, o Arcano VIII é A Justiça: lucidez, imparcialidade e colheita proporcional às suas ações. Pede honestidade consigo mesmo, acordos transparentes e decisões ponderadas.',
@@ -282,7 +284,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m09.webp',
+    image: '/cards/m09.webp?v=cbd1',
     keywords: ['Introspecção', 'Paciência', 'Luz própria'],
     meaning:
       'O Eremita convida a uma pausa consciente longe do ruído externo para ouvir sua própria bússola. É tempo de amadurecimento, simplicidade e passos cuidadosos iluminando apenas o próximo trecho do caminho.',
@@ -303,7 +305,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m10.webp',
+    image: '/cards/m10.webp?v=cbd1',
     keywords: ['Ciclos', 'Virada', 'Oportunidade'],
     meaning:
       'A Roda da Fortuna lembra que tudo na vida gira: fases mudam, encontros inesperados surgem e novos ciclos se abrem. Manter flexibilidade e atenção permite aproveitar o giro favorável da maré.',
@@ -324,7 +326,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m11.webp',
+    image: '/cards/m11.webp?v=cbd1',
     keywords: ['Coragem serena', 'Domínio suave', 'Vitalidade'],
     meaning:
       'No Tarot de Marselha, A Força ocupa a posição XI e revela que o verdadeiro poder nasce da firmeza gentil, não da violência. Você tem vigor emocional para atravessar desafios integrando instinto e serenidade.',
@@ -345,7 +347,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m12.webp',
+    image: '/cards/m12.webp?v=cbd1',
     keywords: ['Novo olhar', 'Pausa fértil', 'Desapego'],
     meaning:
       'O Enforcado pede que você pare de forçar a porta fechada e mude o ângulo de visão. Uma suspensão temporária pode revelar soluções invisíveis quando você aceita olhar a situação de cabeça para baixo.',
@@ -366,7 +368,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m13.webp',
+    image: '/cards/m13.webp?v=cbd1',
     keywords: ['Transformação', 'Encerramento', 'Renovação'],
     meaning:
       'Tradicionalmente sem título no Tarot de Marselha, o Arcano XIII simboliza a transformação profunda e necessária. Algo velho se encerra para limpar o terreno e permitir que uma vida mais autêntica brote.',
@@ -387,7 +389,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m14.webp',
+    image: '/cards/m14.webp?v=cbd1',
     keywords: ['Harmonia', 'Cura', 'Moderação'],
     meaning:
       'A Temperança fala de medida justa, cura gradual e alquimia entre opostos. É um convite para respirar, dosar seus esforços e permitir que elementos diferentes da sua vida encontrem um ritmo harmonioso.',
@@ -408,7 +410,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m15.webp',
+    image: '/cards/m15.webp?v=cbd1',
     keywords: ['Desejo', 'Apego', 'Sombra e poder'],
     meaning:
       'O Diabo ilumina desejos intensos, magnetismo e também os apegos ou hábitos que roubam sua liberdade. Ele desafia você a olhar sem hipocrisia para o que o prende — pois reconhecer a corrente é o primeiro passo para soltá-la.',
@@ -429,7 +431,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m16.webp',
+    image: '/cards/m16.webp?v=cbd1',
     keywords: ['Revelação', 'Quebra de muro', 'Libertação'],
     meaning:
       'Chamada de Casa Deus no Tarot de Marselha, esta carta marca uma abertura súbita que derruba estruturas estreitas ou ilusões. Embora sacuda a zona de conforto, o raio traz verdade libertadora e ar fresco.',
@@ -450,7 +452,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m17.webp',
+    image: '/cards/m17.webp?v=cbd1',
     keywords: ['Esperança', 'Autenticidade', 'Serenidade'],
     meaning:
       'A Estrela chega como um sopro de confiança, cura e inspiração limpa depois de períodos intensos. Ela lembra que você está no lugar certo quando age com transparência, generosidade e fé serena no futuro.',
@@ -471,7 +473,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m18.webp',
+    image: '/cards/m18.webp?v=cbd1',
     keywords: ['Imaginação', 'Mistério', 'Inconsciente'],
     meaning:
       'A Lua ilumina o mundo dos sonhos, da sensibilidade profunda e das águas do inconsciente. Como à luz lunar nem tudo tem contornos nítidos, ela pede atenção aos pressentimentos sem confundir medo com realidade.',
@@ -492,7 +494,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m19.webp',
+    image: '/cards/m19.webp?v=cbd1',
     keywords: ['Clareza', 'Alegria', 'Vitalidade'],
     meaning:
       'O Sol derrama luz direta, calor humano, sucesso legítimo e alívio. É uma das cartas mais luminosas do baralho: aproxima vínculos sinceros, esclarece dúvidas e convida você a celebrar suas conquistas sem culpa.',
@@ -513,7 +515,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m20.webp',
+    image: '/cards/m20.webp?v=cbd1',
     keywords: ['Despertar', 'Chamado', 'Renascimento'],
     meaning:
       'O Julgamento anuncia um despertar claro, uma notícia transformadora ou o chamado para viver em um nível mais maduro. É o momento de perdoar o passado, integrar o que aprendeu e responder ao novo convite da vida.',
@@ -534,7 +536,7 @@ export const CARDS = [
     suitName: 'Les Atouts',
     element: 'Éter',
     hex: '#C99B3B',
-    image: '/cards/m21.webp',
+    image: '/cards/m21.webp?v=cbd1',
     keywords: ['Plenitude', 'Realização', 'Ciclo completo'],
     meaning:
       'O Mundo coroa a jornada dos Arcanos Maiores com realização, integração e abertura de horizontes. Um ciclo importante chega à maturidade com êxito, trazendo senso de pertencimento e prontidão para novos caminhos.',
@@ -559,7 +561,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b01.webp',
+    image: '/cards/b01.webp?v=cbd1',
     keywords: ['Faísca', 'Coragem', 'Novo projeto'],
     meaning:
       'O Ás de Paus é uma centelha vibrante de entusiasmo, desejo criativo e vontade de agir. Sinaliza o nascimento de uma ideia, projeto ou paixão que pede iniciativa corajosa.',
@@ -580,7 +582,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b02.webp',
+    image: '/cards/b02.webp?v=cbd1',
     keywords: ['Planejamento', 'Visão', 'Decisão inicial'],
     meaning:
       'O Dois de Paus marca o momento de olhar o horizonte, pesar possibilidades e planejar o próximo avanço. Você já acendeu a ideia; agora precisa escolher a direção estratégica.',
@@ -601,7 +603,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b03.webp',
+    image: '/cards/b03.webp?v=cbd1',
     keywords: ['Expansão', 'Primeiros frutos', 'Parcerias'],
     meaning:
       'O Três de Paus mostra a energia criativa ganhando corpo e alcance além do ponto de partida. É hora de olhar adiante com confiança, abrir parcerias e acompanhar os primeiros sinais de crescimento.',
@@ -622,7 +624,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b04.webp',
+    image: '/cards/b04.webp?v=cbd1',
     keywords: ['Celebração', 'Base firme', 'Acolhimento'],
     meaning:
       'O Quatro de Paus celebra uma conquista estável, um lar acolhedor ou uma pausa merecida depois de muito empenho. Há motivo para compartilhar alegria e consolidar o que foi erguido.',
@@ -643,7 +645,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b05.webp',
+    image: '/cards/b05.webp?v=cbd1',
     keywords: ['Desafio', 'Fricção criativa', 'Superação'],
     meaning:
       'O Cinco de Paus traz debate, competição saudável ou diferentes vontades tentando ocupar o mesmo espaço. Quando bem canalizado, esse atrito desperta criatividade e afia suas habilidades.',
@@ -664,7 +666,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b06.webp',
+    image: '/cards/b06.webp?v=cbd1',
     keywords: ['Reconhecimento', 'Vitória', 'Confiança'],
     meaning:
       'O Seis de Paus anuncia progresso visível, reconhecimento pelo seu esforço e autoconfiança renovada. É um bom momento para mostrar seu trabalho ao mundo e aceitar elogios com naturalidade.',
@@ -685,7 +687,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b07.webp',
+    image: '/cards/b07.webp?v=cbd1',
     keywords: ['Firmeza', 'Coragem', 'Posicionamento'],
     meaning:
       'O Sete de Paus pede perseverança para sustentar suas convicções diante de pressões ou críticas. Você está em posição vantajosa se mantiver a calma e defender o que importa com integridade.',
@@ -706,7 +708,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b08.webp',
+    image: '/cards/b08.webp?v=cbd1',
     keywords: ['Agilidade', 'Notícias', 'Ritmo acelerado'],
     meaning:
       'O Oito de Paus traz velocidade, fluidez e acontecimentos que se desenrolam rapidamente. Conversas destravam, mensagens chegam e oportunidades pedem resposta ágil e desembaraçada.',
@@ -727,7 +729,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b09.webp',
+    image: '/cards/b09.webp?v=cbd1',
     keywords: ['Resiliência', 'Experiência', 'Reta final'],
     meaning:
       'O Nove de Paus honra sua resistência: mesmo cansado de etapas anteriores, você acumulou sabedoria e está muito perto da chegada. Mantenha limites saudáveis e poupe fôlego para concluir bem.',
@@ -748,7 +750,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b10.webp',
+    image: '/cards/b10.webp?v=cbd1',
     keywords: ['Sobrecarga', 'Responsabilidade', 'Delegar'],
     meaning:
       'O Dez de Paus mostra comprometimento alto, mas avisa que você pode estar carregando pesos demais sozinho. É o ponto máximo de esforço antes de reorganizar prioridades e delegar.',
@@ -769,7 +771,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b11.webp',
+    image: '/cards/b11.webp?v=cbd1',
     keywords: ['Curiosidade', 'Entusiasmo', 'Aprendiz criativo'],
     meaning:
       'O Valete de Paus traz frescor, curiosidade e notícias animadoras ligadas a estudos, projetos ou viagens. Convida a explorar com mente de aprendiz e coragem para experimentar sem medo de errar.',
@@ -790,7 +792,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b12.webp',
+    image: '/cards/b12.webp?v=cbd1',
     keywords: ['Aventura', 'Ímpeto', 'Movimento ousado'],
     meaning:
       'O Cavaleiro de Paus irrompe com paixão, ousadia e desejo de mudança rápida. É o impulso que quebra a inércia, abre novos caminhos e contagia os outros com coragem.',
@@ -811,7 +813,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b13.webp',
+    image: '/cards/b13.webp?v=cbd1',
     keywords: ['Magnetismo', 'Autoconfiança', 'Calor'],
     meaning:
       'A Rainha de Paus irradia carisma natural, independência e criatividade confiante. Ela inspira pelo exemplo, age com generosidade e sabe ocupar seu espaço sem diminuir ninguém.',
@@ -832,7 +834,7 @@ export const CARDS = [
     suitName: 'Bâtons',
     element: 'Fogo',
     hex: '#B8332A',
-    image: '/cards/b14.webp',
+    image: '/cards/b14.webp?v=cbd1',
     keywords: ['Liderança', 'Visão', 'Empreendedorismo'],
     meaning:
       'O Rei de Paus representa liderança madura, visão ampla e coragem para assumir grandes empreendimentos. Ele transforma entusiasmo em estratégia e mobiliza pessoas em torno de um propósito claro.',
@@ -857,7 +859,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c01.webp',
+    image: '/cards/c01.webp?v=cbd1',
     keywords: ['Afeto novo', 'Coração aberto', 'Intuição'],
     meaning:
       'O Ás de Copas transborda acolhimento, sensibilidade e abertura emocional. Pode anunciar um novo vínculo, uma reconciliação ou uma fase de paz e inspiração profunda consigo mesmo.',
@@ -878,7 +880,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c02.webp',
+    image: '/cards/c02.webp?v=cbd1',
     keywords: ['Encontro', 'Reciprocidade', 'Aliança'],
     meaning:
       'O Dois de Copas celebra a sintonia entre duas pessoas: amor, amizade verdadeira, parceria afetuosa ou reconciliação sincera. Há troca justa e escuta mútua.',
@@ -899,7 +901,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c03.webp',
+    image: '/cards/c03.webp?v=cbd1',
     keywords: ['Amizade', 'Alegria coletiva', 'Partilha'],
     meaning:
       'O Três de Copas convida à celebração em boa companhia, à leveza das amizades e ao apoio comunitário. Compartilhar alegrias e conquistas multiplica a energia boa.',
@@ -920,7 +922,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c04.webp',
+    image: '/cards/c04.webp?v=cbd1',
     keywords: ['Saturação', 'Reflexão', 'Reavaliação'],
     meaning:
       'O Quatro de Copas fala de tédio emocional, cansaço de repetir o mesmo ou necessidade de se recolher para redescobrir o que realmente toca você. Olhe ao redor: pode haver uma oferta sincera passando despercebida.',
@@ -941,7 +943,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c05.webp',
+    image: '/cards/c05.webp?v=cbd1',
     keywords: ['Luto', 'Desapontamento', 'Virar a página'],
     meaning:
       'O Cinco de Copas acolhe a tristeza diante de uma frustração ou perda, sem negar a dor. Ao mesmo tempo, lembra com gentileza que nem tudo foi perdido — ainda há recursos afetivos de pé à sua volta.',
@@ -962,7 +964,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c06.webp',
+    image: '/cards/c06.webp?v=cbd1',
     keywords: ['Memória', 'Ternura', 'Raízes afetivas'],
     meaning:
       'O Seis de Copas traz lembranças doces, reencontros, carinho desinteressado e reconexão com sua simplicidade original. Olhar com ternura para a própria história pode curar o presente.',
@@ -983,7 +985,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c07.webp',
+    image: '/cards/c07.webp?v=cbd1',
     keywords: ['Sonhos', 'Muitas opções', 'Discernimento'],
     meaning:
       'O Sete de Copas abre um leque rico de desejos, fantasias e possibilidades. A imaginação está fértil, mas escolher um sonho real e colocá-lo no chão vale mais do que tentar abraçar miragens ao mesmo tempo.',
@@ -1004,7 +1006,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c08.webp',
+    image: '/cards/c08.webp?v=cbd1',
     keywords: ['Partida consciente', 'Busca de sentido', 'Amadurecimento'],
     meaning:
       'O Oito de Copas marca a coragem tranquila de deixar para trás algo que já não preenche o coração, em busca de mais verdade e profundidade. Não é fuga, mas fidelidade ao próprio crescimento.',
@@ -1025,7 +1027,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c09.webp',
+    image: '/cards/c09.webp?v=cbd1',
     keywords: ['Satisfação', 'Gratidão', 'Desejo atendido'],
     meaning:
       'Conhecido como a carta da satisfação emocional, o Nove de Copas celebra contentamento, bem-estar e prazer genuíno pelas próprias conquistas. Aprecie o que vai bem com coração grato.',
@@ -1046,7 +1048,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c10.webp',
+    image: '/cards/c10.webp?v=cbd1',
     keywords: ['Harmonia', 'Pertencimento', 'Paz afetiva'],
     meaning:
       'O Dez de Copas representa paz no lar, laços profundos e alegria compartilhada com quem você ama. É a colheita afetiva que nasce de respeito, presença e cuidado mútuo ao longo do tempo.',
@@ -1067,7 +1069,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c11.webp',
+    image: '/cards/c11.webp?v=cbd1',
     keywords: ['Sensibilidade', 'Convite afetuoso', 'Inspiração'],
     meaning:
       'O Valete de Copas chega com doçura, imaginação artística ou um gesto gentil inesperado. Convida a acolher a própria sensibilidade como força criativa e abrir espaço para a empatia.',
@@ -1088,7 +1090,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c12.webp',
+    image: '/cards/c12.webp?v=cbd1',
     keywords: ['Romantismo', 'Proposta', 'Idealismo'],
     meaning:
       'O Cavaleiro de Copas traz convites encantadores, criatividade envolvente e busca por beleza e significado. Ele se move guiado pelo coração e inspira diplomacia e gestos sinceros.',
@@ -1109,7 +1111,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c13.webp',
+    image: '/cards/c13.webp?v=cbd1',
     keywords: ['Empatia', 'Intuição madura', 'Acolhimento'],
     meaning:
       'A Rainha de Copas simboliza profundidade emocional, escuta compassiva e intuição refinada. Ela sente intensamente, mas mantém clareza interior para acolher a si mesma e aos outros.',
@@ -1130,7 +1132,7 @@ export const CARDS = [
     suitName: 'Coupes',
     element: 'Água',
     hex: '#22577A',
-    image: '/cards/c14.webp',
+    image: '/cards/c14.webp?v=cbd1',
     keywords: ['Equilíbrio emocional', 'Diplomacia', 'Sabedoria'],
     meaning:
       'O Rei de Copas encarna maturidade afetiva, serenidade diante das ondas e liderança acolhedora. Ele escuta sem perder o centro e aconselha com humanidade e equilíbrio.',
@@ -1155,7 +1157,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e01.webp',
+    image: '/cards/e01.webp?v=cbd1',
     keywords: ['Clareza', 'Verdade', 'Decisão firme'],
     meaning:
       'O Ás de Espadas corta a névoa mental com uma ideia nítida, uma verdade libertadora ou uma decisão corajosa. É o poder da lucidez inaugurando uma nova compreensão.',
@@ -1176,7 +1178,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e02.webp',
+    image: '/cards/e02.webp?v=cbd1',
     keywords: ['Impasse', 'Pausa mental', 'Escolha difícil'],
     meaning:
       'O Dois de Espadas retrata um equilíbrio tenso entre duas opções ou a tentativa de adiar uma escolha delicada. Pausar para refletir ajuda, desde que você não permaneça de olhos fechados tempo demais.',
@@ -1197,7 +1199,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e03.webp',
+    image: '/cards/e03.webp?v=cbd1',
     keywords: ['Verdade dolorida', 'Desabafo', 'Liberação'],
     meaning:
       'O Três de Espadas toca uma dor emocional, decepção ou palavra difícil de ouvir — mas também inicia o alívio que vem quando se para de fingir que não dói. Nomear a ferida permite que ela comece a cicatrizar.',
@@ -1218,7 +1220,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e04.webp',
+    image: '/cards/e04.webp?v=cbd1',
     keywords: ['Descanso', 'Trégua', 'Recuperação'],
     meaning:
       'O Quatro de Espadas prescreve descanso mental, silêncio e recuperação de energia. Antes de responder ou decidir mais alguma coisa, dê uma trégua à mente agitada.',
@@ -1239,7 +1241,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e05.webp',
+    image: '/cards/e05.webp?v=cbd1',
     keywords: ['Tensão', 'Orgulho', 'Escolher batalhas'],
     meaning:
       'O Cinco de Espadas chama atenção para disputas de ego em que "vencer" a discussão pode custar a paz ou o vínculo. Pergunte se vale mais ter razão ou construir uma solução digna.',
@@ -1260,7 +1262,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e06.webp',
+    image: '/cards/e06.webp?v=cbd1',
     keywords: ['Travessia', 'Alívio gradual', 'Nova margem'],
     meaning:
       'O Seis de Espadas marca uma transição necessária rumo a águas mais calmas. Mesmo levando aprendizados de uma fase difícil, o movimento já aponta para fora da tempestade.',
@@ -1281,7 +1283,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e07.webp',
+    image: '/cards/e07.webp?v=cbd1',
     keywords: ['Estratégia', 'Cautela', 'Astúcia'],
     meaning:
       'O Sete de Espadas pede inteligência estratégica, discrição e olhar atento aos detalhes. Nem tudo precisa ser resolvido de frente; pensar fora do óbvio — mantendo a ética — evita armadilhas.',
@@ -1302,7 +1304,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e08.webp',
+    image: '/cards/e08.webp?v=cbd1',
     keywords: ['Bloqueio mental', 'Dúvida', 'Saída possível'],
     meaning:
       'O Oito de Espadas revela sensação de estar sem saída — mas grande parte da cerca é feita de medos, suposições ou autocrítica. Testar um pequeno passo real mostra que você tem mais liberdade do que pensa.',
@@ -1323,7 +1325,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e09.webp',
+    image: '/cards/e09.webp?v=cbd1',
     keywords: ['Preocupação', 'Ansiedade', 'Acolher a mente'],
     meaning:
       'O Nove de Espadas espelha noites inquietas, ruminação e pensamentos que ampliam o problema no escuro. Conversar com alguém de confiança e separar fatos de cenários imaginados traz alívio imediato.',
@@ -1344,7 +1346,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e10.webp',
+    image: '/cards/e10.webp?v=cbd1',
     keywords: ['Ponto final', 'Alívio', 'Novo amanhecer'],
     meaning:
       'O Dez de Espadas sinaliza o fim definitivo de um ciclo mental desgastante ou de uma situação que já não tinha como continuar. Embora intenso, traz uma certeza libertadora: o pior já passou e agora só resta reerguer-se.',
@@ -1365,7 +1367,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e11.webp',
+    image: '/cards/e11.webp?v=cbd1',
     keywords: ['Observação', 'Curiosidade crítica', 'Vigilância'],
     meaning:
       'O Valete de Espadas traz mente ágil, perguntas afiadas e vontade de entender como as coisas funcionam de verdade. É ótimo para estudar, pesquisar e observar antes de agir.',
@@ -1386,7 +1388,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e12.webp',
+    image: '/cards/e12.webp?v=cbd1',
     keywords: ['Decisão rápida', 'Coragem mental', 'Franqueza'],
     meaning:
       'O Cavaleiro de Espadas avança direto ao ponto com rapidez, determinação e franqueza. Excelente para cortar procrastinação e resolver pendências — lembrando apenas de manter empatia no caminho.',
@@ -1407,7 +1409,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e13.webp',
+    image: '/cards/e13.webp?v=cbd1',
     keywords: ['Lucidez', 'Independência', 'Limites claros'],
     meaning:
       'A Rainha de Espadas une inteligência penetrante, honestidade e autonomia emocional. Ela enxerga além das aparências e estabelece limites respeitosos sem rodeios nem culpa.',
@@ -1428,7 +1430,7 @@ export const CARDS = [
     suitName: 'Épées',
     element: 'Ar',
     hex: '#4A6278',
-    image: '/cards/e14.webp',
+    image: '/cards/e14.webp?v=cbd1',
     keywords: ['Discernimento', 'Ética', 'Autoridade intelectual'],
     meaning:
       'O Rei de Espadas representa pensamento estratégico, justiça, clareza de critérios e domínio da palavra. Convida a decidir com cabeça fria, argumentos sólidos e senso ético.',
@@ -1453,7 +1455,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d01.webp',
+    image: '/cards/d01.webp?v=cbd1',
     keywords: ['Prosperidade', 'Semente concreta', 'Oportunidade real'],
     meaning:
       'O Ás de Ouros oferece uma oportunidade concreta no trabalho, nas finanças, na saúde ou na vida prática. É uma semente preciosa: se cultivada com constância, gera frutos sólidos e duradouros.',
@@ -1474,7 +1476,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d02.webp',
+    image: '/cards/d02.webp?v=cbd1',
     keywords: ['Flexibilidade', 'Equilíbrio prático', 'Adaptação'],
     meaning:
       'O Dois de Ouros fala de jogo de cintura para equilibrar duas demandas, projetos ou prioridades no dia a dia. Com organização leve e ritmo, você consegue manter tudo girando sem cair.',
@@ -1495,7 +1497,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d03.webp',
+    image: '/cards/d03.webp?v=cbd1',
     keywords: ['Ofício', 'Colaboração', 'Qualidade'],
     meaning:
       'O Três de Ouros celebra o trabalho bem-feito, o aprendizado técnico e a construção em equipe. Quando talentos complementares colaboram com capricho, o resultado ganha reconhecimento real.',
@@ -1516,7 +1518,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d04.webp',
+    image: '/cards/d04.webp?v=cbd1',
     keywords: ['Segurança', 'Conservação', 'Controle'],
     meaning:
       'O Quatro de Ouros representa estabilidade material, economia prudente e proteção do que você conquistou. Apenas observe se o desejo saudável de segurança não virou apego rígido ou medo de circular.',
@@ -1537,7 +1539,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d05.webp',
+    image: '/cards/d05.webp?v=cbd1',
     keywords: ['Aperto passageiro', 'Apoio', 'Resiliência material'],
     meaning:
       'O Cinco de Ouros retrata um período de escassez, cansaço físico ou preocupação com recursos. Seu recado mais importante é não se isolar por orgulho: existem portas de apoio e soluções práticas mais perto do que parece.',
@@ -1558,7 +1560,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d06.webp',
+    image: '/cards/d06.webp?v=cbd1',
     keywords: ['Generosidade', 'Troca justa', 'Apoio mútuo'],
     meaning:
       'O Seis de Ouros fala de circulação saudável de recursos: ajudar quem precisa, aceitar apoio com dignidade e construir trocas justas. Quando o valor circula com equilíbrio, todos prosperam.',
@@ -1579,7 +1581,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d07.webp',
+    image: '/cards/d07.webp?v=cbd1',
     keywords: ['Paciência', 'Maturação', 'Avaliação'],
     meaning:
       'O Sete de Ouros pede paciência de jardineiro: o que você plantou já está crescendo sob a terra, mesmo que ainda não dê para colher tudo hoje. É hora de avaliar o progresso e manter o cuidado sem pressa.',
@@ -1600,7 +1602,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d08.webp',
+    image: '/cards/d08.webp?v=cbd1',
     keywords: ['Dedicação', 'Maestria', 'Rotina fértil'],
     meaning:
       'O Oito de Ouros valoriza o capricho, a prática diária e o aperfeiçoamento contínuo de um ofício. Cada repetição consciente constrói maestria e resultados sólidos que falam por si.',
@@ -1621,7 +1623,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d09.webp',
+    image: '/cards/d09.webp?v=cbd1',
     keywords: ['Autonomia', 'Colheita', 'Bem-estar'],
     meaning:
       'O Nove de Ouros celebra independência, conforto merecido e frutos colhidos pelo seu próprio empenho. É um convite para cuidar do corpo, apreciar a beleza e reconhecer sua autossuficiência.',
@@ -1642,7 +1644,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d10.webp',
+    image: '/cards/d10.webp?v=cbd1',
     keywords: ['Legado', 'Estabilidade', 'Prosperidade duradoura'],
     meaning:
       'O Dez de Ouros representa solidez de longo prazo, patrimônio construído com cuidado e segurança que beneficia você e sua comunidade ou família. Pense no que permanece além do curto prazo.',
@@ -1663,7 +1665,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d11.webp',
+    image: '/cards/d11.webp?v=cbd1',
     keywords: ['Estudo', 'Foco prático', 'Nova habilidade'],
     meaning:
       'O Valete de Ouros anuncia dedicação aos estudos, início de um projeto concreto ou boa notícia financeira. Ele aprende fazendo, com atenção paciente e pés bem firmes no chão.',
@@ -1684,7 +1686,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d12.webp',
+    image: '/cards/d12.webp?v=cbd1',
     keywords: ['Constância', 'Confiabilidade', 'Método'],
     meaning:
       'O Cavaleiro de Ouros talvez não seja o mais apressado, mas é o mais confiável: ele entrega o que promete, passo a passo, com método e paciência. A consistência silenciosa garante a chegada.',
@@ -1705,7 +1707,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d13.webp',
+    image: '/cards/d13.webp?v=cbd1',
     keywords: ['Cuidado prático', 'Prosperidade', 'Acolhimento'],
     meaning:
       'A Rainha de Ouros une competência prática, calor humano e talento para transformar recursos em conforto e abundância. Ela cuida do corpo, do lar e do trabalho com inteligência serena.',
@@ -1726,7 +1728,7 @@ export const CARDS = [
     suitName: 'Deniers',
     element: 'Terra',
     hex: '#2B6E4F',
-    image: '/cards/d14.webp',
+    image: '/cards/d14.webp?v=cbd1',
     keywords: ['Realização', 'Solidez', 'Gestão sábia'],
     meaning:
       'O Rei de Ouros simboliza maestria material, estabilidade conquistada e gestão generosa de recursos. Ele sabe transformar boas ideias em estruturas duradouras, seguras e prósperas.',

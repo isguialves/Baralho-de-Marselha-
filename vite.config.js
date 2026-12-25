@@ -58,7 +58,7 @@ function laminaPwaPlugin() {
 
       const swSource = `// Lâmina (Tarot de Marselha) Service Worker — Build ${buildHash}
 const CACHE_APP = 'lamina-tarot-app-${buildHash}';
-const CACHE_MEDIA = 'lamina-tarot-media-v4';
+const CACHE_MEDIA = 'lamina-tarot-media-v5';
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
@@ -244,15 +244,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Restored CBD Tarot de Marseille (Conver 1760) WebP card scans + back: Cache-First in media cache
+  // Restored CBD Tarot de Marseille (Conver 1760) WebP card scans + back: Cache-First by versioned URL
   if (url.pathname.startsWith('/cards/')) {
     event.respondWith(
       caches.open(CACHE_MEDIA).then(async (cache) => {
-        const cached = await cache.match(url.pathname);
+        const cached = await cache.match(request.url);
         if (cached) return cached;
-        const res = await fetch(request);
+        const res = await fetch(request, { cache: 'no-cache' });
         if (res && res.ok && res.status === 200) {
-          cache.put(url.pathname, res.clone());
+          cache.put(request.url, res.clone());
         }
         return res;
       })

@@ -1692,7 +1692,7 @@ a:focus-visible,
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background-color: #ebe0ce;
-  background-image: url('/cards/back.webp');
+  background-image: url('/cards/back.webp?v=cbd1');
   background-size: cover;
   background-position: center;
   border: 2px solid #d6ae52;
