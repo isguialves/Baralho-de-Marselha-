@@ -137,14 +137,43 @@
   justify-content: center;
 }
 
+.holo-img-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    110deg,
+    #efe8d8 22%,
+    #faf6ec 48%,
+    #efe8d8 74%
+  );
+  background-size: 220% 100%;
+  animation: holoShimmer 1.35s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes holoShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
 .holo-tarot-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: center;
   display: block;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
   transform-origin: center center;
+}
+
+.holo-tarot-img.is-loaded {
+  opacity: 1;
 }
 
 .holo-tarot-art-wrap.is-reversed .holo-tarot-img {

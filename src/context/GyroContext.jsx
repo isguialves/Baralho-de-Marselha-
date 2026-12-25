@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { GyroPermissionSheet } from '../components/SystemFeedback.jsx';
 
 const GyroContext = createContext({
   supported: false,
@@ -6,6 +7,7 @@ const GyroContext = createContext({
   active: false,
   denied: false,
   enableGyro: async () => false,
+  requestGyro: () => {},
   disableGyro: () => {},
   subscribe: () => () => {},
 });
@@ -26,6 +28,7 @@ export function GyroProvider({ children }) {
   );
   const [active, setActive] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [promptOpen, setPromptOpen] = useState(false);
 
   const listenersRef = useRef(new Set());
   const smoothRef = useRef({ gx: 0, gy: 0 });
@@ -141,6 +144,21 @@ export function GyroProvider({ children }) {
     return true;
   }, [supported, needsPermission]);
 
+  const requestGyro = useCallback(() => {
+    if (!supported) return;
+    if (needsPermission) {
+      setPromptOpen(true);
+    } else {
+      enableGyro();
+    }
+  }, [supported, needsPermission, enableGyro]);
+
+  const handleConfirmPrompt = useCallback(() => {
+    setPromptOpen(false);
+    // Called synchronously inside user click handler to preserve iOS gesture activation
+    enableGyro();
+  }, [enableGyro]);
+
   const disableGyro = useCallback(() => {
     setActive(false);
   }, []);
@@ -153,11 +171,17 @@ export function GyroProvider({ children }) {
         active,
         denied,
         enableGyro,
+        requestGyro,
         disableGyro,
         subscribe,
       }}
     >
       {children}
+      <GyroPermissionSheet
+        isOpen={promptOpen}
+        onConfirm={handleConfirmPrompt}
+        onCancel={() => setPromptOpen(false)}
+      />
     </GyroContext.Provider>
   );
 }

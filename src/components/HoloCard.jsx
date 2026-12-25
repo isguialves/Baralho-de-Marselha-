@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGyro } from '../context/GyroContext.jsx';
 
 function clamp(v, min, max) {
@@ -33,11 +33,18 @@ export default function HoloCard({
   style,
 }) {
   const cardRef = useRef(null);
+  const imgRef = useRef(null);
   const pointerActiveRef = useRef(false);
   const rectRef = useRef(null);
   const rafRef = useRef(0);
   const pendingRef = useRef(null);
+  const [imgLoaded, setImgLoaded] = useState(false);
   const { active: gyroActive, subscribe } = useGyro();
+
+  useEffect(() => {
+    const node = imgRef.current;
+    setImgLoaded(Boolean(node && node.complete && node.naturalWidth > 0));
+  }, [card?.image]);
 
   const suitTheme = SUIT_FRAME_BG[card?.suitId] || SUIT_FRAME_BG.major;
 
@@ -196,14 +203,22 @@ export default function HoloCard({
     : `${card.pt} (${card.name})${reversed ? ' — Invertida' : ''}`;
 
   const renderArtMedia = (extraClass = '') => (
-    <div className={`holo-tarot-art-wrap ${reversed ? 'is-reversed' : ''} ${extraClass}`}>
+    <div
+      className={`holo-tarot-art-wrap ${reversed ? 'is-reversed' : ''} ${
+        imgLoaded ? 'is-loaded' : 'is-loading'
+      } ${extraClass}`}
+    >
+      {!imgLoaded && <div className="holo-img-shimmer" aria-hidden="true" />}
       <img
+        ref={imgRef}
         src={card.image}
         alt={hideLabel ? 'Lâmina oculta do Tarot de Marselha' : `${card.pt} — CBD Tarot de Marseille`}
-        className="holo-tarot-img"
+        className={`holo-tarot-img ${imgLoaded ? 'is-loaded' : ''}`}
         loading={interactive && drag3d ? 'eager' : 'lazy'}
         decoding="async"
         draggable={false}
+        onLoad={() => setImgLoaded(true)}
+        onError={() => setImgLoaded(true)}
       />
       {hideLabel && (
         <>

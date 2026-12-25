@@ -14,6 +14,7 @@ import {
 import HoloCard from './HoloCard.jsx';
 import CardInspectModal from './CardInspectModal.jsx';
 import SpreadsGuideModal from './SpreadsGuideModal.jsx';
+import { EmptyStateCard } from './SystemFeedback.jsx';
 import { useGyro } from '../context/GyroContext.jsx';
 import {
   preloadCardAmbient,
@@ -67,7 +68,7 @@ export default function DeckExplorer({
     supported: gyroSupported,
     needsPermission: gyroNeedsPermission,
     active: gyroActive,
-    enableGyro,
+    requestGyro,
     disableGyro,
   } = useGyro();
 
@@ -118,7 +119,7 @@ export default function DeckExplorer({
               <button
                 type="button"
                 className={`gyro-pill-btn ${gyroActive ? 'is-active' : ''}`}
-                onClick={gyroActive ? disableGyro : enableGyro}
+                onClick={gyroActive ? disableGyro : requestGyro}
               >
                 <Compass size={15} />
                 {gyroActive ? '3D Giroscópio ativo' : 'Ativar 3D na galeria'}
@@ -351,7 +352,21 @@ export default function DeckExplorer({
         </div>
 
         {filteredCards.length === 0 && (
-          <div className="info-banner">Nenhuma lâmina encontrada para essa busca.</div>
+          <EmptyStateCard
+            icon={<Search size={22} />}
+            eyebrow="BUSCA SEM RESULTADOS"
+            title="Nenhuma lâmina encontrada"
+            description={
+              search.trim()
+                ? `Não encontramos cartas para “${search.trim()}” neste filtro. Tente outro termo ou limpe a busca.`
+                : 'Nenhuma lâmina corresponde ao filtro selecionado.'
+            }
+            actionLabel="Limpar busca e filtros"
+            onAction={() => {
+              setSearch('');
+              setSelectedSuit('all');
+            }}
+          />
         )}
       </section>
 

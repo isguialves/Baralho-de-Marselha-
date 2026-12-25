@@ -323,16 +323,23 @@ export default function StudyView({
                 </p>
 
                 <div className="study-tool-footer">
-                  <KineticButton
-                    variant="secondary"
-                    disabled={weakCount === 0}
-                    icon={<RotateCcw size={15} />}
-                    onClick={startMistakes}
-                  >
-                    {weakCount > 0
-                      ? `Treinar ${Math.min(6, weakCount)} ${weakCount === 1 ? 'Erro' : 'Erros'}`
-                      : 'Fila Zerada'}
-                  </KineticButton>
+                  {weakCount > 0 ? (
+                    <KineticButton
+                      variant="secondary"
+                      icon={<RotateCcw size={15} />}
+                      onClick={startMistakes}
+                    >
+                      {`Treinar ${Math.min(6, weakCount)} ${weakCount === 1 ? 'Erro' : 'Erros'}`}
+                    </KineticButton>
+                  ) : (
+                    <KineticButton
+                      variant="ghost"
+                      icon={<Play size={15} />}
+                      onClick={startDaily}
+                    >
+                      Praticar no Desafio Diário
+                    </KineticButton>
+                  )}
                 </div>
               </m.div>
 
@@ -498,8 +505,17 @@ export default function StudyView({
 
               {!progress?.history || progress.history.length === 0 ? (
                 <div className="study-empty-history">
-                  Nenhuma sessão concluída ainda. Comece pelo <strong>Desafio Diário</strong> ou
-                  escolha um módulo acima para iniciar sua ofensiva!
+                  <p style={{ margin: '0 0 12px' }}>
+                    Nenhuma sessão concluída ainda. Faça o <strong>Desafio Diário</strong> (6 questões rápidas) para iniciar sua ofensiva de estudos.
+                  </p>
+                  <KineticButton
+                    variant="primary"
+                    size="sm"
+                    icon={<Play size={14} />}
+                    onClick={startDaily}
+                  >
+                    Começar Desafio Diário
+                  </KineticButton>
                 </div>
               ) : (
                 <div className="study-history-list">

@@ -39,7 +39,7 @@ export default function CardInspectModal({
     needsPermission,
     active: gyroActive,
     denied,
-    enableGyro,
+    requestGyro,
     disableGyro,
   } = useGyro();
   const dragControls = useDragControls();
@@ -249,7 +249,7 @@ export default function CardInspectModal({
                     type="button"
                     whileTap={{ scale: 0.95 }}
                     className={`gyro-pill-btn ${gyroActive ? 'is-active' : ''}`}
-                    onClick={gyroActive ? disableGyro : enableGyro}
+                    onClick={gyroActive ? disableGyro : requestGyro}
                   >
                     <Compass size={15} />
                     <span>{gyroActive ? '3D Giroscópio ativo' : 'Ativar 3D'}</span>

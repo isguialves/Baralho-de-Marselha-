@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import {
+  BookOpen,
   Calendar,
   ChevronDown,
   ChevronUp,
@@ -9,6 +10,7 @@ import {
   FileText,
   Loader2,
   LogIn,
+  RefreshCw,
   RotateCw,
   Sparkles,
   Trash2,
@@ -18,6 +20,11 @@ import MarkdownView from './MarkdownView.jsx';
 import HoloCard from './HoloCard.jsx';
 import CardInspectModal from './CardInspectModal.jsx';
 import KineticButton from './KineticButton.jsx';
+import {
+  ConfirmDialogSheet,
+  EmptyStateCard,
+  JournalSkeleton,
+} from './SystemFeedback.jsx';
 import {
   preloadCardAmbient,
   startCardAmbient,
@@ -55,6 +62,7 @@ export default function JournalView({
   onDeleteReading,
   onExportJson,
   onExportPdf,
+  onStartReading,
   immersiveEnabled = true,
   onToggleImmersive,
   cardsById,
@@ -64,6 +72,7 @@ export default function JournalView({
   const [inspectItem, setInspectItem] = useState(null);
   const [podiumScope, setPodiumScope] = useState('all');
   const [exportBusy, setExportBusy] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     const ids = new Set();
@@ -281,8 +290,15 @@ export default function JournalView({
             </p>
 
             {authError && (
-              <div className="alert-banner" role="alert">
-                {authError}
+              <div className="alert-banner alert-banner-action" role="alert">
+                <span>{authError}</span>
+                <button
+                  type="button"
+                  className="alert-retry-btn"
+                  onClick={onSignIn}
+                >
+                  <RefreshCw size={13} /> Tentar novamente
+                </button>
               </div>
             )}
 
@@ -310,13 +326,17 @@ export default function JournalView({
             </div>
           </div>
         ) : loading ? (
-          <div className="info-banner">Carregando suas tiragens...</div>
+          <JournalSkeleton />
         ) : readings.length === 0 ? (
-          <div className="panel">
-            <p className="breakdown-text" style={{ margin: 0 }}>
-              Você ainda não salvou nenhuma tiragem. Faça uma leitura na aba <strong>Leitura</strong> e toque em <strong>Salvar no Diário</strong> para começar seu histórico e ativar o mapa dos naipes.
-            </p>
-          </div>
+          <EmptyStateCard
+            icon={<BookOpen size={24} />}
+            eyebrow="DIÁRIO PRONTO"
+            title="Seu Diário ainda está vazio"
+            description="Faça sua primeira leitura de Tarot de Marselha e toque em Salvar no Diário para guardar anotações, análises com IA e o mapa dos naipes."
+            actionLabel="Fazer minha primeira tiragem"
+            actionIcon={<Sparkles size={16} />}
+            onAction={onStartReading}
+          />
         ) : (
           <>
             <span className="section-eyebrow">Arquivo cronológico</span>
@@ -360,7 +380,7 @@ export default function JournalView({
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                         <m.button
                           type="button"
                           whileTap={{ scale: 0.92 }}
@@ -374,7 +394,10 @@ export default function JournalView({
                           type="button"
                           whileTap={{ scale: 0.92 }}
                           className="circle-btn"
-                          onClick={() => onDeleteReading(entry.id)}
+                          onClick={() => {
+                            triggerImmersive('tap', immersiveEnabled);
+                            setPendingDelete(entry);
+                          }}
                           aria-label="Excluir tiragem"
                         >
                           <Trash2 size={15} />
@@ -522,6 +545,26 @@ export default function JournalView({
         onClose={() => {
           stopCardAmbient({ fadeMs: 650, onlyIfCardId: inspectItem?.card?.id });
           setInspectItem(null);
+        }}
+      />
+
+      <ConfirmDialogSheet
+        isOpen={Boolean(pendingDelete)}
+        danger
+        title="Excluir esta tiragem?"
+        description={
+          pendingDelete
+            ? `A tiragem “${pendingDelete.spreadName}” e suas anotações serão removidas permanentemente do seu Diário.`
+            : ''
+        }
+        confirmLabel="Excluir tiragem"
+        cancelLabel="Manter no Diário"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            onDeleteReading?.(pendingDelete.id);
+          }
+          setPendingDelete(null);
         }}
       />
     </main>

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, m } from 'motion/react';
 import {
   Sparkles,
@@ -18,16 +18,13 @@ import {
   ArrowUpRight,
   Compass,
   RefreshCw,
-  Zap,
   Moon,
   Sun,
   Volume2,
   VolumeX,
   Instagram,
-  ChevronDown,
-  ChevronUp,
   GraduationCap,
-  HelpCircle,
+  User,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -58,13 +55,11 @@ import MarkdownView from './components/MarkdownView.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import HoloCard from './components/HoloCard.jsx';
 import CardInspectModal from './components/CardInspectModal.jsx';
-import LunarWidget from './components/LunarWidget.jsx';
-import DailyCardWidget from './components/DailyCardWidget.jsx';
 import PrismLightCanvas from './components/PrismLightCanvas.jsx';
 import KineticButton from './components/KineticButton.jsx';
-import EditorialMenuOverlay from './components/EditorialMenuOverlay.jsx';
 import FannedCutDeck from './components/FannedCutDeck.jsx';
-import RitualStack from './components/RitualStack.jsx';
+import ReadingHub from './components/ReadingHub.jsx';
+import { TabSkeleton, ToastNotice } from './components/SystemFeedback.jsx';
 import { useGyro } from './context/GyroContext.jsx';
 import {
   loadImmersivePreference,
@@ -85,15 +80,16 @@ import {
 } from './utils/studyProgress.js';
 import { cryptoPick, cryptoRandomFloat, cryptoShuffle } from './utils/cryptoRandom.js';
 import { registerPwa } from './utils/pwa.js';
-import { getLunarInfo } from './utils/lunar.js';
 
 const DeckExplorer = lazy(() => import('./components/DeckExplorer.jsx'));
 const JournalView = lazy(() => import('./components/JournalView.jsx'));
 const StudyView = lazy(() => import('./components/StudyView.jsx'));
+const AccountView = lazy(() => import('./components/AccountView.jsx'));
 const PrismAttuneLoader = lazy(() => import('./components/PrismAttuneLoader.jsx'));
 const CardPickerModal = lazy(() => import('./components/CardPickerModal.jsx'));
 const StoryShareModal = lazy(() => import('./components/StoryShareModal.jsx'));
 const WelcomeGuideModal = lazy(() => import('./components/WelcomeGuideModal.jsx'));
+const SpreadsGuideModal = lazy(() => import('./components/SpreadsGuideModal.jsx'));
 
 const API_KEY_STORAGE = 'lamina_tarot_gemini_api_key';
 const THEME_STORAGE = 'lamina_tarot_theme';
@@ -101,16 +97,6 @@ const REVERSALS_STORAGE = 'lamina_tarot_reversals_enabled';
 const DAILY_CARD_STORAGE = 'lamina_tarot_daily_card';
 const REDUCED_MOTION_STORAGE = 'lamina_tarot_reduced_motion';
 const WELCOME_SEEN_STORAGE = 'lamina_tarot_welcome_seen';
-const HOW_COLLAPSED_STORAGE = 'lamina_tarot_how_collapsed';
-
-const SPREAD_CAPSULE_THEMES = [
-  { bg: '#C99B3B', ink: '#17120A' }, // Carta do Dia — Ouro Antigo
-  { bg: '#22577A', ink: '#FFFFFF' }, // Passado, Presente & Futuro — Índigo
-  { bg: '#2B6E4F', ink: '#FFFFFF' }, // Conselho Rápido — Verdigris
-  { bg: '#B8332A', ink: '#FFFFFF' }, // Decisão A vs B — Vermelho-Laca
-  { bg: '#4A6278', ink: '#FFFFFF' }, // Cruz Simples — Aço
-  { bg: '#8E443D', ink: '#FFFFFF' }, // Cruz Celta — Terracota
-];
 
 function getTodayDateKey() {
   const now = new Date();
@@ -214,7 +200,7 @@ export default function App() {
     supported: gyroSupported,
     needsPermission: gyroNeedsPermission,
     active: gyroActive,
-    enableGyro,
+    requestGyro,
     disableGyro,
   } = useGyro();
 
@@ -267,6 +253,8 @@ export default function App() {
   const applyPwaUpdateRef = useRef(null);
   const [pickerEverOpened, setPickerEverOpened] = useState(false);
   const [storyEverOpened, setStoryEverOpened] = useState(false);
+  const [spreadsGuideOpen, setSpreadsGuideOpen] = useState(false);
+  const [spreadsGuideEverOpened, setSpreadsGuideEverOpened] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(() => {
     try {
       return window.localStorage.getItem(WELCOME_SEEN_STORAGE) !== 'true';
@@ -275,14 +263,21 @@ export default function App() {
     }
   });
   const [welcomeEverOpened, setWelcomeEverOpened] = useState(welcomeOpen);
-  const [howCollapsed, setHowCollapsed] = useState(() => {
-    try {
-      return window.localStorage.getItem(HOW_COLLAPSED_STORAGE) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const isLunarWindow = useMemo(() => Boolean(getLunarInfo(new Date()).recommendedSpreadId), []);
+  const [toast, setToast] = useState(null);
+
+  const showToast = useCallback((message, tone = 'success', action = null) => {
+    setToast({
+      id: Date.now() + Math.random(),
+      message,
+      tone,
+      actionLabel: action?.label || '',
+      onAction: action?.onAction || null,
+    });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
 
   const [dailyCardState, setDailyCardState] = useState(() => {
     try {
@@ -328,8 +323,7 @@ export default function App() {
     [selectedSpreadId]
   );
 
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  const [setupDeckCard, setSetupDeckCard] = useState('method');
+  const [setupStep, setSetupStep] = useState('hub');
 
   const openWelcomeGuide = () => {
     triggerImmersive('modal', immersiveEnabled);
@@ -346,17 +340,10 @@ export default function App() {
     }
   };
 
-  const toggleHowStrip = () => {
-    triggerImmersive('tap', immersiveEnabled);
-    setHowCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(HOW_COLLAPSED_STORAGE, next ? 'true' : 'false');
-      } catch {
-        // Ignore storage restrictions
-      }
-      return next;
-    });
+  const openSpreadsGuide = () => {
+    triggerImmersive('modal', immersiveEnabled);
+    setSpreadsGuideEverOpened(true);
+    setSpreadsGuideOpen(true);
   };
 
   const toggleReversals = () => {
@@ -373,7 +360,6 @@ export default function App() {
   };
 
   useEffect(() => {
-    setHeaderMenuOpen(false);
     setInspectItem(null);
     stopCardAmbient({ fadeMs: 260 });
     const scrollTop = () => {
@@ -389,15 +375,6 @@ export default function App() {
     const raf = window.requestAnimationFrame(scrollTop);
     return () => window.cancelAnimationFrame(raf);
   }, [activeTab]);
-
-  useEffect(() => {
-    if (!headerMenuOpen) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') setHeaderMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [headerMenuOpen]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -530,6 +507,7 @@ export default function App() {
     const dateKey = getTodayDateKey();
     setDailyCardState({ cardId: picked.id, reversed: isRev });
     triggerImmersive('daily', immersiveEnabled);
+    showToast(`Lâmina do Dia: ${picked.pt}`);
     try {
       window.localStorage.setItem(
         DAILY_CARD_STORAGE,
@@ -854,9 +832,19 @@ export default function App() {
     }
   };
 
-  const resetReading = () => {
+  const handleSignOut = async () => {
+    try {
+      await signOutUser();
+      showToast('Você saiu da sua conta Google.', 'info');
+    } catch {
+      showToast('Não foi possível sair agora.', 'error');
+    }
+  };
+
+  const resetReading = (targetStep = 'hub') => {
     stopAttuneAudio({ fadeMs: 260 });
     setStage('setup');
+    setSetupStep(targetStep);
     setSlots([]);
     setShuffledDeck([]);
     setPickerSlotIdx(null);
@@ -881,12 +869,6 @@ export default function App() {
     setSavedId(null);
     setSaveError('');
     setPickerSlotIdx(null);
-    setHowCollapsed(true);
-    try {
-      window.localStorage.setItem(HOW_COLLAPSED_STORAGE, 'true');
-    } catch {
-      // Ignore
-    }
 
     if (mode === 'physical') {
       const initialSlots = selectedSpread.positions.map((p) => ({
@@ -933,12 +915,6 @@ export default function App() {
     setSavedId(null);
     setSaveError('');
     setPickerSlotIdx(null);
-    setHowCollapsed(true);
-    try {
-      window.localStorage.setItem(HOW_COLLAPSED_STORAGE, 'true');
-    } catch {
-      // Ignore
-    }
     const deck = cryptoShuffle(CARDS);
     setShuffledDeck(deck);
     triggerImmersive('shuffle', immersiveEnabled);
@@ -1049,6 +1025,10 @@ export default function App() {
 
   const handleGenerateAi = async () => {
     if (!allReady) return;
+    if (!isOnline) {
+      setAiError('Você está sem internet agora. Copie o resumo abaixo ou tente novamente quando reconectar.');
+      return;
+    }
     if (!apiKey && !serverAiConfigured) {
       setSettingsOpen(true);
       return;
@@ -1114,15 +1094,20 @@ export default function App() {
     try {
       await navigator.clipboard.writeText(txt);
       setCopiedPrompt(true);
+      showToast('Resumo da tiragem copiado!');
       setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
-      // Clipboard blocked
+      showToast('Não foi possível copiar automaticamente.', 'error');
     }
   };
 
   const handleSaveToJournal = async () => {
     if (!allReady || saving) return;
     setSaveError('');
+    if (!isOnline) {
+      setSaveError('Você está offline. Conecte-se à internet para salvar no seu Diário na nuvem.');
+      return;
+    }
     let currentUser = auth.currentUser;
     if (!currentUser) {
       currentUser = await handleGoogleSignIn();
@@ -1151,6 +1136,11 @@ export default function App() {
       };
       const ref = await addDoc(collection(db, 'tarotReadings'), payload);
       setSavedId(ref.id);
+      triggerImmersive('tap', immersiveEnabled);
+      showToast('Tiragem salva no Diário!', 'success', {
+        label: 'Ver Diário',
+        onAction: () => setActiveTab('journal'),
+      });
     } catch (err) {
       setSaveError('Não foi possível salvar a tiragem no diário.');
       handleFirestoreError(err, OperationType.CREATE, 'tarotReadings');
@@ -1163,7 +1153,9 @@ export default function App() {
     if (!auth.currentUser) return;
     try {
       await deleteDoc(doc(db, 'tarotReadings', readingId));
+      showToast('Tiragem removida do Diário.', 'info');
     } catch (err) {
+      showToast('Não foi possível excluir a tiragem agora.', 'error');
       handleFirestoreError(err, OperationType.DELETE, `tarotReadings/${readingId}`);
     }
   };
@@ -1178,6 +1170,7 @@ export default function App() {
     if (activeTab === 'reading' && selectedSpread?.accentHex) return selectedSpread.accentHex;
     if (activeTab === 'journal') return '#2B6E4F';
     if (activeTab === 'study') return '#22577A';
+    if (activeTab === 'account') return '#C99B3B';
     return '#C99B3B';
   }, [stage, dominantSuit, slots, activeTab, dailyCard, selectedSpread]);
 
@@ -1185,15 +1178,12 @@ export default function App() {
     if (activeTab === 'journal') return '#C99B3B';
     if (activeTab === 'deck') return '#B8332A';
     if (activeTab === 'study') return '#C99B3B';
+    if (activeTab === 'account') return '#22577A';
     return '#22577A';
   }, [activeTab]);
 
   const cardIds = useMemo(() => CARDS.map((c) => c.id), []);
-  const lazyFallback = (
-    <div className="tab-lazy-fallback" role="status" aria-live="polite">
-      <span className="mono-tag mono-muted">CARREGANDO...</span>
-    </div>
-  );
+  const lazyFallback = <TabSkeleton />;
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
@@ -1237,6 +1227,7 @@ export default function App() {
                   idx: '04',
                   label: studyStreak > 0 ? `Estudos (${studyStreak}d)` : 'Estudos',
                 },
+                { id: 'account', idx: '05', label: 'Conta' },
               ].map(({ id, idx, label }) => (
                 <button
                   key={id}
@@ -1257,47 +1248,21 @@ export default function App() {
               <button
                 type="button"
                 className="ed-quick-icon-btn"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
-                title={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
+                onClick={toggleImmersive}
+                aria-label={immersiveEnabled ? 'Silenciar som e vibração' : 'Ativar som e vibração'}
+                title={immersiveEnabled ? 'Som 8D ativo' : 'Som 8D mudo'}
               >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                {immersiveEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
               </button>
 
               <button
                 type="button"
                 className="ed-quick-icon-btn"
-                onClick={toggleImmersive}
-                aria-label={immersiveEnabled ? 'Silenciar som e vibração' : 'Ativar som e vibração'}
-                title={immersiveEnabled ? 'Modo Imersivo ativo' : 'Modo Imersivo mudo'}
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
+                title={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
               >
-                {immersiveEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-              </button>
-
-              <button
-                type="button"
-                className="ed-help-icon-btn"
-                onClick={openWelcomeGuide}
-                aria-label="Como funciona o Lâmina"
-                title="Como funciona"
-              >
-                <HelpCircle size={17} />
-              </button>
-
-              <button
-                type="button"
-                className="ed-menu-trigger"
-                onClick={() => {
-                  triggerImmersive('tap', immersiveEnabled);
-                  setHeaderMenuOpen(true);
-                }}
-                aria-expanded={headerMenuOpen}
-                aria-label="Abrir menu completo"
-              >
-                <span>MENU</span>
-                <span className="ed-menu-plus" aria-hidden="true">
-                  +
-                </span>
+                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
             </div>
           </div>
@@ -1315,141 +1280,62 @@ export default function App() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2 }}
             >
-              <section className="ed-hero-block">
-                {stage === 'setup' ? (
-                  <>
-                    <div className="ed-hero-meta-row">
-                      <span className="mono-tag">01 // TAROT DE MARSELHA · CONVER 1760 (CBD)</span>
-                      <span className="mono-tag mono-muted">78 LÂMINAS · 05 FAMÍLIAS · 06 TIRAGENS</span>
+              {stage !== 'setup' && (
+                <section className="ed-hero-block">
+                  <div className="ed-hero-meta-row">
+                    <span className="mono-tag">
+                      {mode === 'physical' ? 'MODO // BARALHO FÍSICO' : 'MODO // TIRAGEM VIRTUAL'}
+                    </span>
+                    <span className="mono-tag mono-muted">
+                      {String(selectedSpread.cardCount).padStart(2, '0')}{' '}
+                      {selectedSpread.cardCount === 1 ? 'LÂMINA' : 'LÂMINAS'}
+                      {reversalsEnabled ? ' · INVERTIDAS ATIVAS' : ''}
+                    </span>
+                  </div>
+
+                  <div className="ed-hero-sub-row" style={{ marginTop: 0 }}>
+                    <div>
+                      <h1 className="ed-hero-title">{selectedSpread.pt}</h1>
+                      {question.trim() && (
+                        <p className="ed-hero-lead" style={{ marginTop: 8, fontStyle: 'italic' }}>
+                          “{question.trim()}”
+                        </p>
+                      )}
                     </div>
 
-                    <h1 className="ed-hero-title">
-                      Nova <span className="display-muted">Tiragem</span>
-                    </h1>
-
-                    <div className="ed-hero-sub-row">
-                      <p className="ed-hero-lead">
-                        Consulte as 78 xilogravuras históricas de Marselha em domínio público, com guias claros em português e síntese reflexiva.
-                      </p>
-
-                      <div className="ed-hero-controls">
-                        {mode === 'virtual' ? (
-                          <div className="ed-hero-cta-group">
-                            <KineticButton
-                              variant="primary"
-                              size="md"
-                              icon={<Zap size={15} />}
-                              trailingIcon={<ArrowUpRight size={15} />}
-                              onClick={() => startReading(true)}
-                            >
-                              {`Sorteio rápido (${selectedSpread.cardCount} ${
-                                selectedSpread.cardCount === 1 ? 'carta' : 'cartas'
-                              })`}
-                            </KineticButton>
-                            <div className="ed-hero-cta-meta">
-                              <span className="ed-hero-cta-note">
-                                Usando: {selectedSpread.pt}
-                              </span>
-                              <button
-                                type="button"
-                                className="ed-hero-secondary-link"
-                                onClick={() => {
-                                  triggerImmersive('tap', immersiveEnabled);
-                                  setSetupDeckCard('method');
-                                  const el = document.getElementById('spread-methods-section');
-                                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                }}
-                              >
-                                Trocar tiragem <ChevronDown size={13} />
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="ed-hero-cta-group">
-                            <KineticButton
-                              variant="primary"
-                              size="md"
-                              icon={<Hand size={15} />}
-                              trailingIcon={<ArrowUpRight size={15} />}
-                              onClick={() => startReading(true)}
-                            >
-                              {`Registrar lâminas (${selectedSpread.cardCount})`}
-                            </KineticButton>
-                            <div className="ed-hero-cta-meta">
-                              <span className="ed-hero-cta-note">Modo Baralho Físico</span>
-                              <button
-                                type="button"
-                                className="ed-hero-secondary-link"
-                                onClick={() => {
-                                  triggerImmersive('tap', immersiveEnabled);
-                                  handleModeChange('virtual');
-                                }}
-                              >
-                                Usar virtual
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="ed-hero-meta-row">
-                      <span className="mono-tag">
-                        {mode === 'physical' ? 'MODO // BARALHO FÍSICO' : 'MODO // TIRAGEM VIRTUAL'}
-                      </span>
-                      <span className="mono-tag mono-muted">
-                        {String(selectedSpread.cardCount).padStart(2, '0')}{' '}
-                        {selectedSpread.cardCount === 1 ? 'LÂMINA' : 'LÂMINAS'}
-                        {reversalsEnabled ? ' · INVERTIDAS ATIVAS' : ''}
-                      </span>
-                    </div>
-
-                    <div className="ed-hero-sub-row" style={{ marginTop: 0 }}>
-                      <div>
-                        <h1 className="ed-hero-title">{selectedSpread.pt}</h1>
-                        {question.trim() && (
-                          <p className="ed-hero-lead" style={{ marginTop: 8, fontStyle: 'italic' }}>
-                            “{question.trim()}”
-                          </p>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {stage === 'board' && gyroSupported && (gyroNeedsPermission || gyroActive) && (
-                          <button
-                            type="button"
-                            className={`gyro-pill-btn ${gyroActive ? 'is-active' : ''}`}
-                            onClick={gyroActive ? disableGyro : enableGyro}
-                          >
-                            <Compass size={15} />
-                            {gyroActive ? '3D Giroscópio ativo' : 'Ativar 3D'}
-                          </button>
-                        )}
-                        {stage === 'board' && mode === 'virtual' && !allReady && (
-                          <KineticButton
-                            variant="primary"
-                            size="sm"
-                            icon={<Eye size={15} />}
-                            onClick={revealAll}
-                          >
-                            Revelar todas
-                          </KineticButton>
-                        )}
-                        <KineticButton
-                          variant="secondary"
-                          size="sm"
-                          icon={<RotateCcw size={14} />}
-                          onClick={resetReading}
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {stage === 'board' && gyroSupported && (gyroNeedsPermission || gyroActive) && (
+                        <button
+                          type="button"
+                          className={`gyro-pill-btn ${gyroActive ? 'is-active' : ''}`}
+                          onClick={gyroActive ? disableGyro : requestGyro}
                         >
-                          Nova tiragem
+                          <Compass size={15} />
+                          {gyroActive ? '3D Giroscópio ativo' : 'Ativar 3D'}
+                        </button>
+                      )}
+                      {stage === 'board' && mode === 'virtual' && !allReady && (
+                        <KineticButton
+                          variant="primary"
+                          size="sm"
+                          icon={<Eye size={15} />}
+                          onClick={revealAll}
+                        >
+                          Revelar todas
                         </KineticButton>
-                      </div>
+                      )}
+                      <KineticButton
+                        variant="secondary"
+                        size="sm"
+                        icon={<RotateCcw size={14} />}
+                        onClick={() => resetReading('hub')}
+                      >
+                        Nova tiragem
+                      </KineticButton>
                     </div>
-                  </>
-                )}
-              </section>
+                  </div>
+                </section>
+              )}
 
               {(stage === 'shuffle' || stage === 'cut' || stage === 'attune') && (
                 <nav className="ritual-progress-bar" aria-label="Progresso do ritual">
@@ -1486,104 +1372,19 @@ export default function App() {
                 {stage === 'setup' && (
                   <m.div
                     key="stage-setup"
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.22 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <section className="how-it-works-strip" aria-label="Como funciona em 3 passos">
-                      <div className="how-it-works-head">
-                        <span className="mono-tag">COMO FUNCIONA EM 3 PASSOS</span>
-                        <div className="how-it-works-actions">
-                          <button
-                            type="button"
-                            className="how-it-works-link"
-                            onClick={openWelcomeGuide}
-                          >
-                            Ver guia
-                          </button>
-                          <button
-                            type="button"
-                            className="how-it-works-toggle"
-                            onClick={toggleHowStrip}
-                            aria-expanded={!howCollapsed}
-                          >
-                            <span>{howCollapsed ? 'Mostrar' : 'Ocultar'}</span>
-                            {howCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      {!howCollapsed && (
-                        <div className="how-steps-grid">
-                          <div className="how-step-item">
-                            <span className="how-step-num">01</span>
-                            <div>
-                              <strong>Escolha a tiragem</strong>
-                              <span>De 1 lâmina rápida até a Cruz Celta</span>
-                            </div>
-                          </div>
-                          <div className="how-step-item">
-                            <span className="how-step-num">02</span>
-                            <div>
-                              <strong>Embaralhe e corte</strong>
-                              <span>Baralho virtual ou físico com invertidas opcionais</span>
-                            </div>
-                          </div>
-                          <div className="how-step-item">
-                            <span className="how-step-num">03</span>
-                            <div>
-                              <strong>Explore cada lâmina</strong>
-                              <span>Toque para 3D, simbologia, som 8D e IA</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </section>
-
-                    <div
-                      className={`home-rituals-grid ${
-                        isLunarWindow ? 'has-lunar-window' : 'is-lunar-compact'
-                      }`}
-                    >
-                      <DailyCardWidget
-                        dailyCard={dailyCard}
-                        dailyCardReversed={dailyCardReversed}
-                        onDrawDaily={handleDrawDailyCard}
-                        onInspectDaily={(card, isRev) => {
-                          startCardAmbient(card.id, immersiveEnabled);
-                          triggerImmersive('modal', immersiveEnabled);
-                          setInspectItem({
-                            card,
-                            reversed: Boolean(isRev),
-                            positionTitle: '✦ Lâmina do Dia',
-                          });
-                        }}
-                        onShareDailyStory={handleShareDailyStory}
-                      />
-                      <LunarWidget
-                        compactWhenInactive
-                        onSelectLunarSpread={(spreadId) => {
-                          triggerImmersive('swap', immersiveEnabled);
-                          setSelectedSpreadId(spreadId);
-                          setSetupDeckCard('intention');
-                          const el = document.getElementById('spread-methods-section');
-                          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }}
-                      />
-                    </div>
-
-                    <RitualStack
-                      activeCard={setupDeckCard}
-                      onSwapCard={(nextCard) => {
-                        triggerImmersive('swap', immersiveEnabled);
-                        setSetupDeckCard(nextCard);
-                      }}
+                    <ReadingHub
+                      cards={CARDS}
                       spreads={SPREADS}
-                      themes={SPREAD_CAPSULE_THEMES}
                       selectedSpread={selectedSpread}
                       selectedSpreadId={selectedSpreadId}
                       onSelectSpread={setSelectedSpreadId}
+                      setupStep={setupStep}
+                      onChangeSetupStep={setSetupStep}
                       question={question}
                       onChangeQuestion={setQuestion}
                       mode={mode}
@@ -1592,6 +1393,29 @@ export default function App() {
                       onToggleReversals={toggleReversals}
                       manualNote={MANUAL_NOTES.questionTip}
                       onStartReading={startReading}
+                      dailyCard={dailyCard}
+                      dailyCardReversed={dailyCardReversed}
+                      onDrawDaily={handleDrawDailyCard}
+                      onInspectDaily={(card, isRev) => {
+                        startCardAmbient(card.id, immersiveEnabled);
+                        triggerImmersive('modal', immersiveEnabled);
+                        setInspectItem({
+                          card,
+                          reversed: Boolean(isRev),
+                          positionTitle: '✦ Lâmina do Dia',
+                        });
+                      }}
+                      onShareDailyStory={handleShareDailyStory}
+                      onInspectCardFromSearch={(card) => {
+                        startCardAmbient(card.id, immersiveEnabled);
+                        triggerImmersive('modal', immersiveEnabled);
+                        setInspectItem({
+                          card,
+                          reversed: false,
+                          positionTitle: '✦ Consulta Rápida',
+                        });
+                      }}
+                      onOpenSpreadsGuide={openSpreadsGuide}
                       onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
                     />
                   </m.div>
@@ -1861,10 +1685,12 @@ export default function App() {
                               <KineticButton
                                 variant="primary"
                                 size="sm"
-                                disabled={aiLoading}
+                                disabled={aiLoading || !isOnline}
                                 icon={
                                   aiLoading ? (
                                     <Loader2 size={15} className="spin" />
+                                  ) : !isOnline ? (
+                                    <WifiOff size={15} />
                                   ) : (
                                     <Sparkles size={15} />
                                   )
@@ -1873,6 +1699,8 @@ export default function App() {
                               >
                                 {aiLoading
                                   ? 'Interpretando...'
+                                  : !isOnline
+                                  ? 'IA requer internet'
                                   : aiAnalysis
                                   ? 'Gerar nova interpretação'
                                   : 'Gerar interpretação com IA'}
@@ -1880,9 +1708,24 @@ export default function App() {
                             </div>
                           </div>
 
+                          {!isOnline && (
+                            <div className="info-banner" role="status" style={{ marginBottom: 12 }}>
+                              Você está offline. As interpretações individuais abaixo continuam disponíveis — ou copie o resumo para consultar a IA depois.
+                            </div>
+                          )}
+
                           {aiError && (
-                            <div className="alert-banner" role="alert">
-                              {aiError}
+                            <div className="alert-banner alert-banner-action" role="alert">
+                              <span>{aiError}</span>
+                              {isOnline && (
+                                <button
+                                  type="button"
+                                  className="alert-retry-btn"
+                                  onClick={handleGenerateAi}
+                                >
+                                  <RefreshCw size={13} /> Tentar novamente
+                                </button>
+                              )}
                             </div>
                           )}
 
@@ -1908,7 +1751,7 @@ export default function App() {
                                     style={{
                                       background: 'none',
                                       border: 'none',
-                                      padding: 0,
+                                      padding: '6px 0',
                                       textDecoration: 'underline',
                                       fontWeight: 700,
                                       color: 'var(--ink-primary)',
@@ -1927,7 +1770,7 @@ export default function App() {
                               className="ai-copy-subtle-btn"
                               onClick={handleCopyPrompt}
                             >
-                              {copiedPrompt ? <Check size={13} /> : <Copy size={13} />}
+                              {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
                               <span>
                                 {copiedPrompt
                                   ? 'Prompt copiado!'
@@ -2015,13 +1858,27 @@ export default function App() {
                           />
 
                           {authError && (
-                            <div className="alert-banner" role="alert">
-                              {authError}
+                            <div className="alert-banner alert-banner-action" role="alert">
+                              <span>{authError}</span>
+                              <button
+                                type="button"
+                                className="alert-retry-btn"
+                                onClick={handleGoogleSignIn}
+                              >
+                                <RefreshCw size={13} /> Tentar novamente
+                              </button>
                             </div>
                           )}
                           {saveError && (
-                            <div className="alert-banner" role="alert">
-                              {saveError}
+                            <div className="alert-banner alert-banner-action" role="alert">
+                              <span>{saveError}</span>
+                              <button
+                                type="button"
+                                className="alert-retry-btn"
+                                onClick={handleSaveToJournal}
+                              >
+                                <RefreshCw size={13} /> Tentar novamente
+                              </button>
                             </div>
                           )}
 
@@ -2109,8 +1966,7 @@ export default function App() {
                   onSelectSpread={(spreadId) => {
                     triggerImmersive('tap', immersiveEnabled);
                     setSelectedSpreadId(spreadId);
-                    setSetupDeckCard('intention');
-                    resetReading();
+                    resetReading('configure');
                     setActiveTab('reading');
                   }}
                 />
@@ -2141,6 +1997,11 @@ export default function App() {
                   onDeleteReading={handleDeleteReading}
                   onExportJson={handleExportJournalJson}
                   onExportPdf={handleExportJournalPdf}
+                  onStartReading={() => {
+                    triggerImmersive('tap', immersiveEnabled);
+                    resetReading('hub');
+                    setActiveTab('reading');
+                  }}
                   immersiveEnabled={immersiveEnabled}
                   onToggleImmersive={toggleImmersive}
                   cardsById={cardsById}
@@ -2173,21 +2034,69 @@ export default function App() {
               </Suspense>
             </m.div>
           )}
+
+          {activeTab === 'account' && (
+            <m.div
+              key="tab-account"
+              id="main-content"
+              tabIndex={-1}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
+            >
+              <Suspense fallback={lazyFallback}>
+                <AccountView
+                  user={user}
+                  authError={authError}
+                  showOpenInBrowser={showOpenInBrowser}
+                  standaloneUrl={getStandaloneUrl()}
+                  onSignIn={handleGoogleSignIn}
+                  onSignOut={handleSignOut}
+                  theme={theme}
+                  onToggleTheme={toggleTheme}
+                  reversalsEnabled={reversalsEnabled}
+                  onToggleReversals={toggleReversals}
+                  immersiveEnabled={immersiveEnabled}
+                  onToggleImmersive={toggleImmersive}
+                  reducedMotion={reducedMotion}
+                  onToggleReducedMotion={toggleReducedMotion}
+                  apiKey={apiKey}
+                  onSaveApiKey={handleSaveApiKey}
+                  serverAiConfigured={serverAiConfigured}
+                  keySyncedInCloud={keySyncedInCloud}
+                  readingsCount={readings.length}
+                  studyStreak={studyStreak}
+                  hasStudyHistory={(studyProgress?.history?.length || 0) > 0}
+                  onExportJson={handleExportJournalJson}
+                  onExportPdf={handleExportJournalPdf}
+                  cardIds={cardIds}
+                  isOnline={isOnline}
+                  onOpenWelcomeGuide={openWelcomeGuide}
+                  onOpenSpreadsGuide={openSpreadsGuide}
+                  onNotify={showToast}
+                />
+              </Suspense>
+            </m.div>
+          )}
         </AnimatePresence>
 
         <div className="mobile-nav-wrap">
           <nav className="mobile-nav" aria-label="Navegação mobile">
             {[
               { id: 'reading', label: 'Leitura', Icon: Sparkles },
-              { id: 'deck', label: 'Cartas', Icon: Layers },
+              { id: 'deck', label: 'Baralho', Icon: Layers },
               { id: 'journal', label: 'Diário', Icon: BookOpen },
               { id: 'study', label: 'Estudos', Icon: GraduationCap },
+              { id: 'account', label: 'Conta', Icon: User },
             ].map(({ id, label, Icon }) => (
               <m.button
                 key={id}
                 type="button"
                 whileTap={{ scale: 0.94 }}
                 className={`mobile-nav-item ${activeTab === id ? 'active' : ''}`}
+                aria-current={activeTab === id ? 'page' : undefined}
                 onClick={() => {
                   triggerImmersive('tap', immersiveEnabled);
                   setActiveTab(id);
@@ -2200,7 +2109,7 @@ export default function App() {
                     transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                   />
                 )}
-                <Icon size={16} />
+                <Icon size={17} />
                 <span>{label}</span>
               </m.button>
             ))}
@@ -2240,30 +2149,7 @@ export default function App() {
         </div>
       )}
 
-      <EditorialMenuOverlay
-        open={headerMenuOpen}
-        onClose={() => setHeaderMenuOpen(false)}
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          triggerImmersive('tap', immersiveEnabled);
-          setActiveTab(tab);
-        }}
-        readingsCount={readings.length}
-        studyStreak={studyStreak}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        immersiveEnabled={immersiveEnabled}
-        onToggleImmersive={toggleImmersive}
-        user={user}
-        onSignIn={handleGoogleSignIn}
-        onSignOut={signOutUser}
-        onOpenSettings={() => {
-          triggerImmersive('modal', immersiveEnabled);
-          setSettingsOpen(true);
-        }}
-        onOpenGuide={openWelcomeGuide}
-        todayLabel={todayLabel}
-      />
+      <ToastNotice toast={toast} onDismiss={dismissToast} />
 
       {pickerEverOpened && (
         <Suspense fallback={null}>
@@ -2379,6 +2265,22 @@ export default function App() {
             imageResult={storyModal.imageResult}
             error={storyModal.error}
             onClose={closeStoryModal}
+          />
+        </Suspense>
+      )}
+
+      {spreadsGuideEverOpened && (
+        <Suspense fallback={null}>
+          <SpreadsGuideModal
+            open={spreadsGuideOpen}
+            spreads={SPREADS}
+            onClose={() => setSpreadsGuideOpen(false)}
+            onStartSpread={(spreadId) => {
+              triggerImmersive('tap', immersiveEnabled);
+              setSelectedSpreadId(spreadId);
+              resetReading('configure');
+              setActiveTab('reading');
+            }}
           />
         </Suspense>
       )}

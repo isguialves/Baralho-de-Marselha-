@@ -1,0 +1,653 @@
+import React, { useEffect, useState } from 'react';
+import { m } from 'motion/react';
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Compass,
+  Download,
+  ExternalLink,
+  FileText,
+  HardDrive,
+  HelpCircle,
+  KeyRound,
+  Loader2,
+  LogIn,
+  LogOut,
+  Moon,
+  PauseCircle,
+  RefreshCw,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Trash2,
+  User,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import KineticButton from './KineticButton.jsx';
+import { cacheAllOfflineAudios, getOfflineAudioStatus } from '../utils/pwa.js';
+
+export default function AccountView({
+  user = null,
+  authError = '',
+  showOpenInBrowser = false,
+  standaloneUrl = '',
+  onSignIn,
+  onSignOut,
+  theme = 'dark',
+  onToggleTheme,
+  reversalsEnabled = false,
+  onToggleReversals,
+  immersiveEnabled = true,
+  onToggleImmersive,
+  reducedMotion = false,
+  onToggleReducedMotion,
+  apiKey = '',
+  onSaveApiKey,
+  serverAiConfigured = false,
+  keySyncedInCloud = false,
+  readingsCount = 0,
+  studyStreak = 0,
+  hasStudyHistory = false,
+  onExportJson,
+  onExportPdf,
+  cardIds = [],
+  isOnline = true,
+  onOpenWelcomeGuide,
+  onOpenSpreadsGuide,
+  onNotify,
+}) {
+  const [draftKey, setDraftKey] = useState(apiKey || '');
+  const [saveToCloud, setSaveToCloud] = useState(true);
+  const [savingKey, setSavingKey] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [exportBusy, setExportBusy] = useState(null);
+  const [offlineStatus, setOfflineStatus] = useState({
+    supported: true,
+    loading: true,
+    downloading: false,
+    cachedCount: 0,
+    totalCount: 0,
+  });
+
+  useEffect(() => {
+    setDraftKey(apiKey || '');
+  }, [apiKey]);
+
+  useEffect(() => {
+    let active = true;
+    setOfflineStatus((prev) => ({ ...prev, loading: true }));
+    getOfflineAudioStatus(cardIds)
+      .then((status) => {
+        if (!active) return;
+        setOfflineStatus((prev) => ({
+          ...prev,
+          supported: status.supported,
+          cachedCount: status.cachedCount,
+          totalCount: status.totalCount,
+          loading: false,
+        }));
+      })
+      .catch(() => {
+        if (!active) return;
+        setOfflineStatus((prev) => ({ ...prev, loading: false }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [cardIds]);
+
+  const handleSaveKey = async (e) => {
+    e.preventDefault();
+    setSavingKey(true);
+    try {
+      await onSaveApiKey(draftKey.trim(), Boolean(user && saveToCloud));
+      setSavedNotice(true);
+      onNotify?.(
+        draftKey.trim()
+          ? 'Chave do Gemini salva com sucesso.'
+          : 'Chave do Gemini removida.'
+      );
+      setTimeout(() => setSavedNotice(false), 1800);
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const handleDownloadOffline = async () => {
+    if (offlineStatus.downloading || !isOnline || !offlineStatus.supported) return;
+    setOfflineStatus((prev) => ({ ...prev, downloading: true }));
+    try {
+      const result = await cacheAllOfflineAudios(cardIds, (cachedCount, totalCount) => {
+        setOfflineStatus((prev) => ({ ...prev, cachedCount, totalCount }));
+      });
+      setOfflineStatus((prev) => ({
+        ...prev,
+        cachedCount: result.cachedCount,
+        totalCount: result.totalCount,
+        downloading: false,
+      }));
+      onNotify?.('Baralho e trilhas sonoras salvos para uso offline.');
+    } catch {
+      setOfflineStatus((prev) => ({ ...prev, downloading: false }));
+      onNotify?.('Não foi possível concluir o download offline agora.', 'error');
+    }
+  };
+
+  const handleExport = async (kind) => {
+    if (exportBusy) return;
+    setExportBusy(kind);
+    try {
+      if (kind === 'json' && onExportJson) {
+        await onExportJson();
+        onNotify?.('Backup em JSON exportado.');
+      } else if (kind === 'pdf' && onExportPdf) {
+        await onExportPdf();
+        onNotify?.('Diário em PDF pronto para salvar/imprimir.');
+      }
+    } finally {
+      setExportBusy(null);
+    }
+  };
+
+  const offlinePct =
+    offlineStatus.totalCount > 0
+      ? Math.min(100, Math.round((offlineStatus.cachedCount / offlineStatus.totalCount) * 100))
+      : 0;
+  const allAudiosCached =
+    offlineStatus.totalCount > 0 && offlineStatus.cachedCount >= offlineStatus.totalCount;
+  const canExportJson = readingsCount > 0 || hasStudyHistory;
+  const canExportPdf = readingsCount > 0;
+  const userInitial = (user?.displayName || user?.email || 'L').trim().charAt(0).toUpperCase();
+
+  return (
+    <main className="ed-main account-main">
+      <section className="ed-hero-block" aria-label="Conta e Ajustes">
+        <div className="ed-hero-meta-row">
+          <span className="mono-tag">05 // CONTA &amp; AJUSTES</span>
+          <span className="mono-tag mono-muted">
+            {user ? 'SINCRONIZADO NA NUVEM' : 'MODO LOCAL · LOGIN OPCIONAL'}
+          </span>
+        </div>
+        <h1 className="ed-hero-title">
+          Conta <span className="display-muted">&amp; Ajustes</span>
+        </h1>
+        <p className="ed-hero-lead" style={{ marginTop: 8 }}>
+          Personalize sua experiência de leitura, gerencie o modo offline, sincronize seu Diário e consulte os créditos históricos do baralho.
+        </p>
+      </section>
+
+      <div className="account-sections-stack">
+        {/* 1. Perfil & Sincronização Google */}
+        <section className="account-card" aria-label="Perfil e sincronização">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              PERFIL &amp; SINCRONIZAÇÃO
+            </span>
+            <span className={`account-status-chip ${user ? 'is-synced' : ''}`}>
+              {user ? <Cloud size={12} /> : <CloudOff size={12} />}
+              {user ? 'Nuvem ativa' : 'Uso local'}
+            </span>
+          </div>
+
+          {user ? (
+            <div className="account-profile-connected">
+              <div className="account-avatar" aria-hidden="true">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+                ) : (
+                  <span>{userInitial}</span>
+                )}
+              </div>
+              <div className="account-profile-info">
+                <h2 className="account-profile-name">{user.displayName || 'Conta Google'}</h2>
+                <p className="account-profile-email">{user.email}</p>
+                <div className="account-profile-stats">
+                  <span>{readingsCount} {readingsCount === 1 ? 'tiragem' : 'tiragens'}</span>
+                  <span>·</span>
+                  <span>{studyStreak} {studyStreak === 1 ? 'dia' : 'dias'} de ofensiva</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost account-signout-btn"
+                onClick={onSignOut}
+              >
+                <LogOut size={15} />
+                <span>Sair</span>
+              </button>
+            </div>
+          ) : (
+            <div className="account-guest-block">
+              <div className="account-guest-head">
+                <span className="account-avatar is-guest" aria-hidden="true">
+                  <User size={20} />
+                </span>
+                <div>
+                  <h2 className="account-profile-name">Usando sem conta (100% livre)</h2>
+                  <p className="account-profile-sub">
+                    Você pode fazer tiragens, estudar e usar o modo offline sem login. Entre com o Google quando quiser salvar o Diário e sincronizar entre celular e computador.
+                  </p>
+                </div>
+              </div>
+
+              {authError && (
+                <div className="alert-banner alert-banner-action" role="alert">
+                  <span>{authError}</span>
+                  <button
+                    type="button"
+                    className="alert-retry-btn"
+                    onClick={onSignIn}
+                  >
+                    <RefreshCw size={13} /> Tentar novamente
+                  </button>
+                </div>
+              )}
+
+              <div className="account-guest-actions">
+                <KineticButton
+                  variant="primary"
+                  size="md"
+                  icon={<LogIn size={16} />}
+                  onClick={onSignIn}
+                >
+                  Entrar com Google
+                </KineticButton>
+                {showOpenInBrowser && standaloneUrl && (
+                  <a
+                    href={standaloneUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    Abrir no navegador para entrar <ExternalLink size={15} />
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Preferências de Experiência */}
+        <section className="account-card" aria-label="Preferências do aplicativo">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              PREFERÊNCIAS DE LEITURA
+            </span>
+          </div>
+
+          <div className="settings-pref-grid">
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onToggleTheme}
+            >
+              <span className="settings-pref-icon">
+                {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">
+                  {theme === 'dark' ? 'Escuro Editorial' : 'Claro Pergaminho'}
+                </div>
+                <div className="settings-pref-sub">
+                  {theme === 'dark'
+                    ? 'Azul-noite e ouro antigo (destaca o brilho 3D)'
+                    : 'Papel envelhecido com contraste alto sépia'}
+                </div>
+              </div>
+              <span className={`settings-toggle-pill ${theme === 'dark' ? 'is-on' : ''}`}>
+                {theme === 'dark' ? 'Azul-Noite' : 'Pergaminho'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onToggleReversals}
+              aria-pressed={reversalsEnabled}
+            >
+              <span className="settings-pref-icon">
+                <RotateCw size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Cartas Invertidas</div>
+                <div className="settings-pref-sub">
+                  {reversalsEnabled
+                    ? 'Ativas: lâminas podem sair de ponta-cabeça (~30%)'
+                    : 'Desativadas por padrão — todas saem na posição normal'}
+                </div>
+              </div>
+              <span className={`settings-toggle-pill ${reversalsEnabled ? 'is-on' : ''}`}>
+                {reversalsEnabled ? 'Ativo' : 'Desativado'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onToggleImmersive}
+              aria-pressed={immersiveEnabled}
+            >
+              <span className="settings-pref-icon">
+                {immersiveEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Som Renascentista 8D &amp; Tátil</div>
+                <div className="settings-pref-sub">
+                  Trilhas instrumentais por carta (respeita o modo silencioso do iPhone)
+                </div>
+              </div>
+              <span className={`settings-toggle-pill ${immersiveEnabled ? 'is-on' : ''}`}>
+                {immersiveEnabled ? 'Ativo' : 'Mudo'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onToggleReducedMotion}
+              aria-pressed={reducedMotion}
+            >
+              <span className="settings-pref-icon">
+                <PauseCircle size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Reduzir Animações</div>
+                <div className="settings-pref-sub">
+                  Pausa o fundo luminoso e suaviza transições e inclinação 3D
+                </div>
+              </div>
+              <span className={`settings-toggle-pill ${reducedMotion ? 'is-on' : ''}`}>
+                {reducedMotion ? 'Ativo' : 'Padrão'}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* 3. Inteligência Artificial (Gemini) */}
+        <section className="account-card" aria-label="Configuração da IA Gemini">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              ANÁLISE INTEGRADA COM IA (GEMINI)
+            </span>
+            {user && keySyncedInCloud ? (
+              <span className="account-status-chip is-synced">
+                <Cloud size={12} /> Chave na nuvem
+              </span>
+            ) : serverAiConfigured && !apiKey ? (
+              <span className="account-status-chip is-synced">
+                <Sparkles size={12} /> Ativa no app
+              </span>
+            ) : null}
+          </div>
+
+          {serverAiConfigured && !apiKey ? (
+            <div className="info-banner" style={{ marginBottom: 14 }}>
+              A análise com IA já está pronta para uso neste app. Preencha abaixo apenas se quiser usar sua própria chave do Google AI Studio.
+            </div>
+          ) : (
+            <p className="account-profile-sub" style={{ marginBottom: 14 }}>
+              Cole sua chave gratuita do Google AI Studio para cruzar todas as lâminas da tiragem com a sua pergunta.
+            </p>
+          )}
+
+          <form onSubmit={handleSaveKey}>
+            <label className="section-eyebrow" htmlFor="account-gemini-key-input">
+              CHAVE API (GOOGLE AI STUDIO)
+            </label>
+            <div style={{ position: 'relative', marginBottom: 12 }}>
+              <KeyRound
+                size={16}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 16,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--ink-muted)',
+                }}
+              />
+              <input
+                id="account-gemini-key-input"
+                type="password"
+                className="field-input"
+                style={{ paddingLeft: 42 }}
+                placeholder="AIzaSy... ou AQ...."
+                value={draftKey}
+                onChange={(e) => setDraftKey(e.target.value)}
+                autoComplete="off"
+              />
+            </div>
+
+            {user && (
+              <label className="settings-cloud-check">
+                <input
+                  type="checkbox"
+                  checked={saveToCloud}
+                  onChange={(e) => setSaveToCloud(e.target.checked)}
+                />
+                <div>
+                  <div className="settings-pref-title" style={{ fontSize: 'var(--text-caption)' }}>
+                    Salvar na minha conta Google (PC e celular)
+                  </div>
+                  <div className="settings-pref-sub">
+                    Armazenada de forma privada — somente você tem acesso.
+                  </div>
+                </div>
+              </label>
+            )}
+
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="account-inline-link"
+            >
+              Criar chave gratuita no Google AI Studio <ExternalLink size={14} />
+            </a>
+
+            <div className="actions-row" style={{ justifyContent: 'space-between', marginTop: 14 }}>
+              {apiKey ? (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={savingKey}
+                  onClick={async () => {
+                    setDraftKey('');
+                    await onSaveApiKey('', Boolean(user));
+                    onNotify?.('Chave do Gemini removida.');
+                  }}
+                >
+                  <Trash2 size={15} /> Remover chave
+                </button>
+              ) : (
+                <span />
+              )}
+
+              <m.button
+                type="submit"
+                whileTap={{ scale: 0.97 }}
+                className="btn-primary"
+                disabled={savingKey}
+              >
+                {savedNotice ? (
+                  <>
+                    <Check size={16} /> Salva!
+                  </>
+                ) : savingKey ? (
+                  <>
+                    <Loader2 size={15} className="spin" /> Salvando...
+                  </>
+                ) : (
+                  'Salvar chave'
+                )}
+              </m.button>
+            </div>
+          </form>
+        </section>
+
+        {/* 4. Modo Offline & Backup */}
+        <section className="account-card" aria-label="Modo offline e backup">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              MODO OFFLINE &amp; BACKUP DO DIÁRIO
+            </span>
+          </div>
+
+          {offlineStatus.supported && cardIds.length > 0 && (
+            <div className="settings-offline-card" style={{ marginBottom: 14 }}>
+              <div className="settings-offline-head">
+                <span className="settings-pref-icon" aria-hidden="true">
+                  <HardDrive size={17} />
+                </span>
+                <div className="settings-pref-text">
+                  <div className="settings-pref-title">Baralho &amp; Trilhas Offline</div>
+                  <div className="settings-pref-sub">
+                    78 lâminas restauradas + verso + 78 temas (~20 MB)
+                  </div>
+                </div>
+                <span className="mono-tag mono-muted">
+                  {offlineStatus.loading
+                    ? '...'
+                    : `${offlineStatus.cachedCount}/${offlineStatus.totalCount}`}
+                </span>
+              </div>
+
+              <div
+                className="settings-offline-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={offlineStatus.totalCount}
+                aria-valuenow={offlineStatus.cachedCount}
+                aria-label="Progresso dos arquivos salvos offline"
+              >
+                <div
+                  className="settings-offline-bar-fill"
+                  style={{ width: `${offlinePct}%` }}
+                />
+              </div>
+
+              <button
+                type="button"
+                className={`btn-secondary settings-offline-btn ${allAudiosCached ? 'is-complete' : ''}`}
+                disabled={allAudiosCached || offlineStatus.downloading || offlineStatus.loading || !isOnline}
+                onClick={handleDownloadOffline}
+              >
+                {allAudiosCached ? (
+                  <>
+                    <CheckCircle2 size={15} /> Tudo salvo offline
+                  </>
+                ) : offlineStatus.downloading ? (
+                  <>
+                    <Loader2 size={15} className="spin" /> Baixando {offlineStatus.cachedCount}/{offlineStatus.totalCount}...
+                  </>
+                ) : !isOnline ? (
+                  'Conecte-se à internet para baixar'
+                ) : (
+                  <>
+                    <Download size={15} /> Salvar baralho e sons offline
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          <div className="settings-backup-grid">
+            <button
+              type="button"
+              className="btn-secondary settings-backup-btn"
+              disabled={!canExportJson || exportBusy !== null}
+              onClick={() => handleExport('json')}
+            >
+              {exportBusy === 'json' ? <Loader2 size={15} className="spin" /> : <Download size={15} />}
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              className="btn-secondary settings-backup-btn"
+              disabled={!canExportPdf || exportBusy !== null}
+              onClick={() => handleExport('pdf')}
+            >
+              {exportBusy === 'pdf' ? <Loader2 size={15} className="spin" /> : <FileText size={15} />}
+              Exportar PDF
+            </button>
+          </div>
+          <p className="settings-pref-sub" style={{ marginTop: 8 }}>
+            {canExportPdf
+              ? `${readingsCount} ${readingsCount === 1 ? 'tiragem pronta' : 'tiragens prontas'} para exportar (JSON inclui histórico de estudos).`
+              : canExportJson
+              ? 'Seu histórico de estudos pode ser salvo em JSON. Salve tiragens no Diário para exportar PDF.'
+              : 'Salve uma tiragem no Diário ou conclua uma lição de Estudos para habilitar o backup.'}
+          </p>
+        </section>
+
+        {/* 5. Ajuda, Guias & Créditos */}
+        <section className="account-card" aria-label="Ajuda, guias e créditos">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              AJUDA, GUIAS &amp; CRÉDITOS
+            </span>
+          </div>
+
+          <div className="settings-pref-grid" style={{ marginBottom: 16 }}>
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onOpenWelcomeGuide}
+            >
+              <span className="settings-pref-icon">
+                <HelpCircle size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Como funciona o Lâmina</div>
+                <div className="settings-pref-sub">
+                  Reveja o tour rápido de 3 passos para iniciantes
+                </div>
+              </div>
+              <span className="settings-toggle-pill">Abrir</span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onOpenSpreadsGuide}
+            >
+              <span className="settings-pref-icon">
+                <BookOpen size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Guia das 6 Tiragens Clássicas</div>
+                <div className="settings-pref-sub">
+                  Diagramas, posições na mesa e quando usar cada método
+                </div>
+              </div>
+              <span className="settings-toggle-pill">Ver guia</span>
+            </button>
+          </div>
+
+          <div className="account-credits-box">
+            <div className="account-credits-title">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Atribuição Histórica &amp; Privacidade</span>
+            </div>
+            <p>
+              <strong>Baralho:</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
+              <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>.
+            </p>
+            <p>
+              <strong>Verso das cartas:</strong> Xilogravura xadrez vermelha original de Nicolas Conver (1760), acervo BnF / Gallica (Domínio Público).
+            </p>
+            <p>
+              <strong>Privacidade:</strong> Suas preferências e progresso de estudos funcionam localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

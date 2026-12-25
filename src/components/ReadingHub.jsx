@@ -1,0 +1,488 @@
+import React, { useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Hand,
+  Layers,
+  RotateCw,
+  Shuffle,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
+import DailyCardWidget from './DailyCardWidget.jsx';
+import LunarWidget from './LunarWidget.jsx';
+import QuickSearchBar from './QuickSearchBar.jsx';
+import LiveSpreadPreview from './LiveSpreadPreview.jsx';
+import KineticButton from './KineticButton.jsx';
+
+const QUESTION_PRESETS = [
+  { id: 'focus', label: 'Qual o foco de hoje?', value: 'Qual o melhor foco para o meu dia hoje?' },
+  { id: 'decision', label: 'Ajudar numa decisão', value: 'O que preciso enxergar antes de tomar esta decisão?' },
+  { id: 'work', label: 'Trabalho e projetos', value: 'Como conduzir meus projetos e trabalho nesta fase?' },
+  { id: 'love', label: 'Vínculos e afetos', value: 'O que merece atenção nos meus vínculos agora?' },
+  { id: 'open', label: 'Leitura aberta', value: '' },
+];
+
+const FEATURED_SPREAD_IDS = [
+  'passado-presente-futuro',
+  'carta-do-dia',
+  'decisao-a-b',
+];
+
+export default function ReadingHub({
+  cards,
+  spreads,
+  selectedSpread,
+  selectedSpreadId,
+  onSelectSpread,
+  setupStep = 'hub', // 'hub' | 'configure'
+  onChangeSetupStep,
+  question,
+  onChangeQuestion,
+  mode,
+  onModeChange,
+  reversalsEnabled,
+  onToggleReversals,
+  manualNote,
+  onStartReading,
+  dailyCard,
+  dailyCardReversed,
+  onDrawDaily,
+  onInspectDaily,
+  onShareDailyStory,
+  onInspectCardFromSearch,
+  onOpenSpreadsGuide,
+  onTapFeedback,
+}) {
+  const [showAllSpreads, setShowAllSpreads] = useState(false);
+
+  const featuredSpreads = FEATURED_SPREAD_IDS
+    .map((id) => spreads.find((s) => s.id === id))
+    .filter(Boolean);
+
+  const trimmedQ = (question || '').trim();
+  const countLabel = (sp) =>
+    `${sp.cardCount} ${sp.cardCount === 1 ? 'carta' : 'cartas'}`;
+
+  const handlePickSpread = (spreadId) => {
+    onTapFeedback?.();
+    onSelectSpread?.(spreadId);
+    onChangeSetupStep?.('configure');
+  };
+
+  return (
+    <AnimatePresence mode="wait">
+      {setupStep === 'hub' ? (
+        <m.div
+          key="reading-hub"
+          className="reading-hub-stack"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2 }}
+        >
+          {/* 1. Busca Rápida Global */}
+          <QuickSearchBar
+            cards={cards}
+            spreads={spreads}
+            onSelectCard={onInspectCardFromSearch}
+            onSelectSpread={handlePickSpread}
+          />
+
+          {/* 2. Lâmina do Dia (Acima da dobra) */}
+          <DailyCardWidget
+            dailyCard={dailyCard}
+            dailyCardReversed={dailyCardReversed}
+            onDrawDaily={onDrawDaily}
+            onInspectDaily={onInspectDaily}
+            onShareDailyStory={onShareDailyStory}
+          />
+
+          {/* 3. Tiragens Rápidas (Hub) */}
+          <section className="hub-spreads-section" aria-label="Escolher tiragem">
+            <div className="hub-section-head">
+              <div>
+                <span className="section-eyebrow" style={{ marginBottom: 4 }}>
+                  01 // NOVA TIRAGEM
+                </span>
+                <h2 className="section-heading">Escolha um método</h2>
+              </div>
+
+              <div className="ed-segmented hub-mode-switch" role="tablist" aria-label="Tipo de baralho">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'virtual'}
+                  className={`ed-segmented-btn ${mode === 'virtual' ? 'active' : ''}`}
+                  onClick={() => {
+                    onTapFeedback?.();
+                    onModeChange('virtual');
+                  }}
+                >
+                  {mode === 'virtual' && (
+                    <m.span
+                      layoutId="hub-mode-pill"
+                      className="ed-segmented-thumb"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <Sparkles size={13} aria-hidden="true" />
+                  <span>Virtual</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'physical'}
+                  className={`ed-segmented-btn ${mode === 'physical' ? 'active' : ''}`}
+                  onClick={() => {
+                    onTapFeedback?.();
+                    onModeChange('physical');
+                  }}
+                >
+                  {mode === 'physical' && (
+                    <m.span
+                      layoutId="hub-mode-pill"
+                      className="ed-segmented-thumb"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <Hand size={13} aria-hidden="true" />
+                  <span>Físico</span>
+                </button>
+              </div>
+            </div>
+
+            {mode === 'physical' && (
+              <div className="ritual-physical-banner" role="status" style={{ marginBottom: 12 }}>
+                <div className="ritual-physical-banner-text">
+                  <Hand size={15} aria-hidden="true" />
+                  <span>
+                    <strong>Modo Baralho Físico:</strong> escolha a tiragem abaixo para registrar as lâminas da sua mesa.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="hub-spread-grid">
+              {featuredSpreads.map((sp) => {
+                const isSelected = selectedSpreadId === sp.id;
+                return (
+                  <m.button
+                    key={sp.id}
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    className={`hub-spread-tile ${isSelected ? 'is-selected' : ''}`}
+                    style={{ '--spread-accent': sp.accentHex }}
+                    onClick={() => handlePickSpread(sp.id)}
+                  >
+                    <div className="hub-spread-tile-top">
+                      <span className="hub-spread-count-pill">
+                        <span
+                          className="hub-spread-dot"
+                          style={{ backgroundColor: sp.accentHex }}
+                          aria-hidden="true"
+                        />
+                        {countLabel(sp)}
+                      </span>
+                      <ArrowUpRight size={16} className="hub-spread-arrow" aria-hidden="true" />
+                    </div>
+                    <div className="hub-spread-title">{sp.pt}</div>
+                    <div className="hub-spread-meta">{sp.whenToUsePt}</div>
+                  </m.button>
+                );
+              })}
+
+              <m.button
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                className={`hub-spread-tile hub-spread-tile-all ${showAllSpreads ? 'is-open' : ''}`}
+                onClick={() => {
+                  onTapFeedback?.();
+                  setShowAllSpreads((prev) => !prev);
+                }}
+                aria-expanded={showAllSpreads}
+              >
+                <div className="hub-spread-tile-top">
+                  <span className="hub-spread-count-pill">
+                    <Layers size={13} aria-hidden="true" />
+                    {spreads.length} métodos
+                  </span>
+                  {showAllSpreads ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </div>
+                <div className="hub-spread-title">
+                  {showAllSpreads ? 'Ocultar lista' : 'Ver todas as tiragens'}
+                </div>
+                <div className="hub-spread-meta">
+                  Conselho Rápido, Cruz Simples, Cruz Celta...
+                </div>
+              </m.button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {showAllSpreads && (
+                <m.div
+                  key="all-spreads-list"
+                  className="hub-all-spreads-drawer"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  <div className="ed-spread-index" style={{ marginTop: 12 }}>
+                    {spreads.map((sp, idx) => {
+                      const isSelected = selectedSpreadId === sp.id;
+                      const toneClass =
+                        sp.badgeTone === 'recommended'
+                          ? 'is-recommended'
+                          : sp.badgeTone === 'popular'
+                          ? 'is-popular'
+                          : '';
+                      return (
+                        <button
+                          key={sp.id}
+                          type="button"
+                          className={`ed-spread-row ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handlePickSpread(sp.id)}
+                        >
+                          <div className="ed-spread-num-col">
+                            <span className="ed-spread-num">0{idx + 1}</span>
+                            <span
+                              className="ed-spread-dot"
+                              style={{ background: sp.accentHex }}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="ed-spread-body">
+                            <div className="ed-spread-title-line">
+                              <span className="ed-spread-title">{sp.pt}</span>
+                              <span className="ed-spread-count">{countLabel(sp)}</span>
+                              {sp.badgePt && (
+                                <span className={`ed-spread-badge ${toneClass}`}>
+                                  {sp.badgePt}
+                                </span>
+                              )}
+                            </div>
+                            <p className="ed-spread-desc">{sp.idealForPt || sp.descriptionPt}</p>
+                          </div>
+                          <span className="ed-spread-action" aria-hidden="true">
+                            {isSelected ? <Check size={15} /> : <ArrowUpRight size={15} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </m.div>
+              )}
+            </AnimatePresence>
+          </section>
+
+          {/* 4. Calendário Lunar Compacto */}
+          <LunarWidget
+            compactWhenInactive
+            onSelectLunarSpread={(spreadId) => {
+              const found = spreads.find((s) => s.id === spreadId);
+              handlePickSpread(found ? found.id : 'cruz-simples');
+            }}
+          />
+        </m.div>
+      ) : (
+        <m.section
+          key="reading-configure"
+          className="configure-flow-card"
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -16 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          aria-label="Configurar intenção da tiragem"
+        >
+          <div className="configure-top-bar">
+            <button
+              type="button"
+              className="btn-ghost configure-back-btn"
+              onClick={() => {
+                onTapFeedback?.();
+                onChangeSetupStep?.('hub');
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>Trocar tiragem</span>
+            </button>
+
+            {onOpenSpreadsGuide && (
+              <button
+                type="button"
+                className="btn-ghost configure-guide-btn"
+                onClick={() => {
+                  onTapFeedback?.();
+                  onOpenSpreadsGuide();
+                }}
+              >
+                <BookOpen size={15} />
+                <span>Guia</span>
+              </button>
+            )}
+          </div>
+
+          <div className="configure-spread-header">
+            <div className="configure-spread-badges">
+              <span
+                className="stage-pill"
+                style={{
+                  background: selectedSpread.accentHex,
+                  color: selectedSpread.accentHex === '#C99B3B' ? '#17120A' : '#FFFFFF',
+                }}
+              >
+                {countLabel(selectedSpread)}
+              </span>
+              <span className="stage-pill stage-pill-soft">
+                {mode === 'physical' ? 'Baralho físico' : 'Baralho virtual'}
+              </span>
+            </div>
+            <h2 className="screen-heading" style={{ marginTop: 10 }}>
+              {selectedSpread.pt}
+            </h2>
+            <p className="screen-sub" style={{ marginTop: 6 }}>
+              {selectedSpread.idealForPt || selectedSpread.descriptionPt}
+            </p>
+          </div>
+
+          <div className="configure-grid">
+            <div className="configure-form-col">
+              <label className="section-eyebrow" htmlFor="reading-question">
+                SUA PERGUNTA OU FOCO (OPCIONAL)
+              </label>
+              <textarea
+                id="reading-question"
+                className="field-textarea"
+                placeholder="Ex: O que preciso enxergar sobre este ciclo? Ou deixe em branco para leitura aberta..."
+                value={question}
+                maxLength={600}
+                onChange={(e) => onChangeQuestion(e.target.value)}
+              />
+
+              <div className="question-preset-section">
+                <span className="mono-tag mono-muted">IDEIAS RÁPIDAS (TOQUE PARA USAR)</span>
+                <div className="question-preset-row">
+                  {QUESTION_PRESETS.map((preset) => {
+                    const isActive = preset.value
+                      ? trimmedQ === preset.value
+                      : trimmedQ === '';
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`question-preset-chip ${isActive ? 'is-active' : ''}`}
+                        onClick={() => {
+                          onTapFeedback?.();
+                          onChangeQuestion(preset.value);
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`reversal-inline-row ${reversalsEnabled ? 'is-active' : ''}`}
+                onClick={onToggleReversals}
+                aria-pressed={reversalsEnabled}
+              >
+                <div className="reversal-inline-text">
+                  <span className="reversal-inline-title">
+                    <RotateCw size={14} />
+                    Cartas invertidas (opcional)
+                  </span>
+                  <span className="reversal-inline-sub">
+                    {reversalsEnabled
+                      ? 'Ativas: lâminas podem sair de ponta-cabeça (~30%)'
+                      : 'Desativadas — todas saem na posição normal'}
+                  </span>
+                </div>
+                <span className={`settings-toggle-pill ${reversalsEnabled ? 'is-on' : ''}`}>
+                  {reversalsEnabled ? 'Ativo' : 'Desativado'}
+                </span>
+              </button>
+
+              {manualNote && (
+                <p className="configure-manual-note">{manualNote}</p>
+              )}
+            </div>
+
+            <div className="configure-launch-col">
+              <LiveSpreadPreview spread={selectedSpread} />
+
+              <div className="intention-action-stack" style={{ marginTop: 14 }}>
+                {mode === 'virtual' ? (
+                  <>
+                    <KineticButton
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      icon={<Shuffle size={16} />}
+                      trailingIcon={<ArrowUpRight size={16} />}
+                      onClick={() => onStartReading(false)}
+                    >
+                      Embaralhar e cortar
+                    </KineticButton>
+                    <KineticButton
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      icon={<Zap size={15} />}
+                      onClick={() => onStartReading(true)}
+                    >
+                      Sortear direto (sem ritual)
+                    </KineticButton>
+                    <button
+                      type="button"
+                      className="ritual-mode-link"
+                      onClick={() => {
+                        onTapFeedback?.();
+                        onModeChange('physical');
+                      }}
+                    >
+                      <Hand size={14} aria-hidden="true" />
+                      <span>Usar meu baralho físico</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <KineticButton
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      icon={<Hand size={16} />}
+                      trailingIcon={<ArrowUpRight size={16} />}
+                      onClick={() => onStartReading(true)}
+                    >
+                      Registrar lâminas da mesa
+                    </KineticButton>
+                    <button
+                      type="button"
+                      className="ritual-mode-link"
+                      onClick={() => {
+                        onTapFeedback?.();
+                        onModeChange('virtual');
+                      }}
+                    >
+                      <Shuffle size={14} aria-hidden="true" />
+                      <span>Voltar para baralho virtual</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </m.section>
+      )}
+    </AnimatePresence>
+  );
+}

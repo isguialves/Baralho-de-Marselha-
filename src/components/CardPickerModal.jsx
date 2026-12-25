@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import { RotateCw, Search, X } from 'lucide-react';
 import HoloCard from './HoloCard.jsx';
+import { EmptyStateCard } from './SystemFeedback.jsx';
 
 export default function CardPickerModal({
   isOpen,
@@ -179,54 +180,67 @@ export default function CardPickerModal({
               ))}
             </div>
 
-            <div
-              className="cards-grid"
-              style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))' }}
-            >
-              {filtered.map((card) => {
-                const existingPos = usedSlotMap?.[card.id];
-                const usedInOtherSlot =
-                  typeof existingPos === 'number' && existingPos !== currentSlotIndex;
-                return (
-                  <m.button
-                    key={card.id}
-                    type="button"
-                    className="deck-tile"
-                    whileTap={usedInOtherSlot ? undefined : { scale: 0.95 }}
-                    disabled={usedInOtherSlot}
-                    style={{
-                      opacity: usedInOtherSlot ? 0.45 : 1,
-                      cursor: usedInOtherSlot ? 'not-allowed' : 'pointer',
-                    }}
-                    onClick={() => {
-                      onSelect(card, Boolean(reversalsEnabled && pickReversed));
-                      onClose();
-                    }}
-                  >
-                    {usedInOtherSlot && (
-                      <span
-                        className="stage-pill stage-pill-dark"
-                        style={{
-                          position: 'absolute',
-                          top: 12,
-                          right: 12,
-                          zIndex: 4,
-                          fontSize: '0.68rem',
-                          padding: '3px 8px',
-                        }}
-                      >
-                        Pos. {existingPos + 1}
-                      </span>
-                    )}
-                    <HoloCard card={card} reversed={Boolean(reversalsEnabled && pickReversed)} compact />
-                    <div className="deck-tile-meta" style={{ width: '100%' }}>
-                      <div className="deck-tile-name">{card.pt}</div>
-                      <div className="deck-tile-sub">{card.suitPt}</div>
-                    </div>
-                  </m.button>
-                );
-              })}
-            </div>
+            {filtered.length === 0 ? (
+              <EmptyStateCard
+                icon={<Search size={20} />}
+                title="Nenhuma lâmina encontrada"
+                description={`Nenhuma carta corresponde a “${query.trim() || 'este filtro'}”.`}
+                actionLabel="Limpar busca"
+                onAction={() => {
+                  setQuery('');
+                  setSuitFilter('all');
+                }}
+              />
+            ) : (
+              <div
+                className="cards-grid"
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))' }}
+              >
+                {filtered.map((card) => {
+                  const existingPos = usedSlotMap?.[card.id];
+                  const usedInOtherSlot =
+                    typeof existingPos === 'number' && existingPos !== currentSlotIndex;
+                  return (
+                    <m.button
+                      key={card.id}
+                      type="button"
+                      className="deck-tile"
+                      whileTap={usedInOtherSlot ? undefined : { scale: 0.95 }}
+                      disabled={usedInOtherSlot}
+                      style={{
+                        opacity: usedInOtherSlot ? 0.45 : 1,
+                        cursor: usedInOtherSlot ? 'not-allowed' : 'pointer',
+                      }}
+                      onClick={() => {
+                        onSelect(card, Boolean(reversalsEnabled && pickReversed));
+                        onClose();
+                      }}
+                    >
+                      {usedInOtherSlot && (
+                        <span
+                          className="stage-pill stage-pill-dark"
+                          style={{
+                            position: 'absolute',
+                            top: 12,
+                            right: 12,
+                            zIndex: 4,
+                            fontSize: '0.68rem',
+                            padding: '3px 8px',
+                          }}
+                        >
+                          Pos. {existingPos + 1}
+                        </span>
+                      )}
+                      <HoloCard card={card} reversed={Boolean(reversalsEnabled && pickReversed)} compact />
+                      <div className="deck-tile-meta" style={{ width: '100%' }}>
+                        <div className="deck-tile-name">{card.pt}</div>
+                        <div className="deck-tile-sub">{card.suitPt}</div>
+                      </div>
+                    </m.button>
+                  );
+                })}
+              </div>
+            )}
           </m.div>
         </m.div>
       )}

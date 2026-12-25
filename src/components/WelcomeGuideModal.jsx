@@ -13,18 +13,18 @@ const MARSELHA_DOTS = [
 const SLIDES = [
   {
     id: 'deck',
-    title: 'O Tarot de Marselha histórico em suas mãos',
-    body: 'O Lâmina reúne as 78 lâminas restauradas do CBD Tarot de Marseille (Dr. Yoav Ben-Dov, baseado em Nicolas Conver 1760 · CC BY 3.0): 22 Arcanos Maiores e 56 Arcanos Menores (Paus, Copas, Espadas e Ouros) com guias claros para iniciantes.',
+    title: 'Tarot de Marselha em suas mãos',
+    body: 'Explore as 78 lâminas restauradas do CBD Tarot de Marseille (Nicolas Conver 1760 · CC BY 3.0) com guias claros em português — sem precisar criar conta para começar.',
   },
   {
     id: 'steps',
-    title: 'Uma leitura clara em 3 passos',
-    body: 'Escolha uma tiragem clássica (de 1 carta rápida até a Cruz Celta), sorteie de forma virtual ou registre seu baralho físico. Cartas invertidas vêm desativadas por padrão — ative quando quiser.',
+    title: 'Da escolha ao insight em segundos',
+    body: 'Puxe a Lâmina do Dia ou escolha entre 6 tiragens clássicas, no baralho virtual ou físico. Cartas invertidas vêm desativadas por padrão para facilitar o início.',
   },
   {
     id: 'sensory',
-    title: 'Toque nas lâminas para 3D, história e som',
-    body: 'Sempre que uma carta aparecer revelada, toque nela para inclinar em 3D holográfico, ler os significados (direito e invertido), conhecer a simbologia de Marselha e ouvir sua paisagem sonora 8D.',
+    title: 'Toque nas cartas para 3D e música',
+    body: 'Incline cada carta em 3D holográfico, ouça trilhas clássicas renascentistas exclusivas (respeitando o silencioso do iPhone) e salve no Diário quando quiser.',
   },
 ];
 
