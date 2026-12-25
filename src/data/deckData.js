@@ -1,4 +1,4 @@
-// Lâmina — Tarot de Marselha (Jean Dodal, Lyon 1701–1715, Domínio Público)
+// Lâmina — Tarot de Marselha (CBD Tarot · Nicolas Conver 1760, por Yoav Ben-Dov · CC BY 3.0)
 // Textos originais em português do Brasil escritos especialmente para iniciantes e prática reflexiva.
 
 export const SUITS = [
@@ -1116,7 +1116,7 @@ export const CARDS = [
     reversedMeaning:
       'Invertida, sugere absorver problemas alheios em excesso ou negligenciar o próprio bem-estar emocional. Preserve seu espaço interno para continuar inteiro.',
     advice: 'O que sua intuição mais calma está percebendo para além das palavras ditas?',
-    symbolism: 'Com o cálice ornamentado e a espada discreta do discernimento no Marselha de Dodal, ela une compaixão e lucidez.',
+    symbolism: 'Com o cálice ornamentado e a espada discreta do discernimento na tradição de Marselha, ela une compaixão e lucidez.',
   },
   {
     id: 'c14',

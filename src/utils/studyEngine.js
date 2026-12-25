@@ -1,5 +1,5 @@
 // Lâmina — Tarot de Marselha Study Engine
-// Generates Duolingo-style exercises from the 78 Jean Dodal cards, 5 families & 6 classical spreads.
+// Generates Duolingo-style exercises from the 78 Tarot de Marselha (CBD / Conver 1760) cards, 5 families & 6 classical spreads.
 
 import { CARDS, SUITS } from '../data/deckData.js';
 import { SPREADS } from '../data/spreads.js';

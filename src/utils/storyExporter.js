@@ -1,5 +1,5 @@
 // Instagram Story (1080x1920) PNG exporter for Lâmina — Tarot de Marselha
-// Renders authentic Jean Dodal public-domain WebP scans onto an editorial midnight-navy & antique-gold canvas.
+// Renders restored CBD Tarot de Marseille (Conver 1760) WebP scans onto an editorial midnight-navy & antique-gold canvas.
 
 const STORY_W = 1080;
 const STORY_H = 1920;

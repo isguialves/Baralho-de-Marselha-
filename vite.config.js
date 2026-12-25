@@ -244,7 +244,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Historical Jean Dodal WebP card scans: Cache-First in media cache
+  // Restored CBD Tarot de Marseille (Conver 1760) WebP card scans + back: Cache-First in media cache
   if (url.pathname.startsWith('/cards/')) {
     event.respondWith(
       caches.open(CACHE_MEDIA).then(async (cache) => {
