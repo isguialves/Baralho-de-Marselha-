@@ -7692,3 +7692,62 @@ a:focus-visible,
     bottom: 18px;
   }
 }
+
+/* ============================================================================
+   RESET APP OPTION & DETAILED CONFIRMATION DETAILS
+   ============================================================================ */
+.account-danger-card {
+  border-color: color-mix(in srgb, var(--accent-crimson) 42%, var(--line-hairline));
+}
+
+.btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--accent-crimson);
+  background: color-mix(in srgb, var(--accent-crimson) 10%, transparent);
+  color: var(--accent-danger-ink);
+  font-size: var(--text-ui);
+  font-weight: 700;
+  transition: background-color 0.18s ease, transform 0.16s ease;
+}
+
+:root[data-theme='light'] .btn-danger-outline {
+  background: #f9e6e4;
+  color: #8f221b;
+}
+
+.btn-danger-outline:active {
+  transform: scale(0.97);
+}
+
+.confirm-sheet-details {
+  width: 100%;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.reset-impact-list {
+  margin: 0;
+  padding: 12px 14px 12px 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-hairline);
+  color: var(--ink-primary);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reset-impact-note {
+  margin: 10px 0 0;
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}

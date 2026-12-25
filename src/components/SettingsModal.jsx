@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { cacheAllOfflineAudios, getOfflineAudioStatus } from '../utils/pwa.js';
+import { ConfirmDialogSheet } from './SystemFeedback.jsx';
 
 export default function SettingsModal({
   isOpen,
@@ -45,12 +46,15 @@ export default function SettingsModal({
   user = null,
   keySyncedInCloud = false,
   onSignIn,
+  onResetApp,
 }) {
   const [draft, setDraft] = useState(apiKey || '');
   const [saveToCloud, setSaveToCloud] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
   const [savingKey, setSavingKey] = useState(false);
   const [exportBusy, setExportBusy] = useState(null);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState({
     supported: true,
     loading: false,
@@ -538,9 +542,67 @@ export default function SettingsModal({
                 </div>
               )}
             </div>
+
+            {onResetApp && (
+              <>
+                <div className="settings-divider" />
+                <div className="settings-section-block">
+                  <span className="section-eyebrow" style={{ marginBottom: 6 }}>
+                    Reiniciar dados locais
+                  </span>
+                  <p className="settings-pref-sub" style={{ marginTop: 0, marginBottom: 12 }}>
+                    Volte o aplicativo ao estado inicial neste dispositivo apagando preferências, chave local, progresso offline e cache.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-danger-outline"
+                    onClick={() => setResetConfirmOpen(true)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>Resetar o aplicativo</span>
+                  </button>
+                </div>
+              </>
+            )}
           </m.div>
         </m.div>
       )}
+      <ConfirmDialogSheet
+        isOpen={resetConfirmOpen}
+        danger
+        busy={resetBusy}
+        title="Resetar o aplicativo?"
+        description="Tem certeza? Ao confirmar, o Lâmina voltará ao estado inicial neste dispositivo. Veja exatamente o que será excluído:"
+        confirmLabel="Sim, resetar tudo"
+        cancelLabel="Cancelar"
+        onCancel={() => {
+          if (!resetBusy) setResetConfirmOpen(false);
+        }}
+        onConfirm={async () => {
+          setResetBusy(true);
+          try {
+            await onResetApp?.();
+            setResetConfirmOpen(false);
+            onClose?.();
+          } finally {
+            setResetBusy(false);
+          }
+        }}
+      >
+        <ul className="reset-impact-list">
+          <li>Preferências salvas (tema, cartas invertidas, som 8D e animações)</li>
+          <li>Chave pessoal da IA (Gemini) guardada neste aparelho</li>
+          <li>Lâmina do Dia atual e tiragem em andamento</li>
+          <li>Progresso e histórico local de Estudos</li>
+          <li>Cache offline do baralho, sons e aviso do guia inicial</li>
+          {user && <li>Sessão Google desconectada neste dispositivo</li>}
+        </ul>
+        <p className="reset-impact-note">
+          {user
+            ? 'Suas tiragens e dados já sincronizados na nuvem (conta Google) NÃO serão excluídos. Você pode entrar novamente quando quiser.'
+            : 'Como você não está conectado a uma conta Google, os dados locais deste dispositivo serão apagados permanentemente.'}
+        </p>
+      </ConfirmDialogSheet>
     </AnimatePresence>
   );
 }

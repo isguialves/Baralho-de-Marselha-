@@ -168,31 +168,36 @@ export function ConfirmDialogSheet({
   isOpen,
   title,
   description,
+  children,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
   danger = false,
+  busy = false,
   onConfirm,
   onCancel,
 }) {
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') onCancel?.();
+      if (e.key === 'Escape' && !busy) onCancel?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onCancel]);
+  }, [isOpen, busy, onCancel]);
 
   return (
     <AnimatePresence>
       {isOpen && (
         <m.div
           className="modal-backdrop"
+          style={{ zIndex: 94 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          onClick={onCancel}
+          onClick={() => {
+            if (!busy) onCancel?.();
+          }}
           role="dialog"
           aria-modal="true"
           aria-label={title}
@@ -221,10 +226,12 @@ export function ConfirmDialogSheet({
                   {description}
                 </p>
               )}
+              {children && <div className="confirm-sheet-details">{children}</div>}
               <div className="confirm-sheet-actions">
                 <button
                   type="button"
                   className="btn-secondary"
+                  disabled={busy}
                   onClick={onCancel}
                 >
                   {cancelLabel}
@@ -232,9 +239,10 @@ export function ConfirmDialogSheet({
                 <button
                   type="button"
                   className={danger ? 'btn-danger' : 'btn-primary'}
+                  disabled={busy}
                   onClick={onConfirm}
                 >
-                  {confirmLabel}
+                  {busy ? 'Resetando...' : confirmLabel}
                 </button>
               </div>
             </div>

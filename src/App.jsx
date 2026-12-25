@@ -841,6 +841,74 @@ export default function App() {
     }
   };
 
+  const handleResetApp = async () => {
+    stopAttuneAudio({ fadeMs: 0 });
+    stopCardAmbient({ fadeMs: 0 });
+
+    if (auth.currentUser) {
+      await signOutUser().catch(() => {});
+    }
+
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith('lamina_tarot_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      try {
+        const cacheNames = await window.caches.keys();
+        await Promise.all(
+          cacheNames
+            .filter((name) => name.startsWith('lamina-tarot-'))
+            .map((name) => window.caches.delete(name))
+        );
+      } catch {
+        // Ignore cache restrictions
+      }
+    }
+
+    setTheme('dark');
+    setReversalsEnabled(false);
+    setImmersiveEnabled(true);
+    setReducedMotion(false);
+    setApiKey('');
+    setKeySyncedInCloud(false);
+    setDailyCardState(null);
+    setStudyProgress(loadLocalStudyProgress());
+    setStudyCloudSynced(false);
+    setReadings([]);
+    setQuestion('');
+    setNotes('');
+    setSlots([]);
+    setShuffledDeck([]);
+    setPickerSlotIdx(null);
+    setInspectItem(null);
+    setAiAnalysis('');
+    setAiError('');
+    setSavedId(null);
+    setSaveError('');
+    setAuthError('');
+    setCopiedPrompt(false);
+    setSelectedSpreadId(SPREADS[1].id);
+    setMode('virtual');
+    setStage('setup');
+    setSetupStep('hub');
+    setSettingsOpen(false);
+    setActiveTab('reading');
+    setWelcomeEverOpened(true);
+    setWelcomeOpen(true);
+
+    showToast('Aplicativo resetado com sucesso.', 'info');
+  };
+
   const resetReading = (targetStep = 'hub') => {
     stopAttuneAudio({ fadeMs: 260 });
     setStage('setup');
@@ -2075,6 +2143,7 @@ export default function App() {
                   isOnline={isOnline}
                   onOpenWelcomeGuide={openWelcomeGuide}
                   onOpenSpreadsGuide={openSpreadsGuide}
+                  onResetApp={handleResetApp}
                   onNotify={showToast}
                 />
               </Suspense>
@@ -2202,6 +2271,7 @@ export default function App() {
         user={user}
         keySyncedInCloud={keySyncedInCloud}
         onSignIn={handleGoogleSignIn}
+        onResetApp={handleResetApp}
       />
 
       {(() => {
