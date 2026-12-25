@@ -199,7 +199,7 @@ export default function HoloCard({
     <div className={`holo-tarot-art-wrap ${reversed ? 'is-reversed' : ''} ${extraClass}`}>
       <img
         src={card.image}
-        alt={hideLabel ? 'Xilogravura oculta do Tarot de Marselha' : `${card.pt} — Jean Dodal`}
+        alt={hideLabel ? 'Lâmina oculta do Tarot de Marselha' : `${card.pt} — CBD Tarot de Marseille`}
         className="holo-tarot-img"
         loading={interactive && drag3d ? 'eager' : 'lazy'}
         decoding="async"

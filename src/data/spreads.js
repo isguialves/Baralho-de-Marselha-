@@ -16,7 +16,7 @@ export const SPREADS = [
     descriptionPt:
       'Uma única lâmina para iluminar o tema central do seu dia ou responder de forma direta a uma dúvida específica.',
     fullGuidePt:
-      'A Carta do Dia é a porta de entrada clássica para criar intimidade com o Tarot de Marselha. Puxar uma única lâmina sem pressa permite observar os símbolos da xilogravura de Jean Dodal, perceber qual naipe ou Arcano Maior se apresenta e levar uma pergunta prática para o seu cotidiano.',
+      'A Carta do Dia é a porta de entrada clássica para criar intimidade com o Tarot de Marselha. Puxar uma única lâmina sem pressa permite observar os símbolos clássicos de Marselha (Conver 1760), perceber qual naipe ou Arcano Maior se apresenta e levar uma pergunta prática para o seu cotidiano.',
     ritualTipPt:
       'Respire fundo, mentalize como deseja atravessar o dia e observe tanto a imagem quanto a pergunta reflexiva da lâmina.',
     diagram: {

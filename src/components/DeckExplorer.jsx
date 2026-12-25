@@ -102,7 +102,7 @@ export default function DeckExplorer({
       <section aria-label="Galeria do Baralho">
         <div className="ed-hero-block">
           <div className="ed-hero-meta-row">
-            <span className="mono-tag">02 // ACERVO HISTÓRICO · JEAN DODAL 1701–1715</span>
+            <span className="mono-tag">02 // CBD TAROT · NICOLAS CONVER 1760 (YOAV BEN-DOV)</span>
             <span className="mono-tag mono-muted">
               {String(filteredCards.length).padStart(2, '0')} / {String(cards.length).padStart(2, '0')} EXIBIDAS
             </span>

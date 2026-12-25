@@ -233,7 +233,7 @@ export async function generateDailyCardStory(card, suit, dateLabel = '', reverse
   // Footer
   ctx.fillStyle = 'rgba(244, 239, 228, 0.56)';
   ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('LÂMINA · TAROT DE MARSELHA (JEAN DODAL, 1701–1715)', STORY_W / 2, STORY_H - 96);
+  ctx.fillText('LÂMINA · TAROT DE MARSELHA (CBD · CONVER 1760)', STORY_W / 2, STORY_H - 96);
 
   return canvasToBlobResult(canvas, `lamina-dia-${card.id}.png`);
 }
@@ -313,7 +313,7 @@ export async function generateReadingStory({
 
   ctx.fillStyle = 'rgba(244, 239, 228, 0.56)';
   ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('LÂMINA · TAROT DE MARSELHA (JEAN DODAL, 1701–1715)', STORY_W / 2, STORY_H - 86);
+  ctx.fillText('LÂMINA · TAROT DE MARSELHA (CBD · CONVER 1760)', STORY_W / 2, STORY_H - 86);
 
   return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
 }

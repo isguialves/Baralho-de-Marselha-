@@ -14,7 +14,7 @@ const SLIDES = [
   {
     id: 'deck',
     title: 'O Tarot de Marselha histórico em suas mãos',
-    body: 'O Lâmina reúne as 78 xilogravuras originais em domínio público de Jean Dodal (Lyon, 1701–1715): 22 Arcanos Maiores e 56 Arcanos Menores (Paus, Copas, Espadas e Ouros) com guias claros para iniciantes.',
+    body: 'O Lâmina reúne as 78 lâminas restauradas do CBD Tarot de Marseille (Dr. Yoav Ben-Dov, baseado em Nicolas Conver 1760 · CC BY 3.0): 22 Arcanos Maiores e 56 Arcanos Menores (Paus, Copas, Espadas e Ouros) com guias claros para iniciantes.',
   },
   {
     id: 'steps',

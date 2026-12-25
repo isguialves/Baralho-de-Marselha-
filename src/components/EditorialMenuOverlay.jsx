@@ -58,7 +58,7 @@ export default function EditorialMenuOverlay({
       index: '02',
       label: 'Baralho',
       desc: 'Explore as 78 xilogravuras históricas em 3D e som',
-      meta: '78 LÂMINAS · JEAN DODAL 1701',
+      meta: '78 LÂMINAS · CONVER 1760 (CBD)',
     },
     {
       id: 'journal',
@@ -92,7 +92,7 @@ export default function EditorialMenuOverlay({
           <div className="editorial-menu-inner">
             <div className="editorial-menu-top">
               <div className="editorial-menu-brand">
-                <span className="mono-tag">LÂMINA // MARSELHA 1701</span>
+                <span className="mono-tag">LÂMINA // MARSELHA 1760</span>
                 <span className="mono-tag mono-muted">{todayLabel}</span>
               </div>
               <button

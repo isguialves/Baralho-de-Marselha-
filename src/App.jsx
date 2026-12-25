@@ -166,7 +166,7 @@ function getDominantSuit(drawnSlots, suitsById) {
 
 function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode, reversalsEnabled) {
   const lines = [
-    `Faça uma leitura clara, acolhedora e fiel à tradição do Tarot de Marselha (baralho histórico de Jean Dodal, 1701–1715) em português do Brasil.`,
+    `Faça uma leitura clara, acolhedora e fiel à tradição do Tarot de Marselha (CBD Tarot · Nicolas Conver 1760, por Yoav Ben-Dov) em português do Brasil.`,
     `Tiragem: ${spread.pt} (${spread.name}) · Modo: ${mode === 'physical' ? 'Baralho físico' : 'Virtual'} · Cartas invertidas: ${reversalsEnabled ? 'Ativadas' : 'Desativadas'}`,
     `Pergunta/Intenção: ${question.trim() || 'Leitura aberta / orientação reflexiva do momento'}`,
     '',
@@ -1319,7 +1319,7 @@ export default function App() {
                 {stage === 'setup' ? (
                   <>
                     <div className="ed-hero-meta-row">
-                      <span className="mono-tag">01 // TAROT DE MARSELHA · JEAN DODAL 1701</span>
+                      <span className="mono-tag">01 // TAROT DE MARSELHA · CONVER 1760 (CBD)</span>
                       <span className="mono-tag mono-muted">78 LÂMINAS · 05 FAMÍLIAS · 06 TIRAGENS</span>
                     </div>
 

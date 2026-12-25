@@ -489,7 +489,7 @@ export default function SettingsModal({
                     <div className="settings-pref-text">
                       <div className="settings-pref-title">Baralho &amp; Sons Offline</div>
                       <div className="settings-pref-sub">
-                        78 xilogravuras WebP + 78 temas renascentistas (~14 MB)
+                        78 lâminas restauradas + verso + 78 temas (~20 MB)
                       </div>
                     </div>
                     <span className="mono-tag mono-muted">

@@ -300,7 +300,7 @@ export default function CardInspectModal({
                     fontSize: 'var(--text-caption)',
                   }}
                 >
-                  {card.name} · Jean Dodal (Lyon, 1701–1715)
+                  {card.name} · CBD Tarot (Yoav Ben-Dov · Conver 1760 · CC BY 3.0)
                 </div>
               </div>
 

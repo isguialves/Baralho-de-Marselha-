@@ -84,7 +84,7 @@ export function exportJournalJson({
 }) {
   const stamp = getTodayFileStamp();
   const payload = {
-    app: 'Lâmina — Tarot de Marselha (Jean Dodal, 1701–1715)',
+    app: 'Lâmina — Tarot de Marselha (CBD · Nicolas Conver 1760)',
     version: 1,
     exportedAt: new Date().toISOString(),
     account: userEmail || 'offline',

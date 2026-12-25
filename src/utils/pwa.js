@@ -2,12 +2,12 @@
 
 import { CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
 
-export const SW_MEDIA_CACHE = 'lamina-tarot-media-v3';
+export const SW_MEDIA_CACHE = 'lamina-tarot-media-v4';
 export const SOUND_VERSION = 'm1';
 export const ATTUNE_AUDIO_URL = `/sounds/attune.wav?v=${SOUND_VERSION}`;
 
 function buildOfflineMediaUrls(cardIds = []) {
-  const cardUrls = cardIds.map((id) => `/cards/${id}.webp`);
+  const cardUrls = ['/cards/back.webp', ...cardIds.map((id) => `/cards/${id}.webp`)];
   const cardAudioUrls = cardIds.map((id) => `/sounds/cards/${id}.m4a?v=${CARD_AUDIO_VERSION}`);
   return [...cardUrls, ...cardAudioUrls, ATTUNE_AUDIO_URL];
 }

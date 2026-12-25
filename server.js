@@ -76,7 +76,7 @@ app.post('/api/analyze', async (req, res) => {
       ? `\nFamília predominante na mesa: ${dominantSuit.pt} (${dominantSuit.element})\nContexto de predominância: ${dominantSuit.inReading}\n`
       : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
 
-    const prompt = `Você é um estudioso sensível, claro e acolhedor da tradição clássica do Tarot de Marselha (baralho histórico de Jean Dodal, 1701–1715), escrevendo para o aplicativo "Lâmina".
+    const prompt = `Você é um estudioso sensível, claro e acolhedor da tradição clássica do Tarot de Marselha (baralho restaurado CBD de Yoav Ben-Dov, baseado em Nicolas Conver 1760), escrevendo para o aplicativo "Lâmina".
 Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").
 
 DADOS DA TIRAGEM:

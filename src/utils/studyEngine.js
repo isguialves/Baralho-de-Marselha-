@@ -117,11 +117,11 @@ const PRACTICE_SCENARIOS = [
     prompt: 'Você está começando hoje no Tarot de Marselha e quer uma prática simples de 1 minuto pela manhã.',
     question: 'Qual tiragem é a porta de entrada ideal?',
     correctSpreadId: 'carta-do-dia',
-    explanation: 'A Carta do Dia (1 lâmina) permite criar intimidade com os símbolos de Jean Dodal sem pressa.',
+    explanation: 'A Carta do Dia (1 lâmina) permite criar intimidade com os símbolos de Marselha sem pressa.',
   },
   {
     id: 'practice:sc-order',
-    prompt: 'Na ordem tradicional do Tarot de Marselha (como no baralho de Jean Dodal), quais são os números da Justiça e da Força?',
+    prompt: 'Na ordem tradicional do Tarot de Marselha (como no baralho de Nicolas Conver 1760), quais são os números da Justiça e da Força?',
     question: 'Escolha a numeração fiel à tradição de Marselha:',
     customOptions: [
       { id: 'marselha', label: 'VIII A Justiça e XI A Força', sublabel: 'Ordem histórica francesa' },
@@ -270,7 +270,7 @@ function buildBlindCardQuestion(card, pool, topicId, rng, idxSeed) {
     topicId,
     itemKey: `card:${card.id}`,
     badge: topicId === 'majors' ? 'XILOGRAVURA 3D · ARCANO MAIOR' : 'XILOGRAVURA 3D · ARCANO MENOR',
-    prompt: 'Observe a xilogravura histórica de Jean Dodal em 3D. Qual lâmina é esta?',
+    prompt: 'Observe a lâmina clássica de Marselha em 3D. Qual carta é esta?',
     card,
     options: shuffleWith([card, ...distractors], rng).map((c) => ({
       id: c.id,

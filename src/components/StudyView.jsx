@@ -353,7 +353,7 @@ export default function StudyView({
                 </div>
 
                 <p className="study-tool-desc">
-                  Vire as lâminas de Jean Dodal para revisar significados (direito e invertido) e marcar o que já dominou.
+                  Vire as lâminas de Marselha para revisar significados (direito e invertido) e marcar o que já dominou.
                 </p>
 
                 <div
