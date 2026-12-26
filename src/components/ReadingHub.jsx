@@ -284,8 +284,13 @@ export default function ReadingHub({
           {/* 4. Calendário Lunar Compacto */}
           <LunarWidget
             compactWhenInactive
-            onSelectLunarSpread={(spreadId) => {
+            onSelectLunarSpread={(spreadId, lunar) => {
               const found = spreads.find((s) => s.id === spreadId);
+              if (!trimmedQ && lunar?.namePt) {
+                onChangeQuestion?.(
+                  `Leitura da fase ${lunar.namePt}: ${lunar.guidancePt}`
+                );
+              }
               handlePickSpread(found ? found.id : 'cruz-simples');
             }}
           />

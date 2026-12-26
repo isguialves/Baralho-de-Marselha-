@@ -97,6 +97,21 @@ const REVERSALS_STORAGE = 'lamina_tarot_reversals_enabled';
 const DAILY_CARD_STORAGE = 'lamina_tarot_daily_card';
 const REDUCED_MOTION_STORAGE = 'lamina_tarot_reduced_motion';
 const WELCOME_SEEN_STORAGE = 'lamina_tarot_welcome_seen';
+const ACTIVE_SESSION_STORAGE = 'lamina_tarot_active_session_v1';
+
+function loadSavedSession() {
+  try {
+    const raw = window.sessionStorage.getItem(ACTIVE_SESSION_STORAGE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.stage === 'board' && Array.isArray(parsed.slots) && parsed.slots.length > 0) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function getTodayDateKey() {
   const now = new Date();
@@ -176,10 +191,13 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
 }
 
 export default function App() {
+  const initialSession = useMemo(() => loadSavedSession(), []);
   const [activeTab, setActiveTab] = useState('reading');
-  const [mode, setMode] = useState('virtual');
-  const [selectedSpreadId, setSelectedSpreadId] = useState(SPREADS[1].id);
-  const [question, setQuestion] = useState('');
+  const [mode, setMode] = useState(() => initialSession?.mode || 'virtual');
+  const [selectedSpreadId, setSelectedSpreadId] = useState(
+    () => initialSession?.selectedSpreadId || SPREADS[1].id
+  );
+  const [question, setQuestion] = useState(() => initialSession?.question || '');
 
   // Optional Reversed Cards (OFF by default for beginners)
   const [reversalsEnabled, setReversalsEnabled] = useState(() => {
@@ -191,9 +209,9 @@ export default function App() {
   });
 
   // Reading session state
-  const [stage, setStage] = useState('setup');
+  const [stage, setStage] = useState(() => initialSession?.stage || 'setup');
   const [shuffledDeck, setShuffledDeck] = useState([]);
-  const [slots, setSlots] = useState([]);
+  const [slots, setSlots] = useState(() => initialSession?.slots || []);
   const [pickerSlotIdx, setPickerSlotIdx] = useState(null);
   const [inspectItem, setInspectItem] = useState(null);
   const {
@@ -216,11 +234,11 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
-  const [aiAnalysis, setAiAnalysis] = useState('');
+  const [aiAnalysis, setAiAnalysis] = useState(() => initialSession?.aiAnalysis || '');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(() => initialSession?.notes || '');
   const [saving, setSaving] = useState(false);
-  const [savedId, setSavedId] = useState(null);
+  const [savedId, setSavedId] = useState(() => initialSession?.savedId || null);
   const [saveError, setSaveError] = useState('');
 
   // Firebase Auth & Firestore Journal state
@@ -875,6 +893,12 @@ export default function App() {
       }
     }
 
+    try {
+      window.sessionStorage.removeItem(ACTIVE_SESSION_STORAGE);
+    } catch {
+      // Ignore storage restrictions
+    }
+
     setTheme('dark');
     setReversalsEnabled(false);
     setImmersiveEnabled(true);
@@ -909,8 +933,37 @@ export default function App() {
     showToast('Aplicativo resetado com sucesso.', 'info');
   };
 
+  useEffect(() => {
+    try {
+      if (stage === 'board' && slots.length > 0) {
+        window.sessionStorage.setItem(
+          ACTIVE_SESSION_STORAGE,
+          JSON.stringify({
+            stage,
+            mode,
+            selectedSpreadId,
+            question,
+            slots,
+            aiAnalysis,
+            notes,
+            savedId,
+          })
+        );
+      } else if (stage === 'setup') {
+        window.sessionStorage.removeItem(ACTIVE_SESSION_STORAGE);
+      }
+    } catch {
+      // Ignore storage quota/restrictions
+    }
+  }, [stage, mode, selectedSpreadId, question, slots, aiAnalysis, notes, savedId]);
+
   const resetReading = (targetStep = 'hub') => {
     stopAttuneAudio({ fadeMs: 260 });
+    try {
+      window.sessionStorage.removeItem(ACTIVE_SESSION_STORAGE);
+    } catch {
+      // Ignore
+    }
     setStage('setup');
     setSetupStep(targetStep);
     setSlots([]);
@@ -1408,9 +1461,9 @@ export default function App() {
               {(stage === 'shuffle' || stage === 'cut' || stage === 'attune') && (
                 <nav className="ritual-progress-bar" aria-label="Progresso do ritual">
                   {[
-                    { id: 'shuffle', step: 1, label: 'Embaralhando' },
-                    { id: 'cut', step: 2, label: 'Corte o leque' },
-                    { id: 'attune', step: 3, label: 'Momento de foco' },
+                    { id: 'shuffle', step: 1, label: 'Embaralhar' },
+                    { id: 'cut', step: 2, label: 'Cortar' },
+                    { id: 'attune', step: 3, label: 'Foco' },
                   ].map((item, idx) => {
                     const currentStep =
                       stage === 'shuffle' ? 1 : stage === 'cut' ? 2 : 3;
@@ -1577,7 +1630,7 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div className="spread-board">
+                    <div className={`spread-board ${slots.length === 1 ? 'is-single' : ''}`}>
                       {slots.map((slot, idx) => (
                         <m.div
                           key={idx}

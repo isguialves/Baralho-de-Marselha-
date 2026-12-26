@@ -64,7 +64,7 @@ export default function LunarWidget({ onSelectLunarSpread, compactWhenInactive =
         <button
           type="button"
           className="lunar-compact-btn"
-          onClick={() => onSelectLunarSpread(targetSpreadId)}
+          onClick={() => onSelectLunarSpread(targetSpreadId, lunar)}
         >
           <span>Ver leitura lunar</span>
           <ArrowUpRight size={13} />

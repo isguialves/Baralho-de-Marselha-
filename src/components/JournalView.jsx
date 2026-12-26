@@ -143,7 +143,7 @@ export default function JournalView({
           <span className="mono-tag mono-muted">
             {user
               ? `${String(readings.length).padStart(2, '0')} ${readings.length === 1 ? 'LEITURA' : 'LEITURAS'}`
-              : 'MODO LOCAL'}
+              : 'SINCRONIZAÇÃO OPCIONAL'}
           </span>
         </div>
 

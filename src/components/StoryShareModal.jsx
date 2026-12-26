@@ -23,14 +23,22 @@ export default function StoryShareModal({ open, title, generating, imageResult, 
   }, [imageResult]);
 
   useEffect(() => {
-    if (!open) setSharedNotice('');
-  }, [open]);
+    if (!open) {
+      setSharedNotice('');
+      return undefined;
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   const handleDownload = () => {
     if (!imageResult?.url) return;
     const link = document.createElement('a');
     link.href = imageResult.url;
-    link.download = imageResult.filename || 'prism-oracle-story.png';
+    link.download = imageResult.filename || 'lamina-tarot-story.png';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -44,8 +52,8 @@ export default function StoryShareModal({ open, title, generating, imageResult, 
       const file = new File([imageResult.blob], imageResult.filename, { type: 'image/png' });
       await navigator.share({
         files: [file],
-        title: title || 'Prism Oracle — Story',
-        text: 'Minha leitura no Prism Oracle',
+        title: title || 'Lâmina — Tarot de Marselha',
+        text: 'Minha leitura no Lâmina — Tarot de Marselha',
       });
       setSharedNotice('Compartilhado!');
       setTimeout(() => setSharedNotice(''), 2500);

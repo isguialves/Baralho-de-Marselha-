@@ -17,7 +17,18 @@ const PILE_LABELS = ['CORTE ESQUERDO · 01', 'CORTE CENTRAL · 02', 'CORTE DIREI
 
 export default function FannedCutDeck({ onCutPile }) {
   const [hoveredId, setHoveredId] = useState(null);
+  const [isCompact, setIsCompact] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 440
+  );
   const activePile = hoveredId !== null ? FAN_CARDS[hoveredId].pile : null;
+
+  React.useEffect(() => {
+    const onResize = () => setIsCompact(window.innerWidth < 440);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const spreadFactor = isCompact ? 0.68 : 1;
 
   return (
     <div className="fanned-cut-wrap">
@@ -25,6 +36,8 @@ export default function FannedCutDeck({ onCutPile }) {
         {FAN_CARDS.map((item, idx) => {
           const isHovered = hoveredId === item.id;
           const isSamePile = activePile !== null && item.pile === activePile;
+          const scaledX = Math.round(item.x * spreadFactor);
+          const scaledAngle = Math.round(item.angle * (isCompact ? 0.8 : 1));
           return (
             <m.button
               key={item.id}
@@ -33,9 +46,9 @@ export default function FannedCutDeck({ onCutPile }) {
               initial={{ opacity: 0, y: 40, rotate: 0, x: 0 }}
               animate={{
                 opacity: 1,
-                x: item.x,
+                x: scaledX,
                 y: isHovered ? item.y - 26 : isSamePile ? item.y - 10 : item.y,
-                rotate: item.angle,
+                rotate: scaledAngle,
                 scale: isHovered ? 1.08 : 1,
               }}
               transition={{

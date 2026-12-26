@@ -116,7 +116,7 @@ export default function CardPickerModal({
                 type="text"
                 className="field-input"
                 style={{ paddingLeft: 42 }}
-                placeholder="Buscar carta (ex: Mago, Estrela, Três de Copas, Paus)..."
+                placeholder="Buscar carta (ex: Sol, Copas, Paus)..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

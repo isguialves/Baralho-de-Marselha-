@@ -7751,3 +7751,79 @@ a:focus-visible,
   line-height: 1.5;
   color: var(--ink-secondary);
 }
+
+/* ============================================================================
+   UX & QA AUDIT POLISH — TOAST CENTERING, SEARCH CANCEL, TOUCH TARGETS,
+   SINGLE-CARD BOARD, RITUAL PROGRESS, AND DESKTOP ACCOUNT LAYOUT
+   ============================================================================ */
+
+/* 1. Fix mobile toast clipping (avoid transform: translateX(-50%) clash with motion.div) */
+.app-toast {
+  left: 12px;
+  right: 12px;
+  margin: 0 auto;
+  width: auto;
+  max-width: 440px;
+  transform: none;
+}
+
+/* 2. Hide native browser search cancel X inside Quick Search */
+.home-search-input::-webkit-search-cancel-button,
+.home-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* 3. Ensure Estudos guest status badge meets >= 44px touch target */
+.study-sync-badge {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* 4. Hide hover-only kinetic text clone on touch devices */
+@media (hover: none) {
+  .kbtn-roll-clone {
+    display: none;
+  }
+}
+
+/* 5. Center single-card spread boards (Carta do Dia) */
+.spread-board.is-single {
+  grid-template-columns: minmax(0, 224px);
+  justify-content: center;
+}
+
+/* 6. Keep ritual progress bar clean without horizontal scrollbar on 390px */
+.ritual-progress-bar {
+  overflow: hidden;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ritual-progress-step {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 7. Keep header date subtitle on a single crisp line on 390px */
+.ed-brand-text {
+  min-width: 0;
+}
+
+.ed-brand-date {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 8. Balanced 2-column layout for Conta & Ajustes on Desktop (>= 960px) */
+@media (min-width: 960px) {
+  .account-sections-stack {
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+}

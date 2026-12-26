@@ -60,7 +60,7 @@ export default function QuickSearchBar({
           ref={inputRef}
           type="search"
           className="home-search-input"
-          placeholder="Buscar lâmina ou tiragem (ex: O Sol, Copas, Cruz)..."
+          placeholder="Buscar carta ou tiragem..."
           aria-label="Buscar carta ou tiragem"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

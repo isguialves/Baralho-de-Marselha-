@@ -314,33 +314,41 @@ export default function CardInspectModal({
                 </div>
               )}
 
-              <div
-                className={`tarot-meaning-block ${
-                  !effectiveReversed ? 'is-highlighted' : ''
-                }`}
-              >
-                <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-                  Significado (Posição Normal)
-                </span>
-                <p className="breakdown-text" style={{ margin: 0 }}>
-                  {card.meaning}
-                </p>
-              </div>
-
-              {card.reversedMeaning && (
-                <div
-                  className={`tarot-meaning-block ${
-                    effectiveReversed ? 'is-reversed-active' : ''
-                  }`}
-                >
-                  <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-                    Leitura Invertida (Opcional)
-                  </span>
-                  <p className="breakdown-text" style={{ margin: 0 }}>
-                    {card.reversedMeaning}
-                  </p>
-                </div>
-              )}
+              {(() => {
+                const uprightBlock = (
+                  <div
+                    key="meaning-upright"
+                    className={`tarot-meaning-block ${
+                      !effectiveReversed ? 'is-highlighted' : ''
+                    }`}
+                  >
+                    <span className="section-eyebrow" style={{ marginBottom: 4 }}>
+                      Significado (Posição Normal)
+                    </span>
+                    <p className="breakdown-text" style={{ margin: 0 }}>
+                      {card.meaning}
+                    </p>
+                  </div>
+                );
+                const reversedBlock = card.reversedMeaning ? (
+                  <div
+                    key="meaning-reversed"
+                    className={`tarot-meaning-block ${
+                      effectiveReversed ? 'is-reversed-active' : ''
+                    }`}
+                  >
+                    <span className="section-eyebrow" style={{ marginBottom: 4 }}>
+                      Leitura Invertida (Opcional)
+                    </span>
+                    <p className="breakdown-text" style={{ margin: 0 }}>
+                      {card.reversedMeaning}
+                    </p>
+                  </div>
+                ) : null;
+                return effectiveReversed && reversedBlock
+                  ? [reversedBlock, uprightBlock]
+                  : [uprightBlock, reversedBlock];
+              })()}
 
               {card.advice && (
                 <div className="tarot-advice-box">
