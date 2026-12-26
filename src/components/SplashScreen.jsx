@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'motion/react';
 export default function SplashScreen({ open, reducedMotion = false, onFinish }) {
   useEffect(() => {
     if (!open) return undefined;
-    const durationMs = reducedMotion ? 650 : 1450;
+    const durationMs = reducedMotion ? 1000 : 5000;
     const timer = window.setTimeout(() => {
       onFinish?.();
     }, durationMs);
