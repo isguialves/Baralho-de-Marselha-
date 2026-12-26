@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import {
   BookOpen,
@@ -15,6 +15,7 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  Upload,
 } from 'lucide-react';
 import MarkdownView from './MarkdownView.jsx';
 import HoloCard from './HoloCard.jsx';
@@ -62,17 +63,28 @@ export default function JournalView({
   onDeleteReading,
   onExportJson,
   onExportPdf,
+  onImportJson,
   onStartReading,
   immersiveEnabled = true,
   onToggleImmersive,
   cardsById,
   suitsById,
+  resetSignal = 0,
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [inspectItem, setInspectItem] = useState(null);
   const [podiumScope, setPodiumScope] = useState('all');
   const [exportBusy, setExportBusy] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const importInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    setExpandedId(null);
+    setInspectItem(null);
+    setPendingDelete(null);
+    stopCardAmbient({ fadeMs: 200 });
+  }, [resetSignal]);
 
   useEffect(() => {
     const ids = new Set();
@@ -109,6 +121,18 @@ export default function JournalView({
     }
   };
 
+  const handleImportChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onImportJson || exportBusy) return;
+    setExportBusy('import');
+    try {
+      await onImportJson(file);
+    } finally {
+      setExportBusy(null);
+    }
+  };
+
   // Top 3 most drawn Marseille families (Major Arcana + 4 Suits)
   const suitStats = useMemo(() => {
     const source = podiumScope === 'recent' ? readings.slice(0, 7) : readings;
@@ -137,6 +161,15 @@ export default function JournalView({
 
   return (
     <main className="ed-main">
+      {onImportJson && (
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={handleImportChange}
+        />
+      )}
       <section className="ed-hero-block" aria-label="Resumo do Diário">
         <div className="ed-hero-meta-row">
           <span className="mono-tag">03 // DIÁRIO DE MARSELHA</span>
@@ -195,7 +228,7 @@ export default function JournalView({
                 </button>
               </div>
 
-              {(onExportJson || onExportPdf) && (
+              {(onExportJson || onExportPdf || onImportJson) && (
                 <div className="journal-export-row">
                   {onExportJson && (
                     <button
@@ -219,6 +252,18 @@ export default function JournalView({
                     >
                       {exportBusy === 'pdf' ? <Loader2 size={13} className="spin" /> : <FileText size={13} />}
                       <span>PDF</span>
+                    </button>
+                  )}
+                  {onImportJson && (
+                    <button
+                      type="button"
+                      className="journal-export-btn"
+                      onClick={() => importInputRef.current?.click()}
+                      disabled={exportBusy !== null}
+                      aria-label="Importar backup JSON"
+                    >
+                      {exportBusy === 'import' ? <Loader2 size={13} className="spin" /> : <Upload size={13} />}
+                      <span>Importar</span>
                     </button>
                   )}
                 </div>
@@ -332,10 +377,12 @@ export default function JournalView({
             icon={<BookOpen size={24} />}
             eyebrow="DIÁRIO PRONTO"
             title="Seu Diário ainda está vazio"
-            description="Faça sua primeira leitura de Tarot de Marselha e toque em Salvar no Diário para guardar anotações, análises com IA e o mapa dos naipes."
+            description="Faça sua primeira leitura de Tarot de Marselha ou importe um backup JSON anterior para restaurar suas tiragens e estudos."
             actionLabel="Fazer minha primeira tiragem"
             actionIcon={<Sparkles size={16} />}
             onAction={onStartReading}
+            secondaryActionLabel={onImportJson ? 'Importar backup JSON' : undefined}
+            onSecondaryAction={onImportJson ? () => importInputRef.current?.click() : undefined}
           />
         ) : (
           <>

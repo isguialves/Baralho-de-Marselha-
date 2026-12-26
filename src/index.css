@@ -7827,3 +7827,196 @@ a:focus-visible,
     align-items: start;
   }
 }
+
+/* ============================================================================
+   FULLSCREEN STARRY PURPLE SPLASHSCREEN + iOS ROCK-SOLID FIXED BARS + TEXTAREA
+   ============================================================================ */
+
+/* Fullscreen Starry Purple Splashscreen */
+.app-splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 24px calc(36px + env(safe-area-inset-bottom, 0px));
+  background: #210b30;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-splash-bg {
+  position: absolute;
+  inset: 0;
+  background: url('/bg-starry-purple.webp') center center / cover no-repeat;
+  transform: scale(1.03);
+}
+
+.app-splash-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(30, 10, 48, 0.14) 0%,
+    rgba(16, 5, 28, 0.64) 100%
+  );
+}
+
+.app-splash-frame {
+  position: absolute;
+  inset: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(226, 189, 106, 0.34);
+  pointer-events: none;
+}
+
+.app-splash-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.app-splash-emblem-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.app-splash-glow {
+  position: absolute;
+  inset: -24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(226, 189, 106, 0.42) 0%,
+    rgba(226, 189, 106, 0.12) 48%,
+    rgba(226, 189, 106, 0) 74%
+  );
+  animation: splashPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes splashPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.app-splash-icon {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  box-shadow: 0 18px 42px rgba(8, 2, 16, 0.72), 0 0 0 1px rgba(226, 189, 106, 0.48);
+}
+
+.app-splash-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #e2bd6a;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.app-splash-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 11vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  color: #f7f1e5;
+  margin: 0;
+  text-shadow: 0 6px 24px rgba(10, 3, 20, 0.55);
+}
+
+.app-splash-rule {
+  width: 68px;
+  height: 1.5px;
+  margin: 16px 0 14px;
+  background: linear-gradient(90deg, transparent, #e2bd6a, transparent);
+}
+
+.app-splash-sub {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: #e2d8c7;
+  margin: 0;
+}
+
+.app-splash-skip-hint {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(247, 241, 229, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash-glow {
+    animation: none;
+  }
+}
+
+/* Rock-solid iOS Safari / PWA fixed topbar & bottom dock (zero mid-screen float) */
+.ed-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 45;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+}
+
+.app-shell {
+  padding-top: calc(70px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 820px) {
+  .app-shell {
+    padding-top: calc(74px + env(safe-area-inset-top, 0px));
+    padding-bottom: 32px;
+  }
+}
+
+.mobile-nav-wrap {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  width: auto;
+  max-width: 460px;
+  z-index: 50;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+}
+
+/* Roomier question textarea so text never feels cramped or forces scrollbar */
+.field-textarea {
+  min-height: 112px;
+  padding: 14px 16px;
+}

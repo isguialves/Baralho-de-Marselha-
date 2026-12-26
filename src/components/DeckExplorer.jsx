@@ -58,12 +58,23 @@ export default function DeckExplorer({
   immersiveEnabled = true,
   onToggleImmersive,
   onSelectSpread,
+  resetSignal = 0,
 }) {
   const [selectedSuit, setSelectedSuit] = useState('all');
   const [search, setSearch] = useState('');
   const [activeCard, setActiveCard] = useState(null);
   const [spreadsGuideOpen, setSpreadsGuideOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(true);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    setSelectedSuit('all');
+    setSearch('');
+    setActiveCard(null);
+    setSpreadsGuideOpen(false);
+    stopCardAmbient({ fadeMs: 200 });
+  }, [resetSignal]);
+
   const {
     supported: gyroSupported,
     needsPermission: gyroNeedsPermission,

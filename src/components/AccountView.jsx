@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'motion/react';
 import {
   BookOpen,
@@ -24,6 +24,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Upload,
   User,
   Volume2,
   VolumeX,
@@ -56,6 +57,7 @@ export default function AccountView({
   hasStudyHistory = false,
   onExportJson,
   onExportPdf,
+  onImportJson,
   cardIds = [],
   isOnline = true,
   onOpenWelcomeGuide,
@@ -70,6 +72,7 @@ export default function AccountView({
   const [exportBusy, setExportBusy] = useState(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  const importInputRef = useRef(null);
   const [offlineStatus, setOfflineStatus] = useState({
     supported: true,
     loading: true,
@@ -153,6 +156,18 @@ export default function AccountView({
         await onExportPdf();
         onNotify?.('Diário em PDF pronto para salvar/imprimir.');
       }
+    } finally {
+      setExportBusy(null);
+    }
+  };
+
+  const handleImportChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onImportJson || exportBusy) return;
+    setExportBusy('import');
+    try {
+      await onImportJson(file);
     } finally {
       setExportBusy(null);
     }
@@ -581,12 +596,40 @@ export default function AccountView({
               Exportar PDF
             </button>
           </div>
+          {onImportJson && (
+            <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={handleImportChange}
+              />
+              <button
+                type="button"
+                className="btn-secondary settings-offline-btn"
+                style={{ marginTop: 10 }}
+                disabled={exportBusy !== null}
+                onClick={() => importInputRef.current?.click()}
+              >
+                {exportBusy === 'import' ? (
+                  <>
+                    <Loader2 size={15} className="spin" /> Importando backup...
+                  </>
+                ) : (
+                  <>
+                    <Upload size={15} /> Importar backup JSON (mesclar)
+                  </>
+                )}
+              </button>
+            </>
+          )}
           <p className="settings-pref-sub" style={{ marginTop: 8 }}>
             {canExportPdf
-              ? `${readingsCount} ${readingsCount === 1 ? 'tiragem pronta' : 'tiragens prontas'} para exportar (JSON inclui histórico de estudos).`
+              ? `${readingsCount} ${readingsCount === 1 ? 'tiragem pronta' : 'tiragens prontas'} para exportar (JSON inclui histórico de estudos e mescla sem duplicar ao importar).`
               : canExportJson
-              ? 'Seu histórico de estudos pode ser salvo em JSON. Salve tiragens no Diário para exportar PDF.'
-              : 'Salve uma tiragem no Diário ou conclua uma lição de Estudos para habilitar o backup.'}
+              ? 'Seu histórico de estudos pode ser salvo em JSON. Você também pode importar um backup anterior acima.'
+              : 'Salve uma tiragem, conclua um estudo ou importe um backup JSON anterior para restaurar seus dados.'}
           </p>
         </section>
 

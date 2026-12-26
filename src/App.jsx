@@ -59,6 +59,7 @@ import PrismLightCanvas from './components/PrismLightCanvas.jsx';
 import KineticButton from './components/KineticButton.jsx';
 import FannedCutDeck from './components/FannedCutDeck.jsx';
 import ReadingHub from './components/ReadingHub.jsx';
+import SplashScreen from './components/SplashScreen.jsx';
 import { TabSkeleton, ToastNotice } from './components/SystemFeedback.jsx';
 import { useGyro } from './context/GyroContext.jsx';
 import {
@@ -98,6 +99,7 @@ const DAILY_CARD_STORAGE = 'lamina_tarot_daily_card';
 const REDUCED_MOTION_STORAGE = 'lamina_tarot_reduced_motion';
 const WELCOME_SEEN_STORAGE = 'lamina_tarot_welcome_seen';
 const ACTIVE_SESSION_STORAGE = 'lamina_tarot_active_session_v1';
+const SPLASH_SEEN_SESSION = 'lamina_tarot_splash_seen_v1';
 
 function loadSavedSession() {
   try {
@@ -124,12 +126,12 @@ function getTodayDateKey() {
 function formatTodayPt() {
   try {
     return new Intl.DateTimeFormat('pt-BR', {
-      weekday: 'short',
       day: '2-digit',
       month: 'short',
     })
       .format(new Date())
-      .replace(/\./g, '');
+      .replace(/\./g, '')
+      .replace(/\s+de\s+/i, ' ');
   } catch {
     return 'Hoje';
   }
@@ -281,7 +283,28 @@ export default function App() {
     }
   });
   const [welcomeEverOpened, setWelcomeEverOpened] = useState(welcomeOpen);
+  const [splashOpen, setSplashOpen] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(SPLASH_SEEN_SESSION) !== 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [tabResetSignals, setTabResetSignals] = useState({
+    deck: 0,
+    journal: 0,
+    study: 0,
+  });
   const [toast, setToast] = useState(null);
+
+  const handleCloseSplash = useCallback(() => {
+    setSplashOpen(false);
+    try {
+      window.sessionStorage.setItem(SPLASH_SEEN_SESSION, 'true');
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
 
   const showToast = useCallback((message, tone = 'success', action = null) => {
     setToast({
@@ -566,6 +589,92 @@ export default function App() {
       studyProgress,
       userEmail: user?.email || '',
     });
+  };
+
+  const handleImportJournalJson = async (file) => {
+    try {
+      const { parseJournalBackupJson } = await import('./utils/journalExporter.js');
+      const { readings: importedReadings, studyProgress: importedStudy } =
+        await parseJournalBackupJson(file);
+
+      let studyMerged = false;
+      if (importedStudy) {
+        const merged = mergeStudyProgress(loadLocalStudyProgress(), importedStudy);
+        setStudyProgress(merged);
+        saveLocalStudyProgress(merged);
+        studyMerged = true;
+        if (auth.currentUser) {
+          setDoc(doc(db, 'tarotStudyProgress', auth.currentUser.uid), merged)
+            .then(() => setStudyCloudSynced(true))
+            .catch((err) => {
+              handleFirestoreError(err, OperationType.WRITE, `tarotStudyProgress/${auth.currentUser.uid}`);
+            });
+        }
+      }
+
+      let addedReadings = 0;
+      let skippedDuplicates = 0;
+      let readingsNeedLogin = false;
+
+      if (importedReadings.length > 0) {
+        let currentUser = auth.currentUser;
+        if (!currentUser) {
+          currentUser = await handleGoogleSignIn();
+        }
+        if (!currentUser) {
+          readingsNeedLogin = true;
+        } else {
+          const readingSig = (r) =>
+            `${r.createdAt || ''}|${r.spreadId || ''}|${(r.cards || [])
+              .map((c) => `${c.cardId}:${c.reversed ? '1' : '0'}`)
+              .join(',')}`;
+          const existingSigs = new Set(readings.map(readingSig));
+
+          for (const item of importedReadings) {
+            const sig = readingSig(item);
+            if (existingSigs.has(sig)) {
+              skippedDuplicates += 1;
+              continue;
+            }
+            existingSigs.add(sig);
+            await addDoc(collection(db, 'tarotReadings'), {
+              ...item,
+              ownerId: currentUser.uid,
+            });
+            addedReadings += 1;
+          }
+        }
+      }
+
+      if (readingsNeedLogin) {
+        showToast(
+          studyMerged
+            ? 'Estudos importados! Entre com o Google para restaurar também as tiragens no Diário.'
+            : 'Entre com o Google para importar as tiragens do backup no Diário.',
+          'info'
+        );
+        return;
+      }
+
+      const parts = [];
+      if (addedReadings > 0) {
+        parts.push(`${addedReadings} ${addedReadings === 1 ? 'nova tiragem' : 'novas tiragens'}`);
+      } else if (skippedDuplicates > 0) {
+        parts.push('tiragens já estavam sincronizadas');
+      }
+      if (studyMerged) {
+        parts.push('progresso de estudos mesclado');
+      }
+
+      triggerImmersive('tap', immersiveEnabled);
+      showToast(
+        parts.length > 0
+          ? `Backup importado: ${parts.join(' · ')}.`
+          : 'Backup importado sem novos registros.'
+      );
+    } catch (err) {
+      showToast(err?.message || 'Não foi possível importar o arquivo JSON.', 'error');
+    }
   };
 
   const closeStoryModal = () => {
@@ -1306,8 +1415,44 @@ export default function App() {
   const cardIds = useMemo(() => CARDS.map((c) => c.id), []);
   const lazyFallback = <TabSkeleton />;
 
+  const handleTabPress = (tabId) => {
+    triggerImmersive('tap', immersiveEnabled);
+    if (tabId !== activeTab) {
+      setActiveTab(tabId);
+      return;
+    }
+    const scrollY =
+      window.scrollY ||
+      document.documentElement?.scrollTop ||
+      document.body?.scrollTop ||
+      0;
+    if (scrollY > 16) {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+    if (tabId === 'reading') {
+      if (stage !== 'setup' || setupStep !== 'hub') {
+        resetReading('hub');
+      }
+      setInspectItem(null);
+      stopCardAmbient({ fadeMs: 200 });
+    } else if (tabId === 'deck' || tabId === 'journal' || tabId === 'study') {
+      setTabResetSignals((prev) => ({ ...prev, [tabId]: prev[tabId] + 1 }));
+    }
+  };
+
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <SplashScreen
+        open={splashOpen}
+        reducedMotion={reducedMotion}
+        onFinish={handleCloseSplash}
+      />
+
       <PrismLightCanvas
         accentHex={ambientPrimaryHex}
         secondaryHex={ambientSecondaryHex}
@@ -1315,79 +1460,76 @@ export default function App() {
         reducedMotion={reducedMotion}
       />
 
+      <header className="ed-topbar">
+        <div className="ed-topbar-inner">
+          <div className="ed-brand">
+            <img src="/icon.svg" alt="" className="ed-brand-mark" />
+            <div className="ed-brand-text">
+              <div className="ed-brand-greeting">
+                {firstName ? `Olá, ${firstName}` : 'Lâmina'}
+              </div>
+              <div className="ed-brand-date">
+                Marselha · {todayLabel}
+              </div>
+            </div>
+          </div>
+
+          <nav className="ed-desktop-nav" aria-label="Navegação principal">
+            {[
+              { id: 'reading', idx: '01', label: 'Leitura' },
+              { id: 'deck', idx: '02', label: 'Baralho (78)' },
+              {
+                id: 'journal',
+                idx: '03',
+                label: readings.length > 0 ? `Diário (${readings.length})` : 'Diário',
+              },
+              {
+                id: 'study',
+                idx: '04',
+                label: studyStreak > 0 ? `Estudos (${studyStreak}d)` : 'Estudos',
+              },
+              { id: 'account', idx: '05', label: 'Conta' },
+            ].map(({ id, idx, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`ed-nav-link ${activeTab === id ? 'is-active' : ''}`}
+                onClick={() => handleTabPress(id)}
+              >
+                <span className="ed-nav-idx">{idx}</span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="ed-topbar-right">
+            <button
+              type="button"
+              className="ed-quick-icon-btn"
+              onClick={toggleImmersive}
+              aria-label={immersiveEnabled ? 'Silenciar som e vibração' : 'Ativar som e vibração'}
+              title={immersiveEnabled ? 'Som 8D ativo' : 'Som 8D mudo'}
+            >
+              {immersiveEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
+
+            <button
+              type="button"
+              className="ed-quick-icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
+              title={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
       <div className={`app-shell theme-${activeTab}`}>
         <a href="#main-content" className="skip-to-content">
           Pular para o conteúdo
         </a>
-
-        <header className="ed-topbar">
-          <div className="ed-topbar-inner">
-            <div className="ed-brand">
-              <img src="/icon.svg" alt="" className="ed-brand-mark" />
-              <div className="ed-brand-text">
-                <div className="ed-brand-greeting">
-                  {firstName ? `Olá, ${firstName}` : 'Lâmina'}
-                </div>
-                <div className="ed-brand-date">
-                  Tarot de Marselha · {todayLabel}
-                </div>
-              </div>
-            </div>
-
-            <nav className="ed-desktop-nav" aria-label="Navegação principal">
-              {[
-                { id: 'reading', idx: '01', label: 'Leitura' },
-                { id: 'deck', idx: '02', label: 'Baralho (78)' },
-                {
-                  id: 'journal',
-                  idx: '03',
-                  label: readings.length > 0 ? `Diário (${readings.length})` : 'Diário',
-                },
-                {
-                  id: 'study',
-                  idx: '04',
-                  label: studyStreak > 0 ? `Estudos (${studyStreak}d)` : 'Estudos',
-                },
-                { id: 'account', idx: '05', label: 'Conta' },
-              ].map(({ id, idx, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`ed-nav-link ${activeTab === id ? 'is-active' : ''}`}
-                  onClick={() => {
-                    triggerImmersive('tap', immersiveEnabled);
-                    setActiveTab(id);
-                  }}
-                >
-                  <span className="ed-nav-idx">{idx}</span>
-                  <span>{label}</span>
-                </button>
-              ))}
-            </nav>
-
-            <div className="ed-topbar-right">
-              <button
-                type="button"
-                className="ed-quick-icon-btn"
-                onClick={toggleImmersive}
-                aria-label={immersiveEnabled ? 'Silenciar som e vibração' : 'Ativar som e vibração'}
-                title={immersiveEnabled ? 'Som 8D ativo' : 'Som 8D mudo'}
-              >
-                {immersiveEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-              </button>
-
-              <button
-                type="button"
-                className="ed-quick-icon-btn"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
-                title={theme === 'dark' ? 'Mudar para Claro Pergaminho' : 'Mudar para Escuro Editorial'}
-              >
-                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-              </button>
-            </div>
-          </div>
-        </header>
 
         <AnimatePresence mode="wait">
           {activeTab === 'reading' && (
@@ -2084,6 +2226,7 @@ export default function App() {
                   spreads={SPREADS}
                   immersiveEnabled={immersiveEnabled}
                   onToggleImmersive={toggleImmersive}
+                  resetSignal={tabResetSignals.deck}
                   onSelectSpread={(spreadId) => {
                     triggerImmersive('tap', immersiveEnabled);
                     setSelectedSpreadId(spreadId);
@@ -2118,6 +2261,7 @@ export default function App() {
                   onDeleteReading={handleDeleteReading}
                   onExportJson={handleExportJournalJson}
                   onExportPdf={handleExportJournalPdf}
+                  onImportJson={handleImportJournalJson}
                   onStartReading={() => {
                     triggerImmersive('tap', immersiveEnabled);
                     resetReading('hub');
@@ -2127,6 +2271,7 @@ export default function App() {
                   onToggleImmersive={toggleImmersive}
                   cardsById={cardsById}
                   suitsById={suitsById}
+                  resetSignal={tabResetSignals.journal}
                 />
               </Suspense>
             </m.div>
@@ -2151,6 +2296,7 @@ export default function App() {
                   user={user}
                   cloudSynced={studyCloudSynced}
                   onSignIn={handleGoogleSignIn}
+                  resetSignal={tabResetSignals.study}
                 />
               </Suspense>
             </m.div>
@@ -2192,6 +2338,7 @@ export default function App() {
                   hasStudyHistory={(studyProgress?.history?.length || 0) > 0}
                   onExportJson={handleExportJournalJson}
                   onExportPdf={handleExportJournalPdf}
+                  onImportJson={handleImportJournalJson}
                   cardIds={cardIds}
                   isOnline={isOnline}
                   onOpenWelcomeGuide={openWelcomeGuide}
@@ -2203,40 +2350,37 @@ export default function App() {
             </m.div>
           )}
         </AnimatePresence>
+      </div>
 
-        <div className="mobile-nav-wrap">
-          <nav className="mobile-nav" aria-label="Navegação mobile">
-            {[
-              { id: 'reading', label: 'Leitura', Icon: Sparkles },
-              { id: 'deck', label: 'Baralho', Icon: Layers },
-              { id: 'journal', label: 'Diário', Icon: BookOpen },
-              { id: 'study', label: 'Estudos', Icon: GraduationCap },
-              { id: 'account', label: 'Conta', Icon: User },
-            ].map(({ id, label, Icon }) => (
-              <m.button
-                key={id}
-                type="button"
-                whileTap={{ scale: 0.94 }}
-                className={`mobile-nav-item ${activeTab === id ? 'active' : ''}`}
-                aria-current={activeTab === id ? 'page' : undefined}
-                onClick={() => {
-                  triggerImmersive('tap', immersiveEnabled);
-                  setActiveTab(id);
-                }}
-              >
-                {activeTab === id && (
-                  <m.span
-                    layoutId="mobile-nav-pill"
-                    className="mobile-nav-pill-bg"
-                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                  />
-                )}
-                <Icon size={17} />
-                <span>{label}</span>
-              </m.button>
-            ))}
-          </nav>
-        </div>
+      <div className="mobile-nav-wrap">
+        <nav className="mobile-nav" aria-label="Navegação mobile">
+          {[
+            { id: 'reading', label: 'Leitura', Icon: Sparkles },
+            { id: 'deck', label: 'Baralho', Icon: Layers },
+            { id: 'journal', label: 'Diário', Icon: BookOpen },
+            { id: 'study', label: 'Estudos', Icon: GraduationCap },
+            { id: 'account', label: 'Conta', Icon: User },
+          ].map(({ id, label, Icon }) => (
+            <m.button
+              key={id}
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              className={`mobile-nav-item ${activeTab === id ? 'active' : ''}`}
+              aria-current={activeTab === id ? 'page' : undefined}
+              onClick={() => handleTabPress(id)}
+            >
+              {activeTab === id && (
+                <m.span
+                  layoutId="mobile-nav-pill"
+                  className="mobile-nav-pill-bg"
+                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                />
+              )}
+              <Icon size={17} />
+              <span>{label}</span>
+            </m.button>
+          ))}
+        </nav>
       </div>
 
       {!isOnline && !pwaUpdateReady && (
@@ -2319,6 +2463,7 @@ export default function App() {
         hasStudyHistory={(studyProgress?.history?.length || 0) > 0}
         onExportJson={handleExportJournalJson}
         onExportPdf={handleExportJournalPdf}
+        onImportJson={handleImportJournalJson}
         cardIds={cardIds}
         isOnline={isOnline}
         user={user}

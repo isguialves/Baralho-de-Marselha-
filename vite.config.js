@@ -52,6 +52,7 @@ function laminaPwaPlugin() {
         '/icon-192.png',
         '/icon-512.png',
         '/apple-touch-icon.png',
+        '/bg-starry-purple.webp',
         ...assetUrls,
         ...PRECACHE_UI_SOUNDS,
       ];

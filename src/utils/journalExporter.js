@@ -109,6 +109,70 @@ export function exportJournalJson({
   }, 1500);
 }
 
+export async function parseJournalBackupJson(file) {
+  if (!file) throw new Error('Nenhum arquivo selecionado.');
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('Arquivo muito grande (limite de 10 MB).');
+  }
+  const rawText = await file.text();
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('Arquivo JSON inválido. Selecione um backup exportado pelo Lâmina.');
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Estrutura de backup não reconhecida.');
+  }
+
+  const rawReadings = Array.isArray(parsed.readings) ? parsed.readings : [];
+  const sanitizedReadings = rawReadings
+    .filter((r) => r && typeof r === 'object' && Array.isArray(r.cards) && r.cards.length > 0)
+    .map((r) => {
+      const cleanCards = r.cards
+        .filter((c) => c && typeof c === 'object' && typeof c.cardId === 'string' && c.cardId.trim())
+        .slice(0, 12)
+        .map((c) => ({
+          positionTitle: String(c.positionTitle || 'Lâmina').slice(0, 120),
+          cardId: String(c.cardId).trim().slice(0, 64),
+          cardName: String(c.cardName || '').slice(0, 120),
+          suitId: String(c.suitId || '').slice(0, 32),
+          reversed: Boolean(c.reversed),
+        }));
+      if (cleanCards.length === 0) return null;
+      return {
+        mode: r.mode === 'physical' ? 'physical' : 'virtual',
+        spreadId: String(r.spreadId || 'carta-do-dia').slice(0, 64),
+        spreadName: String(r.spreadName || 'Tiragem').slice(0, 120),
+        question: String(r.question || '').slice(0, 600),
+        cards: cleanCards,
+        dominantSuitId: String(r.dominantSuitId || '').slice(0, 32),
+        aiAnalysis: String(r.aiAnalysis || '').slice(0, 12000),
+        notes: String(r.notes || '').slice(0, 4000),
+        createdAt:
+          typeof r.createdAt === 'string' && r.createdAt.trim()
+            ? r.createdAt.trim().slice(0, 64)
+            : new Date().toISOString(),
+      };
+    })
+    .filter(Boolean);
+
+  const studyProgress =
+    parsed.studyProgress && typeof parsed.studyProgress === 'object' && !Array.isArray(parsed.studyProgress)
+      ? parsed.studyProgress
+      : null;
+
+  if (sanitizedReadings.length === 0 && !studyProgress) {
+    throw new Error('Este arquivo não contém tiragens nem histórico de estudos do Lâmina.');
+  }
+
+  return {
+    readings: sanitizedReadings,
+    studyProgress,
+  };
+}
+
 export function exportJournalPdf({
   readings = [],
   cardsById = {},

@@ -364,7 +364,8 @@ export default function ReadingHub({
               <textarea
                 id="reading-question"
                 className="field-textarea"
-                placeholder="Ex: O que preciso enxergar sobre este ciclo? Ou deixe em branco para leitura aberta..."
+                rows={3}
+                placeholder="Ex: O que preciso enxergar sobre este ciclo? (opcional)"
                 value={question}
                 maxLength={600}
                 onChange={(e) => onChangeQuestion(e.target.value)}

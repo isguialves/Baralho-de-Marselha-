@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import {
   Check,
@@ -16,6 +16,7 @@ import {
   RotateCw,
   Sun,
   Trash2,
+  Upload,
   Volume2,
   VolumeX,
   X,
@@ -41,6 +42,7 @@ export default function SettingsModal({
   hasStudyHistory = false,
   onExportJson,
   onExportPdf,
+  onImportJson,
   cardIds = [],
   isOnline = true,
   user = null,
@@ -55,6 +57,7 @@ export default function SettingsModal({
   const [exportBusy, setExportBusy] = useState(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  const importInputRef = useRef(null);
   const [offlineStatus, setOfflineStatus] = useState({
     supported: true,
     loading: false,
@@ -440,7 +443,7 @@ export default function SettingsModal({
                 Backup do Diário &amp; Modo Offline
               </span>
 
-              {(onExportJson || onExportPdf) && (
+              {(onExportJson || onExportPdf || onImportJson) && (
                 <>
                   <div className="settings-backup-grid">
                     {onExportJson && (
@@ -474,12 +477,50 @@ export default function SettingsModal({
                       </button>
                     )}
                   </div>
+                  {onImportJson && (
+                    <>
+                      <input
+                        ref={importInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        style={{ display: 'none' }}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file || exportBusy) return;
+                          setExportBusy('import');
+                          try {
+                            await onImportJson(file);
+                          } finally {
+                            setExportBusy(null);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn-secondary settings-offline-btn"
+                        style={{ marginTop: 10 }}
+                        disabled={exportBusy !== null}
+                        onClick={() => importInputRef.current?.click()}
+                      >
+                        {exportBusy === 'import' ? (
+                          <>
+                            <Loader2 size={15} className="spin" /> Importando backup...
+                          </>
+                        ) : (
+                          <>
+                            <Upload size={15} /> Importar backup JSON (mesclar)
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                   <p className="settings-pref-sub" style={{ marginTop: 8, marginBottom: 14 }}>
                     {canExportPdf
-                      ? `${readingsCount} ${readingsCount === 1 ? 'tiragem pronta' : 'tiragens prontas'} para exportar (JSON inclui histórico de estudos).`
+                      ? `${readingsCount} ${readingsCount === 1 ? 'tiragem pronta' : 'tiragens prontas'} para exportar (JSON inclui histórico de estudos e mescla sem duplicar).`
                       : canExportJson
-                      ? 'Seu histórico de estudos pode ser salvo em JSON. Salve tiragens no Diário para exportar PDF.'
-                      : 'Salve uma tiragem no Diário ou conclua um estudo para habilitar o backup.'}
+                      ? 'Seu histórico de estudos pode ser salvo em JSON. Você também pode importar um backup anterior.'
+                      : 'Salve uma tiragem, conclua um estudo ou importe um backup JSON anterior.'}
                   </p>
                 </>
               )}

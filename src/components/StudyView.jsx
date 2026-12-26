@@ -63,10 +63,17 @@ export default function StudyView({
   user,
   cloudSynced,
   onSignIn,
+  resetSignal = 0,
 }) {
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [activeFlashcards, setActiveFlashcards] = useState(null);
   const [flashSuitFilter, setFlashSuitFilter] = useState('all');
+
+  React.useEffect(() => {
+    if (!resetSignal) return;
+    setActiveQuiz(null);
+    setActiveFlashcards(null);
+  }, [resetSignal]);
 
   React.useEffect(() => {
     try {

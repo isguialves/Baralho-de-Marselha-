@@ -1,20 +1,10 @@
 // Instagram Story (1080x1920) PNG exporter for Lâmina — Tarot de Marselha
-// Renders restored CBD Tarot de Marseille (Conver 1760) WebP scans onto an editorial midnight-navy & antique-gold canvas.
+// Uses the starry deep-purple background (/bg-starry-purple.webp), antique-gold framing,
+// large full-aspect CBD Tarot de Marseille cards, and standardized card descriptions.
 
 const STORY_W = 1080;
 const STORY_H = 1920;
-
-function hexToRgb(hex) {
-  const clean = (hex || '#C99B3B').replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) return { r: 201, g: 155, b: 59 };
-  return {
-    r: (num >> 16) & 255,
-    g: (num >> 8) & 255,
-    b: num & 255,
-  };
-}
+const STARRY_BG_URL = '/bg-starry-purple.webp';
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
@@ -27,38 +17,40 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function wrapTextLines(ctx, text, maxWidth, maxLines = 12) {
-  const words = (text || '').trim().split(/\s+/).filter(Boolean);
+function wrapTextLines(ctx, text, maxWidth, maxLines = 6) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const words = clean.split(' ');
   const lines = [];
   let current = '';
 
-  for (const word of words) {
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
     const test = current ? `${current} ${word}` : word;
     if (ctx.measureText(test).width <= maxWidth) {
       current = test;
     } else {
-      if (current) lines.push(current);
+      if (current) {
+        lines.push(current);
+        if (lines.length === maxLines) {
+          let last = lines[maxLines - 1];
+          while (last.length > 3 && ctx.measureText(`${last}…`).width > maxWidth) {
+            last = last.slice(0, -1).trim();
+          }
+          lines[maxLines - 1] = `${last}…`;
+          return lines;
+        }
+      }
       current = word;
-      if (lines.length === maxLines - 1) break;
     }
   }
   if (current && lines.length < maxLines) {
     lines.push(current);
   }
-  if (lines.length === maxLines && words.length > 0) {
-    const joined = lines.join(' ');
-    if (joined.length < text.trim().length - 4) {
-      let last = lines[maxLines - 1];
-      while (last.length > 3 && ctx.measureText(`${last}…`).width > maxWidth) {
-        last = last.slice(0, -1).trim();
-      }
-      lines[maxLines - 1] = `${last}…`;
-    }
-  }
   return lines;
 }
 
-function loadCardImage(src) {
+function loadImage(src) {
   return new Promise((resolve) => {
     if (!src) {
       resolve(null);
@@ -72,89 +64,168 @@ function loadCardImage(src) {
   });
 }
 
-function drawEditorialBackground(ctx, accentHex) {
-  const rgb = hexToRgb(accentHex);
+async function drawStarryPurpleBackground(ctx) {
+  const bgImg = await loadImage(STARRY_BG_URL);
 
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, STORY_H);
-  bgGrad.addColorStop(0, '#0D1426');
-  bgGrad.addColorStop(0.5, '#090D16');
-  bgGrad.addColorStop(1, '#070A12');
-  ctx.fillStyle = bgGrad;
+  if (bgImg && bgImg.naturalWidth > 0) {
+    // Cover canvas cleanly
+    const scale = Math.max(STORY_W / bgImg.naturalWidth, STORY_H / bgImg.naturalHeight);
+    const dw = bgImg.naturalWidth * scale;
+    const dh = bgImg.naturalHeight * scale;
+    const dx = (STORY_W - dw) / 2;
+    const dy = (STORY_H - dh) / 2;
+    ctx.drawImage(bgImg, dx, dy, dw, dh);
+  } else {
+    // Rich deep-purple starry fallback
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, STORY_H);
+    bgGrad.addColorStop(0, '#220C32');
+    bgGrad.addColorStop(0.5, '#2E1142');
+    bgGrad.addColorStop(1, '#1A0826');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, STORY_W, STORY_H);
+  }
+
+  // Subtle dark cosmic vignette so cards & cream typography pop crisply
+  const vignette = ctx.createRadialGradient(
+    STORY_W * 0.5,
+    STORY_H * 0.44,
+    240,
+    STORY_W * 0.5,
+    STORY_H * 0.5,
+    1180
+  );
+  vignette.addColorStop(0, 'rgba(30, 10, 46, 0.08)');
+  vignette.addColorStop(0.65, 'rgba(20, 7, 32, 0.30)');
+  vignette.addColorStop(1, 'rgba(12, 4, 20, 0.62)');
+  ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, STORY_W, STORY_H);
 
-  // Warm suit atmospheric glow
-  const glow = ctx.createRadialGradient(STORY_W * 0.5, STORY_H * 0.36, 40, STORY_W * 0.5, STORY_H * 0.36, 700);
-  glow.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.28)`);
-  glow.addColorStop(0.55, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.08)`);
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
+  // Subtle soft golden halo behind the hero card zone
+  const halo = ctx.createRadialGradient(
+    STORY_W * 0.5,
+    STORY_H * 0.37,
+    20,
+    STORY_W * 0.5,
+    STORY_H * 0.37,
+    560
+  );
+  halo.addColorStop(0, 'rgba(222, 180, 92, 0.16)');
+  halo.addColorStop(0.55, 'rgba(170, 118, 214, 0.06)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
   ctx.fillRect(0, 0, STORY_W, STORY_H);
 
-  // Subtle gold perimeter hairline
-  ctx.strokeStyle = 'rgba(214, 174, 82, 0.32)';
+  // Elegant double antique-gold editorial border
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 189, 106, 0.42)';
   ctx.lineWidth = 2;
-  drawRoundedRect(ctx, 44, 44, STORY_W - 88, STORY_H - 88, 28);
+  drawRoundedRect(ctx, 38, 38, STORY_W - 76, STORY_H - 76, 30);
   ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(226, 189, 106, 0.16)';
+  ctx.lineWidth = 1.5;
+  drawRoundedRect(ctx, 50, 50, STORY_W - 100, STORY_H - 100, 24);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function drawTarotCardFrame(ctx, img, card, x, y, w, h, reversed = false) {
+function drawTarotCardLarge(ctx, img, card, x, y, w, h, reversed = false, indexBadge = null) {
   ctx.save();
-  // Drop shadow
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
-  ctx.shadowBlur = 34;
+  // Deep shadow for floating 3D presence
+  ctx.shadowColor = 'rgba(8, 2, 16, 0.72)';
+  ctx.shadowBlur = 38;
   ctx.shadowOffsetY = 18;
-  drawRoundedRect(ctx, x, y, w, h, 20);
-  ctx.fillStyle = '#141926';
+  drawRoundedRect(ctx, x, y, w, h, Math.round(w * 0.045));
+  ctx.fillStyle = '#1B1026';
   ctx.fill();
   ctx.restore();
 
-  // Gold border
+  // Antique gold outer stroke
   ctx.save();
-  drawRoundedRect(ctx, x, y, w, h, 20);
-  ctx.strokeStyle = 'rgba(214, 174, 82, 0.72)';
-  ctx.lineWidth = 3;
+  const radius = Math.round(w * 0.045);
+  drawRoundedRect(ctx, x, y, w, h, radius);
+  ctx.strokeStyle = reversed ? 'rgba(239, 138, 127, 0.82)' : 'rgba(226, 189, 106, 0.85)';
+  ctx.lineWidth = w > 300 ? 3.5 : 2.5;
   ctx.stroke();
 
-  // Inner image aperture
-  const pad = Math.round(w * 0.036);
-  const plaqueH = Math.round(h * 0.145);
+  // Inner white full-card art window (preserves exact CBD Tarot proportions with object-fit: contain)
+  const pad = Math.max(6, Math.round(w * 0.026));
   const artX = x + pad;
   const artY = y + pad;
   const artW = w - pad * 2;
-  const artH = h - pad * 2 - plaqueH;
+  const artH = h - pad * 2;
 
-  drawRoundedRect(ctx, artX, artY, artW, artH, 12);
+  drawRoundedRect(ctx, artX, artY, artW, artH, Math.max(8, radius - 4));
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = '#EFE5CF';
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(artX, artY, artW, artH);
-  if (img) {
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const boxRatio = artW / artH;
+    let drawW = artW;
+    let drawH = artH;
+    if (imgRatio > boxRatio) {
+      drawW = artW;
+      drawH = artW / imgRatio;
+    } else {
+      drawH = artH;
+      drawW = artH * imgRatio;
+    }
+    const drawX = artX + (artW - drawW) / 2;
+    const drawY = artY + (artH - drawH) / 2;
+
     if (reversed) {
       ctx.translate(artX + artW / 2, artY + artH / 2);
       ctx.rotate(Math.PI);
-      ctx.drawImage(img, -artW / 2, -artH / 2, artW, artH);
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
     } else {
-      ctx.drawImage(img, artX, artY, artW, artH);
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
     }
   }
   ctx.restore();
 
-  // Plaque
-  ctx.fillStyle = '#F4EFE4';
-  ctx.textAlign = 'center';
-  const titleFontSize = Math.max(16, Math.round(w * 0.068));
-  ctx.font = `700 ${titleFontSize}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-  ctx.fillText(card.pt, x + w / 2, artY + artH + plaqueH * 0.48, w - pad * 2.4);
+  // Optional subtle numeric corner badge for multi-card spreads
+  if (indexBadge !== null) {
+    const badgeR = Math.max(16, Math.round(w * 0.082));
+    const bx = x + badgeR + 8;
+    const by = y + badgeR + 8;
+    ctx.beginPath();
+    ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(26, 10, 40, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 189, 106, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-  const subFontSize = Math.max(11, Math.round(w * 0.042));
-  ctx.fillStyle = reversed ? '#EF8A7F' : '#D6AE52';
-  ctx.font = `600 ${subFontSize}px "JetBrains Mono", monospace`;
-  ctx.fillText(
-    reversed ? `${card.name.toUpperCase()} · INV.` : card.name.toUpperCase(),
-    x + w / 2,
-    artY + artH + plaqueH * 0.82,
-    w - pad * 2.4
-  );
+    ctx.fillStyle = '#F7F1E5';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(badgeR * 0.95)}px "JetBrains Mono", monospace`;
+    ctx.fillText(String(indexBadge), bx, by + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+  ctx.restore();
+}
+
+function drawGlassPanel(ctx, x, y, w, h, radius = 26) {
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = 'rgba(22, 9, 36, 0.78)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(226, 189, 106, 0.36)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFooter(ctx) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(247, 241, 229, 0.68)';
+  ctx.font = '600 21px "JetBrains Mono", monospace';
+  ctx.fillText('LÂMINA  ·  TAROT DE MARSELHA (CONVER 1760)', STORY_W / 2, STORY_H - 78);
   ctx.restore();
 }
 
@@ -171,70 +242,84 @@ function canvasToBlobResult(canvas, filename) {
   });
 }
 
+function getShortMeaning(card, reversed = false) {
+  const raw = reversed && card?.reversedMeaning ? card.reversedMeaning : card?.meaning || '';
+  return raw.trim();
+}
+
 export async function generateDailyCardStory(card, suit, dateLabel = '', reversed = false) {
   const canvas = document.createElement('canvas');
   canvas.width = STORY_W;
   canvas.height = STORY_H;
   const ctx = canvas.getContext('2d');
 
-  drawEditorialBackground(ctx, card.hex || suit?.hex || '#C99B3B');
+  await drawStarryPurpleBackground(ctx);
 
-  // Header
+  // Compact editorial header
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#D6AE52';
-  ctx.font = '700 26px "JetBrains Mono", monospace';
-  ctx.fillText(`LÂMINA  //  ${(dateLabel || 'HOJE').toUpperCase()}`, STORY_W / 2, 132);
+  ctx.fillStyle = '#E2BD6A';
+  ctx.font = '700 24px "JetBrains Mono", monospace';
+  ctx.fillText(`LÂMINA  ·  ${(dateLabel || 'HOJE').toUpperCase()}`, STORY_W / 2, 118);
 
-  ctx.fillStyle = '#F4EFE4';
-  ctx.font = '600 62px "Fraunces", Georgia, serif';
-  ctx.fillText('Lâmina do Dia', STORY_W / 2, 212);
+  ctx.fillStyle = '#F7F1E5';
+  ctx.font = '700 62px "Fraunces", Georgia, serif';
+  ctx.fillText('Lâmina do Dia', STORY_W / 2, 196);
 
-  // Card image
-  const img = await loadCardImage(card.image);
-  const cardW = 460;
-  const cardH = Math.round(cardW * 1.76);
+  // Giant hero card (exact CBD proportion ~1:1.88 inside frame)
+  const img = await loadImage(card.image);
+  const cardW = 524;
+  const cardH = 984;
   const cardX = Math.round((STORY_W - cardW) / 2);
-  const cardY = 278;
-  drawTarotCardFrame(ctx, img, card, cardX, cardY, cardW, cardH, reversed);
+  const cardY = 236;
+  drawTarotCardLarge(ctx, img, card, cardX, cardY, cardW, cardH, reversed);
 
-  // Meaning card
-  const boxX = 88;
-  const boxY = cardY + cardH + 56;
-  const boxW = STORY_W - 176;
-  const boxH = 540;
-  drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 24);
-  ctx.fillStyle = 'rgba(17, 24, 40, 0.9)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(214, 174, 82, 0.35)';
-  ctx.lineWidth = 2;
+  // Standardized description panel directly below (tight vertical rhythm)
+  const boxX = 76;
+  const boxY = cardY + cardH + 38;
+  const boxW = STORY_W - 152;
+  const boxH = 522;
+  drawGlassPanel(ctx, boxX, boxY, boxW, boxH, 26);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = reversed ? '#F49D94' : '#E2BD6A';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  const suitMeta = `${(card.suitPt || suit?.pt || '').toUpperCase()}  ·  ${(card.element || suit?.element || '').toUpperCase()}${reversed ? '  ·  INVERTIDA' : ''}`;
+  ctx.fillText(suitMeta, STORY_W / 2, boxY + 58);
+
+  ctx.fillStyle = '#F7F1E5';
+  ctx.font = '700 50px "Fraunces", Georgia, serif';
+  const cardTitle = card.arcana === 'major' && card.numeral ? `${card.numeral} · ${card.pt}` : card.pt;
+  ctx.fillText(cardTitle, STORY_W / 2, boxY + 122, boxW - 72);
+
+  // Subtle divider line
+  ctx.strokeStyle = 'rgba(226, 189, 106, 0.28)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(STORY_W / 2 - 90, boxY + 148);
+  ctx.lineTo(STORY_W / 2 + 90, boxY + 148);
   ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = reversed ? '#EF8A7F' : '#D6AE52';
-  ctx.font = '700 23px "JetBrains Mono", monospace';
-  ctx.fillText(
-    `${card.suitPt.toUpperCase()} · ${card.element.toUpperCase()}${reversed ? ' · INVERTIDA' : ''}`,
-    STORY_W / 2,
-    boxY + 64
-  );
-
-  ctx.fillStyle = '#F4EFE4';
-  ctx.font = '700 44px "Fraunces", Georgia, serif';
-  ctx.fillText(card.pt, STORY_W / 2, boxY + 122);
-
-  const activeMeaning = reversed && card.reversedMeaning ? card.reversedMeaning : card.meaning;
-  ctx.fillStyle = '#D5CCBA';
+  const meaning = getShortMeaning(card, reversed);
+  ctx.fillStyle = '#E8DFCF';
   ctx.font = '500 30px "Plus Jakarta Sans", -apple-system, sans-serif';
-  const lines = wrapTextLines(ctx, activeMeaning, boxW - 88, 7);
+  const lines = wrapTextLines(ctx, meaning, boxW - 88, 6);
   lines.forEach((line, idx) => {
-    ctx.fillText(line, STORY_W / 2, boxY + 188 + idx * 44);
+    ctx.fillText(line, STORY_W / 2, boxY + 206 + idx * 44);
   });
 
-  // Footer
-  ctx.fillStyle = 'rgba(244, 239, 228, 0.56)';
-  ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('LÂMINA · TAROT DE MARSELHA (CBD · CONVER 1760)', STORY_W / 2, STORY_H - 96);
+  if (card.advice && lines.length <= 5) {
+    ctx.fillStyle = '#E2BD6A';
+    ctx.font = '600 24px "Plus Jakarta Sans", -apple-system, sans-serif';
+    const adviceLines = wrapTextLines(ctx, `“${card.advice}”`, boxW - 96, 2);
+    const startAdviceY = boxY + 206 + lines.length * 44 + 14;
+    adviceLines.forEach((line, idx) => {
+      if (startAdviceY + idx * 34 < boxY + boxH - 22) {
+        ctx.fillText(line, STORY_W / 2, startAdviceY + idx * 34);
+      }
+    });
+  }
 
+  drawFooter(ctx);
   return canvasToBlobResult(canvas, `lamina-dia-${card.id}.png`);
 }
 
@@ -245,75 +330,311 @@ export async function generateReadingStory({
   dominantSuit = null,
   dateLabel = '',
 }) {
+  const validSlots = slots.filter((s) => s && s.card);
+  if (validSlots.length === 1 && !question.trim()) {
+    return generateDailyCardStory(
+      validSlots[0].card,
+      dominantSuit,
+      dateLabel,
+      Boolean(validSlots[0].reversed)
+    );
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = STORY_W;
   canvas.height = STORY_H;
   const ctx = canvas.getContext('2d');
 
-  const accent = dominantSuit?.hex || spread?.accentHex || '#C99B3B';
-  drawEditorialBackground(ctx, accent);
+  await drawStarryPurpleBackground(ctx);
 
+  const count = validSlots.length;
+  const images = await Promise.all(validSlots.map((s) => loadImage(s.card.image)));
+
+  // Header
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#D6AE52';
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.fillText(`LÂMINA  //  ${(dateLabel || 'HOJE').toUpperCase()}`, STORY_W / 2, 124);
+  ctx.fillStyle = '#E2BD6A';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(
+    `LÂMINA  ·  ${(dateLabel || 'HOJE').toUpperCase()}  ·  ${count} ${count === 1 ? 'LÂMINA' : 'LÂMINAS'}`,
+    STORY_W / 2,
+    112
+  );
 
-  ctx.fillStyle = '#F4EFE4';
-  ctx.font = '600 58px "Fraunces", Georgia, serif';
-  ctx.fillText(spread?.pt || 'Tiragem de Marselha', STORY_W / 2, 198);
+  ctx.fillStyle = '#F7F1E5';
+  ctx.font = `700 ${count > 5 ? 48 : 54}px "Fraunces", Georgia, serif`;
+  ctx.fillText(spread?.pt || 'Tiragem de Marselha', STORY_W / 2, 178, STORY_W - 140);
 
-  if (question && question.trim()) {
-    ctx.fillStyle = '#C8BFA9';
-    ctx.font = 'italic 500 28px "Plus Jakarta Sans", sans-serif';
-    const qLines = wrapTextLines(ctx, `“${question.trim()}”`, STORY_W - 180, 2);
-    qLines.forEach((ln, i) => ctx.fillText(ln, STORY_W / 2, 254 + i * 38));
+  let cursorY = 208;
+  const trimmedQ = (question || '').trim();
+  if (trimmedQ) {
+    ctx.fillStyle = '#DCD1E6';
+    ctx.font = 'italic 500 25px "Fraunces", Georgia, serif';
+    const qLines = wrapTextLines(ctx, `“${trimmedQ}”`, STORY_W - 160, 2);
+    qLines.forEach((line, i) => {
+      ctx.fillText(line, STORY_W / 2, cursorY + 14 + i * 34);
+    });
+    cursorY += qLines.length * 34 + 26;
+  } else {
+    cursorY += 16;
   }
 
-  const revealed = slots.filter((s) => s.card);
-  const imgs = await Promise.all(revealed.map((s) => loadCardImage(s.card.image)));
+  // LAYOUT A: 1 Card Spread with Question
+  if (count === 1) {
+    const slot = validSlots[0];
+    const cardW = 500;
+    const cardH = 938;
+    const cardX = Math.round((STORY_W - cardW) / 2);
+    drawTarotCardLarge(ctx, images[0], slot.card, cardX, cursorY, cardW, cardH, Boolean(slot.reversed));
 
-  const count = revealed.length;
-  const cols = count <= 1 ? 1 : count <= 3 ? count : count <= 6 ? 3 : 5;
+    const boxX = 76;
+    const boxY = cursorY + cardH + 34;
+    const boxW = STORY_W - 152;
+    const boxH = Math.max(360, STORY_H - 120 - boxY);
+    drawGlassPanel(ctx, boxX, boxY, boxW, boxH, 26);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = slot.reversed ? '#F49D94' : '#E2BD6A';
+    ctx.font = '700 21px "JetBrains Mono", monospace';
+    ctx.fillText(
+      `${(slot.positionTitle || 'LÂMINA').toUpperCase()}${slot.reversed ? ' · INVERTIDA' : ''}`,
+      STORY_W / 2,
+      boxY + 54,
+      boxW - 64
+    );
+
+    ctx.fillStyle = '#F7F1E5';
+    ctx.font = '700 46px "Fraunces", Georgia, serif';
+    ctx.fillText(slot.card.pt, STORY_W / 2, boxY + 112, boxW - 64);
+
+    ctx.fillStyle = '#E8DFCF';
+    ctx.font = '500 28px "Plus Jakarta Sans", -apple-system, sans-serif';
+    const mLines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), boxW - 84, 5);
+    mLines.forEach((line, idx) => {
+      ctx.fillText(line, STORY_W / 2, boxY + 168 + idx * 42);
+    });
+
+    drawFooter(ctx);
+    return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
+  }
+
+  // LAYOUT B: 2–3 Cards (Big Side-by-Side Cards + Rich 3-Row Descriptions)
+  if (count <= 3) {
+    const gap = 26;
+    const cardW = count === 2 ? 360 : 296;
+    const cardH = Math.round(cardW * 1.88);
+    const totalW = count * cardW + (count - 1) * gap;
+    const startX = Math.round((STORY_W - totalW) / 2);
+
+    validSlots.forEach((slot, idx) => {
+      const cx = startX + idx * (cardW + gap);
+      drawTarotCardLarge(ctx, images[idx], slot.card, cx, cursorY, cardW, cardH, Boolean(slot.reversed), idx + 1);
+    });
+
+    const listX = 72;
+    const listY = cursorY + cardH + 36;
+    const listW = STORY_W - 144;
+    const availH = STORY_H - 122 - listY;
+    const rowGap = 20;
+    const rowH = Math.floor((availH - rowGap * (count - 1)) / count);
+
+    validSlots.forEach((slot, idx) => {
+      const ry = listY + idx * (rowH + rowGap);
+      drawGlassPanel(ctx, listX, ry, listW, rowH, 22);
+
+      const innerX = listX + 34;
+      const textW = listW - 68;
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = slot.reversed ? '#F49D94' : '#E2BD6A';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.fillText(
+        `0${idx + 1}  ·  ${(slot.positionTitle || '').toUpperCase()}${slot.reversed ? '  ·  INVERTIDA' : ''}`,
+        innerX,
+        ry + 44,
+        textW
+      );
+
+      ctx.fillStyle = '#F7F1E5';
+      ctx.font = '700 34px "Fraunces", Georgia, serif';
+      ctx.fillText(slot.card.pt, innerX, ry + 90, textW);
+
+      ctx.fillStyle = '#E8DFCF';
+      ctx.font = '500 25px "Plus Jakarta Sans", -apple-system, sans-serif';
+      const maxDescLines = rowH > 240 ? 4 : 3;
+      const lines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), textW, maxDescLines);
+      lines.forEach((line, lIdx) => {
+        ctx.fillText(line, innerX, ry + 134 + lIdx * 35);
+      });
+    });
+
+    drawFooter(ctx);
+    return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
+  }
+
+  // LAYOUT C: 4–5 Cards (2 top + 2/3 bottom Large Cards + Clean 5-Row Summary Panel)
+  if (count <= 5) {
+    const topCount = 2;
+    const botCount = count - topCount;
+    const cardW = 216;
+    const cardH = Math.round(cardW * 1.86);
+    const gapX = 28;
+    const gapY = 20;
+
+    const topTotalW = topCount * cardW + (topCount - 1) * gapX;
+    const topStartX = Math.round((STORY_W - topTotalW) / 2);
+    for (let i = 0; i < topCount; i += 1) {
+      drawTarotCardLarge(
+        ctx,
+        images[i],
+        validSlots[i].card,
+        topStartX + i * (cardW + gapX),
+        cursorY,
+        cardW,
+        cardH,
+        Boolean(validSlots[i].reversed),
+        i + 1
+      );
+    }
+
+    const botY = cursorY + cardH + gapY;
+    const botTotalW = botCount * cardW + (botCount - 1) * gapX;
+    const botStartX = Math.round((STORY_W - botTotalW) / 2);
+    for (let i = 0; i < botCount; i += 1) {
+      const slotIdx = topCount + i;
+      drawTarotCardLarge(
+        ctx,
+        images[slotIdx],
+        validSlots[slotIdx].card,
+        botStartX + i * (cardW + gapX),
+        botY,
+        cardW,
+        cardH,
+        Boolean(validSlots[slotIdx].reversed),
+        slotIdx + 1
+      );
+    }
+
+    const panelX = 72;
+    const panelY = botY + cardH + 30;
+    const panelW = STORY_W - 144;
+    const panelH = STORY_H - 118 - panelY;
+    drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
+
+    const padY = 24;
+    const innerH = panelH - padY * 2;
+    const rowH = innerH / count;
+
+    validSlots.forEach((slot, idx) => {
+      const ry = panelY + padY + idx * rowH;
+      if (idx > 0) {
+        ctx.strokeStyle = 'rgba(226, 189, 106, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(panelX + 28, ry);
+        ctx.lineTo(panelX + panelW - 28, ry);
+        ctx.stroke();
+      }
+
+      const innerX = panelX + 30;
+      const textW = panelW - 60;
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = slot.reversed ? '#F49D94' : '#E2BD6A';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      const headLabel = `0${idx + 1} · ${slot.positionTitle}${slot.reversed ? ' (INV.)' : ''}`;
+      ctx.fillText(headLabel.toUpperCase(), innerX, ry + 30, textW);
+
+      ctx.fillStyle = '#F7F1E5';
+      ctx.font = '700 26px "Fraunces", Georgia, serif';
+      ctx.fillText(slot.card.pt, innerX, ry + 62, textW);
+
+      ctx.fillStyle = '#DFD5C4';
+      ctx.font = '500 21px "Plus Jakarta Sans", -apple-system, sans-serif';
+      const maxL = rowH >= 122 ? 2 : 1;
+      const lines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), textW, maxL);
+      lines.forEach((line, lIdx) => {
+        ctx.fillText(line, innerX, ry + 92 + lIdx * 27);
+      });
+    });
+
+    drawFooter(ctx);
+    return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
+  }
+
+  // LAYOUT D: 6–12 Cards (e.g. Cruz Celta: 2 rows x 5 crisp cards + 2-column summary)
+  const cols = 5;
   const rows = Math.ceil(count / cols);
-  const gap = count >= 6 ? 20 : 28;
-  const maxGridW = STORY_W - 140;
-  const cardW = Math.min(count === 1 ? 420 : count <= 3 ? 280 : count <= 6 ? 250 : 176, Math.floor((maxGridW - gap * (cols - 1)) / cols));
-  const cardH = Math.round(cardW * 1.76);
-  const totalGridH = rows * cardH + (rows - 1) * (gap + 18);
-  const startY = Math.max(330, Math.round((STORY_H - 360 - totalGridH) / 2) + 190);
+  const gapX = 18;
+  const gapY = 18;
+  const cardW = 174;
+  const cardH = Math.round(cardW * 1.86);
+  const gridTotalW = cols * cardW + (cols - 1) * gapX;
+  const gridStartX = Math.round((STORY_W - gridTotalW) / 2);
 
-  revealed.forEach((slot, idx) => {
+  validSlots.slice(0, 10).forEach((slot, idx) => {
     const r = Math.floor(idx / cols);
-    const itemsInRow = r === rows - 1 ? count - r * cols : cols;
-    const rowW = itemsInRow * cardW + (itemsInRow - 1) * gap;
-    const startX = Math.round((STORY_W - rowW) / 2);
     const c = idx % cols;
-    const x = startX + c * (cardW + gap);
-    const y = startY + r * (cardH + gap + 18);
-    drawTarotCardFrame(ctx, imgs[idx], slot.card, x, y, cardW, cardH, Boolean(slot.reversed));
+    const cx = gridStartX + c * (cardW + gapX);
+    const cy = cursorY + r * (cardH + gapY);
+    drawTarotCardLarge(ctx, images[idx], slot.card, cx, cy, cardW, cardH, Boolean(slot.reversed), idx + 1);
   });
 
-  if (dominantSuit) {
-    const pillY = STORY_H - 210;
-    drawRoundedRect(ctx, 160, pillY, STORY_W - 320, 74, 37);
-    ctx.fillStyle = 'rgba(17, 24, 40, 0.9)';
-    ctx.fill();
-    ctx.strokeStyle = dominantSuit.hex;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+  const gridBottomY = cursorY + Math.min(rows, 2) * (cardH + gapY) - gapY;
+  const panelX = 68;
+  const panelY = gridBottomY + 28;
+  const panelW = STORY_W - 136;
+  const panelH = STORY_H - 116 - panelY;
+  drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
 
-    ctx.fillStyle = '#F4EFE4';
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+  const displaySlots = validSlots.slice(0, 10);
+  const half = Math.ceil(displaySlots.length / 2);
+  const colGap = 28;
+  const colW = (panelW - 60 - colGap) / 2;
+  const padY = 24;
+  const cellH = (panelH - padY * 2) / half;
+
+  displaySlots.forEach((slot, idx) => {
+    const colIdx = idx < half ? 0 : 1;
+    const rowIdx = colIdx === 0 ? idx : idx - half;
+    const cx = panelX + 30 + colIdx * (colW + colGap);
+    const cy = panelY + padY + rowIdx * cellH;
+
+    if (rowIdx > 0) {
+      ctx.strokeStyle = 'rgba(226, 189, 106, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + colW, cy);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = slot.reversed ? '#F49D94' : '#E2BD6A';
+    ctx.font = '700 16px "JetBrains Mono", monospace';
     ctx.fillText(
-      `Predominância: ${dominantSuit.pt} (${dominantSuit.element})`,
-      STORY_W / 2,
-      pillY + 46
+      `${String(idx + 1).padStart(2, '0')} · ${(slot.positionTitle || '').toUpperCase()}`,
+      cx,
+      cy + 26,
+      colW
     );
-  }
 
-  ctx.fillStyle = 'rgba(244, 239, 228, 0.56)';
-  ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('LÂMINA · TAROT DE MARSELHA (CBD · CONVER 1760)', STORY_W / 2, STORY_H - 86);
+    ctx.fillStyle = '#F7F1E5';
+    ctx.font = '700 24px "Fraunces", Georgia, serif';
+    ctx.fillText(
+      `${slot.card.pt}${slot.reversed ? ' (Inv.)' : ''}`,
+      cx,
+      cy + 56,
+      colW
+    );
 
+    ctx.fillStyle = '#DFD5C4';
+    ctx.font = '500 19px "Plus Jakarta Sans", -apple-system, sans-serif';
+    const lines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), colW, 2);
+    lines.forEach((line, lIdx) => {
+      ctx.fillText(line, cx, cy + 84 + lIdx * 24);
+    });
+  });
+
+  drawFooter(ctx);
   return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
 }
