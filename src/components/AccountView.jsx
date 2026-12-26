@@ -692,6 +692,9 @@ export default function AccountView({
             <p>
               <strong>Privacidade:</strong> Suas preferências e progresso de estudos funcionam localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
             </p>
+            <p className="account-version-line">
+              <strong>Versão do app:</strong> Lâmina v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0'}
+            </p>
           </div>
         </section>
 

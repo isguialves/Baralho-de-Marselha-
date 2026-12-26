@@ -327,7 +327,12 @@ self.addEventListener('fetch', (event) => {
   };
 }
 
+const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version || '1.0.0'),
+  },
   plugins: [react(), laminaPwaPlugin()],
   server: {
     proxy: {
