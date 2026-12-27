@@ -28,10 +28,29 @@ const QUESTION_PRESETS = [
   { id: 'open', label: 'Leitura aberta', value: '' },
 ];
 
+const MANDALA_QUESTION_PRESETS = [
+  {
+    id: 'year-cycle',
+    label: 'Energias do novo ano',
+    value: 'Qual é o tom central e a jornada mês a mês do meu próximo ano?',
+  },
+  {
+    id: 'year-growth',
+    label: 'Foco e crescimento anual',
+    value: 'Onde devo concentrar minha energia e atenção nos próximos 12 meses?',
+  },
+  {
+    id: 'year-change',
+    label: 'Viradas e oportunidades',
+    value: 'Quais transformações e oportunidades mais importantes me aguardam neste ciclo de 12 meses?',
+  },
+  { id: 'open', label: 'Mandala aberta', value: '' },
+];
+
 const FEATURED_SPREAD_IDS = [
   'passado-presente-futuro',
+  'mandala-doze-meses',
   'carta-do-dia',
-  'decisao-a-b',
 ];
 
 export default function ReadingHub({
@@ -48,6 +67,8 @@ export default function ReadingHub({
   onModeChange,
   reversalsEnabled,
   onToggleReversals,
+  majorOnly = true,
+  onToggleMajorOnly,
   manualNote,
   onStartReading,
   dailyCard,
@@ -218,7 +239,7 @@ export default function ReadingHub({
                   {showAllSpreads ? 'Ocultar lista' : 'Ver todas as tiragens'}
                 </div>
                 <div className="hub-spread-meta">
-                  Conselho Rápido, Cruz Simples, Cruz Celta...
+                  Conselho, Decisão A vs B, Cruz Simples, Celta...
                 </div>
               </m.button>
             </div>
@@ -374,7 +395,10 @@ export default function ReadingHub({
               <div className="question-preset-section">
                 <span className="mono-tag mono-muted">IDEIAS RÁPIDAS (TOQUE PARA USAR)</span>
                 <div className="question-preset-row">
-                  {QUESTION_PRESETS.map((preset) => {
+                  {(selectedSpread.id === 'mandala-doze-meses'
+                    ? MANDALA_QUESTION_PRESETS
+                    : QUESTION_PRESETS
+                  ).map((preset) => {
                     const isActive = preset.value
                       ? trimmedQ === preset.value
                       : trimmedQ === '';
@@ -394,6 +418,33 @@ export default function ReadingHub({
                   })}
                 </div>
               </div>
+
+              {selectedSpread.defaultDeckScope === 'major' && (
+                <button
+                  type="button"
+                  className={`reversal-inline-row ${majorOnly ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onTapFeedback?.();
+                    onToggleMajorOnly?.();
+                  }}
+                  aria-pressed={majorOnly}
+                >
+                  <div className="reversal-inline-text">
+                    <span className="reversal-inline-title">
+                      <Sparkles size={14} />
+                      Apenas os 22 Arcanos Maiores
+                    </span>
+                    <span className="reversal-inline-sub">
+                      {majorOnly
+                        ? 'Tradicional da Mandala: sorteia 13 dos 22 Arcanos Maiores'
+                        : 'Baralho completo: inclui Arcanos Maiores e Menores (78 cartas)'}
+                    </span>
+                  </div>
+                  <span className={`settings-toggle-pill ${majorOnly ? 'is-on' : ''}`}>
+                    {majorOnly ? '22 Maiores' : '78 Cartas'}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"

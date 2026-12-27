@@ -86,7 +86,7 @@ export default function CardPickerModal({
             <div className="modal-head">
               <div>
                 <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-                  Baralho Físico · 78 Lâminas
+                  Baralho Físico · {cards.length === 22 ? '22 Arcanos Maiores' : `${cards.length} Lâminas`}
                 </span>
                 <h2 className="modal-title">{slotLabel || 'Escolher lâmina'}</h2>
               </div>

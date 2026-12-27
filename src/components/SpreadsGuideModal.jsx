@@ -6,22 +6,23 @@ import { MANUAL_NOTES } from '../data/spreads.js';
 const LIGHT_ACCENT_HEXES = new Set(['#C99B3B', '#E6C26B']);
 
 function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
-  const { aspectHeight = 180, cards = [] } = spread.diagram || {};
+  const { aspectHeight = 180, cards = [], isCircular = false } = spread.diagram || {};
 
   return (
     <div className="spread-diagram-box">
       <div className="spread-diagram-header">
         <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-          Disposição clássica na mesa
+          {isCircular ? 'Disposição em relógio (12 meses + centro)' : 'Disposição clássica na mesa'}
         </span>
-        <span className="spread-diagram-hint">Toque em um número</span>
+        <span className="spread-diagram-hint">Toque em uma posição</span>
       </div>
       <div
-        className="spread-diagram-stage"
-        style={{ height: aspectHeight }}
+        className={`spread-diagram-stage ${isCircular ? 'is-circular' : ''}`}
+        style={{ height: isCircular ? Math.max(264, aspectHeight) : aspectHeight }}
         role="group"
         aria-label={`Diagrama da tiragem ${spread.pt}`}
       >
+        {isCircular && <div className="live-spread-clock-ring" aria-hidden="true" />}
         {cards.map((card, i) => {
           const isNumeric = typeof card.index === 'number';
           const isHighlighted = isNumeric && highlightedIndex === card.index;
@@ -30,6 +31,8 @@ function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
               key={`${spread.id}-${card.index}`}
               type="button"
               className={`spread-diagram-card ${card.dashed ? 'is-dashed' : ''} ${
+                card.isCenter ? 'is-center' : ''
+              } ${isCircular ? 'is-circular-card' : ''} ${
                 isHighlighted ? 'is-highlighted' : ''
               }`}
               style={{
@@ -44,7 +47,7 @@ function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
                 y: '-50%',
               }}
               transition={{
-                delay: i * 0.04,
+                delay: i * 0.03,
                 type: 'spring',
                 stiffness: 380,
                 damping: 26,
@@ -60,9 +63,9 @@ function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
               onMouseLeave={() => {
                 if (isNumeric) onSelectIndex(null);
               }}
-              aria-label={`Posição ${card.index}`}
+              aria-label={`Posição ${card.index}${card.label ? ` (${card.label})` : ''}`}
             >
-              <span className="spread-diagram-num">{card.index}</span>
+              <span className="spread-diagram-num">{card.label || card.index}</span>
             </m.button>
           );
         })}

@@ -378,6 +378,178 @@ export async function generateReadingStory({
     cursorY += 16;
   }
 
+  // LAYOUT M: Mandala dos Doze Meses (12 months in clock ring + large 13th Year card in center)
+  if ((spread?.layout === 'mandala-clock' || spread?.id === 'mandala-doze-meses') && count >= 13) {
+    const monthLabels = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+    const wheelCenterX = STORY_W / 2;
+    const wheelRadius = 382;
+    const outerW = 94;
+    const outerH = Math.round(outerW * 1.82); // 171px
+    const wheelCenterY = cursorY + wheelRadius + Math.round(outerH / 2) + 8;
+
+    // Decorative golden sun-clock ring behind the cards
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 189, 106, 0.26)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.arc(wheelCenterX, wheelCenterY, wheelRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(226, 189, 106, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wheelCenterX, wheelCenterY, 212, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let rIdx = 0; rIdx < 24; rIdx += 1) {
+      const a = (rIdx * 15 * Math.PI) / 180;
+      const rIn = 212;
+      const rOut = rIdx % 2 === 0 ? 276 : 244;
+      ctx.strokeStyle = rIdx % 2 === 0 ? 'rgba(226, 189, 106, 0.42)' : 'rgba(226, 189, 106, 0.2)';
+      ctx.lineWidth = rIdx % 2 === 0 ? 2.2 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(wheelCenterX + rIn * Math.cos(a), wheelCenterY + rIn * Math.sin(a));
+      ctx.lineTo(wheelCenterX + rOut * Math.cos(a), wheelCenterY + rOut * Math.sin(a));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 12 outer month cards (JAN at 1h ... DEZ at 12h)
+    for (let i = 0; i < 12; i += 1) {
+      const hour = i + 1;
+      const angleRad = ((hour * 30 - 90) * Math.PI) / 180;
+      const cx = wheelCenterX + wheelRadius * Math.cos(angleRad);
+      const cy = wheelCenterY + wheelRadius * Math.sin(angleRad);
+      const cardX = Math.round(cx - outerW / 2);
+      const cardY = Math.round(cy - outerH / 2);
+      const slot = validSlots[i];
+      drawTarotCardLarge(ctx, images[i], slot.card, cardX, cardY, outerW, outerH, Boolean(slot.reversed));
+
+      // Crisp month label pill directly beneath each month card
+      const pillW = 64;
+      const pillH = 26;
+      const pillX = Math.round(cx - pillW / 2);
+      const pillY = cardY + outerH - 12;
+      ctx.save();
+      drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 13);
+      ctx.fillStyle = 'rgba(24, 9, 38, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 189, 106, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#F7F1E5';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.fillText(monthLabels[i], cx, pillY + pillH / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+    }
+
+    // 13th Center Card (Carta do Ano)
+    const centerSlot = validSlots[12];
+    const centerW = 200;
+    const centerH = Math.round(centerW * 1.84); // 368px
+    const centerX = Math.round(wheelCenterX - centerW / 2);
+    const centerY = Math.round(wheelCenterY - centerH / 2);
+    drawTarotCardLarge(
+      ctx,
+      images[12],
+      centerSlot.card,
+      centerX,
+      centerY,
+      centerW,
+      centerH,
+      Boolean(centerSlot.reversed)
+    );
+
+    // Golden "CARTA DO ANO" badge anchored at bottom of central card
+    const yearPillW = 148;
+    const yearPillH = 30;
+    const yearPillX = Math.round(wheelCenterX - yearPillW / 2);
+    const yearPillY = centerY + centerH - 14;
+    ctx.save();
+    drawRoundedRect(ctx, yearPillX, yearPillY, yearPillW, yearPillH, 15);
+    ctx.fillStyle = '#E2BD6A';
+    ctx.fill();
+    ctx.fillStyle = '#18100A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 15px "JetBrains Mono", monospace';
+    ctx.fillText('✦ CARTA DO ANO', wheelCenterX, yearPillY + yearPillH / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+
+    // Bottom glass panel: Year Card summary + 3x4 compact month legend
+    const panelX = 68;
+    const panelY = wheelCenterY + wheelRadius + Math.round(outerH / 2) + 34;
+    const panelW = STORY_W - 136;
+    const panelH = Math.max(360, STORY_H - 114 - panelY);
+    drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
+
+    // Year Card header & brief meaning
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#E2BD6A';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(
+      `13ª CARTA · CENTRO DO ANO${centerSlot.reversed ? ' · INVERTIDA' : ''}`,
+      STORY_W / 2,
+      panelY + 38
+    );
+
+    ctx.fillStyle = '#F7F1E5';
+    ctx.font = '700 32px "Fraunces", Georgia, serif';
+    ctx.fillText(centerSlot.card.pt, STORY_W / 2, panelY + 78, panelW - 60);
+
+    ctx.fillStyle = '#E2D8C8';
+    ctx.font = '500 21px "Plus Jakarta Sans", -apple-system, sans-serif';
+    const yearLines = wrapTextLines(ctx, getShortMeaning(centerSlot.card, centerSlot.reversed), panelW - 76, 2);
+    yearLines.forEach((line, lIdx) => {
+      ctx.fillText(line, STORY_W / 2, panelY + 112 + lIdx * 28);
+    });
+
+    // Divider line
+    const gridTopY = panelY + 124 + yearLines.length * 28;
+    ctx.strokeStyle = 'rgba(226, 189, 106, 0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(panelX + 34, gridTopY);
+    ctx.lineTo(panelX + panelW - 34, gridTopY);
+    ctx.stroke();
+
+    // 3 columns x 4 rows compact month legend
+    const colsM = 3;
+    const rowsM = 4;
+    const gridPadX = 32;
+    const gridColGap = 18;
+    const gridColW = (panelW - gridPadX * 2 - gridColGap * (colsM - 1)) / colsM;
+    const gridAvailH = panelY + panelH - 18 - (gridTopY + 14);
+    const gridRowH = Math.max(44, gridAvailH / rowsM);
+
+    for (let i = 0; i < 12; i += 1) {
+      const col = Math.floor(i / rowsM);
+      const row = i % rowsM;
+      const gx = panelX + gridPadX + col * (gridColW + gridColGap);
+      const gy = gridTopY + 18 + row * gridRowH;
+      const slot = validSlots[i];
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#E2BD6A';
+      ctx.font = '700 17px "JetBrains Mono", monospace';
+      ctx.fillText(monthLabels[i], gx, gy + 24);
+
+      ctx.fillStyle = '#F7F1E5';
+      ctx.font = '600 20px "Plus Jakarta Sans", -apple-system, sans-serif';
+      const cardName = `${slot.card.pt}${slot.reversed ? ' ↓' : ''}`;
+      ctx.fillText(cardName, gx + 54, gy + 24, gridColW - 56);
+    }
+
+    drawFooter(ctx);
+    return canvasToBlobResult(canvas, 'lamina-mandala-doze-meses.png');
+  }
+
   // LAYOUT A: 1 Card Spread with Question
   if (count === 1) {
     const slot = validSlots[0];

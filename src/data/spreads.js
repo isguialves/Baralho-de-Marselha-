@@ -208,6 +208,61 @@ export const SPREADS = [
       { index: 10, title: 'Desfecho do ciclo', en: 'Síntese e resultado para onde tudo converge' },
     ],
   },
+  {
+    id: 'mandala-doze-meses',
+    name: 'La Roue des Douze Mois',
+    pt: 'Mandala dos Doze Meses',
+    cardCount: 13,
+    layout: 'mandala-clock',
+    defaultDeckScope: 'major',
+    allowExtraOptions: false,
+    accentHex: '#8A5AD6',
+    badgePt: 'Anual · 13 cartas',
+    badgeTone: 'recommended',
+    whenToUsePt: 'Virada do ano ou novo ciclo de 12 meses',
+    idealForPt:
+      'Mapeia os 12 meses em relógio (JAN à 1h até DEZ às 12h) e a 13ª carta central que dá o tom do ano.',
+    descriptionPt:
+      'Treze lâminas em formato de relógio: 12 meses em roda e a 13ª carta no centro revelando o tema que atravessa o ano inteiro.',
+    fullGuidePt:
+      'Tradicionalmente tirada com 13 Arcanos Maiores na virada do ano ou no início de um novo ciclo pessoal. Monte como um relógio: Janeiro ocupa a posição de 1 hora e segue no sentido horário até Dezembro às 12 horas, enquanto a 13ª carta vai no centro. Leia seguindo 4 passos: (1) comece pela carta do centro, que dá o tom de todos os meses; (2) observe padrões que se repetem no círculo; (3) identifique os meses de ruptura ou maior atenção; e (4) nunca leia um mês isolado — leia sempre em diálogo com as cartas vizinhas e revisite a carta de cada mês no dia 1º.',
+    ritualTipPt:
+      'Não comece por Janeiro: vire primeiro a 13ª carta no centro (Carta do Ano) e depois leia cada mês junto às suas cartas vizinhas.',
+    diagram: {
+      aspectHeight: 256,
+      isCircular: true,
+      cards: [
+        { index: 1, label: 'JAN', x: 70, y: 16 },
+        { index: 2, label: 'FEV', x: 84, y: 30 },
+        { index: 3, label: 'MAR', x: 89, y: 50 },
+        { index: 4, label: 'ABR', x: 84, y: 70 },
+        { index: 5, label: 'MAI', x: 70, y: 84 },
+        { index: 6, label: 'JUN', x: 50, y: 89 },
+        { index: 7, label: 'JUL', x: 30, y: 84 },
+        { index: 8, label: 'AGO', x: 16, y: 70 },
+        { index: 9, label: 'SET', x: 11, y: 50 },
+        { index: 10, label: 'OUT', x: 16, y: 30 },
+        { index: 11, label: 'NOV', x: 30, y: 16 },
+        { index: 12, label: 'DEZ', x: 50, y: 11 },
+        { index: 13, label: 'ANO', x: 50, y: 50, isCenter: true },
+      ],
+    },
+    positions: [
+      { index: 1, shortLabel: 'JAN', clockHour: 1, title: 'Janeiro (1h)', en: 'Primeiro impulso e abertura do ano' },
+      { index: 2, shortLabel: 'FEV', clockHour: 2, title: 'Fevereiro (2h)', en: 'Ajuste de ritmo e aprofundamento' },
+      { index: 3, shortLabel: 'MAR', clockHour: 3, title: 'Março (3h)', en: 'Movimento, iniciativa e direção' },
+      { index: 4, shortLabel: 'ABR', clockHour: 4, title: 'Abril (4h)', en: 'Consolidação, foco ou ponto de atenção' },
+      { index: 5, shortLabel: 'MAI', clockHour: 5, title: 'Maio (5h)', en: 'Vitalidade e primeiros frutos do ciclo' },
+      { index: 6, shortLabel: 'JUN', clockHour: 6, title: 'Junho (6h)', en: 'Meio do ano e balanço de rota' },
+      { index: 7, shortLabel: 'JUL', clockHour: 7, title: 'Julho (7h)', en: 'Pausa, perspectiva e reavaliação' },
+      { index: 8, shortLabel: 'AGO', clockHour: 8, title: 'Agosto (8h)', en: 'Força, virada e definição' },
+      { index: 9, shortLabel: 'SET', clockHour: 9, title: 'Setembro (9h)', en: 'Renovação e organização prática' },
+      { index: 10, shortLabel: 'OUT', clockHour: 10, title: 'Outubro (10h)', en: 'Expansão e amadurecimento' },
+      { index: 11, shortLabel: 'NOV', clockHour: 11, title: 'Novembro (11h)', en: 'Síntese interna e fechamento de pendências' },
+      { index: 12, shortLabel: 'DEZ', clockHour: 12, title: 'Dezembro (12h)', en: 'Conclusão do ano e semente do próximo ciclo' },
+      { index: 13, shortLabel: 'ANO', isCenter: true, title: 'Carta do Ano (Centro)', en: 'Tom central que rege e ilumina todos os 12 meses' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {

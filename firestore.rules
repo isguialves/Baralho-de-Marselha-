@@ -97,13 +97,13 @@ service cloud.firestore {
         && data.spreadName.size() <= 120
         && data.cards is list
         && data.cards.size() >= 1
-        && data.cards.size() <= 12
+        && data.cards.size() <= 16
         && data.createdAt is string
         && data.createdAt.size() >= 1
         && data.createdAt.size() <= 64
         && (!('question' in data) || (data.question is string && data.question.size() <= 600))
         && (!('dominantSuitId' in data) || (data.dominantSuitId is string && data.dominantSuitId.size() <= 32))
-        && (!('aiAnalysis' in data) || (data.aiAnalysis is string && data.aiAnalysis.size() <= 12000))
+        && (!('aiAnalysis' in data) || (data.aiAnalysis is string && data.aiAnalysis.size() <= 24000))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000));
     }
 

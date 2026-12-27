@@ -132,7 +132,7 @@ export async function parseJournalBackupJson(file) {
     .map((r) => {
       const cleanCards = r.cards
         .filter((c) => c && typeof c === 'object' && typeof c.cardId === 'string' && c.cardId.trim())
-        .slice(0, 12)
+        .slice(0, 16)
         .map((c) => ({
           positionTitle: String(c.positionTitle || 'Lâmina').slice(0, 120),
           cardId: String(c.cardId).trim().slice(0, 64),
@@ -148,7 +148,7 @@ export async function parseJournalBackupJson(file) {
         question: String(r.question || '').slice(0, 600),
         cards: cleanCards,
         dominantSuitId: String(r.dominantSuitId || '').slice(0, 32),
-        aiAnalysis: String(r.aiAnalysis || '').slice(0, 12000),
+        aiAnalysis: String(r.aiAnalysis || '').slice(0, 24000),
         notes: String(r.notes || '').slice(0, 4000),
         createdAt:
           typeof r.createdAt === 'string' && r.createdAt.trim()

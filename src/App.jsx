@@ -59,6 +59,7 @@ import PrismLightCanvas from './components/PrismLightCanvas.jsx';
 import KineticButton from './components/KineticButton.jsx';
 import FannedCutDeck from './components/FannedCutDeck.jsx';
 import ReadingHub from './components/ReadingHub.jsx';
+import MandalaClockBoard from './components/MandalaClockBoard.jsx';
 import SplashScreen from './components/SplashScreen.jsx';
 import { TabSkeleton, ToastNotice } from './components/SystemFeedback.jsx';
 import { useGyro } from './context/GyroContext.jsx';
@@ -186,6 +187,16 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
       suit ? `   Família: ${suit.shortArchetype}` : ''
     );
   });
+  if (spread.id === 'mandala-doze-meses') {
+    lines.push(
+      '',
+      'Siga o método clássico da Mandala dos Doze Meses:',
+      '1) Leia primeiro a 13ª carta (Centro / Carta do Ano), que dá o tom de todos os meses.',
+      '2) Aponte padrões que se repetem no círculo (ex.: cartas de luz/clareza, movimento ou introspecção).',
+      '3) Destaque os meses de atenção ou ruptura (grandes viradas).',
+      '4) Leia os 12 meses sempre em diálogo com as cartas vizinhas (mês anterior e próximo), nunca isoladamente.'
+    );
+  }
   if (dominantSuit) {
     lines.push('', `Família predominante (${dominantSuit.pt}): ${dominantSuit.inReading}`);
   }
@@ -200,6 +211,9 @@ export default function App() {
     () => initialSession?.selectedSpreadId || SPREADS[1].id
   );
   const [question, setQuestion] = useState(() => initialSession?.question || '');
+  const [mandalaMajorOnly, setMandalaMajorOnly] = useState(() =>
+    typeof initialSession?.mandalaMajorOnly === 'boolean' ? initialSession.mandalaMajorOnly : true
+  );
 
   // Optional Reversed Cards (OFF by default for beginners)
   const [reversalsEnabled, setReversalsEnabled] = useState(() => {
@@ -364,6 +378,19 @@ export default function App() {
     [selectedSpreadId]
   );
 
+  const isMajorOnlySession =
+    selectedSpread.defaultDeckScope === 'major' && mandalaMajorOnly;
+
+  const activeDeck = useMemo(
+    () => (isMajorOnlySession ? CARDS.filter((c) => c.suitId === 'major') : CARDS),
+    [isMajorOnlySession]
+  );
+
+  const activeSuits = useMemo(
+    () => (isMajorOnlySession ? SUITS.filter((s) => s.id === 'major') : SUITS),
+    [isMajorOnlySession]
+  );
+
   const [setupStep, setSetupStep] = useState('hub');
 
   const openWelcomeGuide = () => {
@@ -511,7 +538,7 @@ export default function App() {
   useEffect(() => {
     if (stage !== 'board' || !slots.length) return;
     slots.forEach((s, idx) => {
-      if (s?.card?.id && (s.revealed || (mode === 'virtual' && idx === 0))) {
+      if (s?.card?.id && (s.revealed || (mode === 'virtual' && (idx === 0 || idx === 12)))) {
         preloadCardAmbient(s.card.id);
       }
     });
@@ -1051,6 +1078,7 @@ export default function App() {
             stage,
             mode,
             selectedSpreadId,
+            mandalaMajorOnly,
             question,
             slots,
             aiAnalysis,
@@ -1064,7 +1092,7 @@ export default function App() {
     } catch {
       // Ignore storage quota/restrictions
     }
-  }, [stage, mode, selectedSpreadId, question, slots, aiAnalysis, notes, savedId]);
+  }, [stage, mode, selectedSpreadId, mandalaMajorOnly, question, slots, aiAnalysis, notes, savedId]);
 
   const resetReading = (targetStep = 'hub') => {
     stopAttuneAudio({ fadeMs: 260 });
@@ -1112,7 +1140,7 @@ export default function App() {
       return;
     }
 
-    const deck = cryptoShuffle(CARDS);
+    const deck = cryptoShuffle(activeDeck);
     setShuffledDeck(deck);
     triggerImmersive('shuffle', immersiveEnabled);
 
@@ -1219,7 +1247,7 @@ export default function App() {
   const usedCardIds = useMemo(() => Object.keys(usedSlotMap), [usedSlotMap]);
 
   const addClarificationCard = () => {
-    if (slots.length >= 12) return;
+    if (selectedSpread.layout === 'mandala-clock' || slots.length >= 12) return;
     const label = 'Lâmina de Clarificação';
     if (mode === 'physical') {
       const nextIndex = slots.length;
@@ -1231,7 +1259,7 @@ export default function App() {
       return;
     }
 
-    const remaining = CARDS.filter((c) => !usedCardIds.includes(c.id));
+    const remaining = activeDeck.filter((c) => !usedCardIds.includes(c.id));
     if (remaining.length === 0) return;
     const picked = cryptoPick(remaining);
     if (!picked) return;
@@ -1360,7 +1388,7 @@ export default function App() {
           reversed: Boolean(s.reversed),
         })),
         dominantSuitId: dominantSuit ? dominantSuit.id : '',
-        aiAnalysis: (aiAnalysis || '').slice(0, 12000),
+        aiAnalysis: (aiAnalysis || '').slice(0, 24000),
         notes: (notes || '').trim().slice(0, 4000),
         createdAt: new Date().toISOString(),
       };
@@ -1654,6 +1682,8 @@ export default function App() {
                       onModeChange={handleModeChange}
                       reversalsEnabled={reversalsEnabled}
                       onToggleReversals={toggleReversals}
+                      majorOnly={mandalaMajorOnly}
+                      onToggleMajorOnly={() => setMandalaMajorOnly((v) => !v)}
                       manualNote={MANUAL_NOTES.questionTip}
                       onStartReading={startReading}
                       dailyCard={dailyCard}
@@ -1694,7 +1724,11 @@ export default function App() {
                     className="shuffle-stage"
                   >
                     <span className="stage-pill stage-pill-dark">PASSO 01 DE 03</span>
-                    <h2 className="screen-heading">Embaralhando as 78 lâminas...</h2>
+                    <h2 className="screen-heading">
+                      {isMajorOnlySession
+                        ? 'Embaralhando os 22 Arcanos Maiores...'
+                        : 'Embaralhando as 78 lâminas...'}
+                    </h2>
                     <p className="screen-sub" style={{ maxWidth: 460 }}>
                       Respire fundo e mantenha sua pergunta em mente enquanto o baralho de Marselha é embaralhado.
                     </p>
@@ -1767,11 +1801,34 @@ export default function App() {
                         {mode === 'physical' && !allReady
                           ? 'Toque em cada espaço para registrar as lâminas que você tirou na mesa.'
                           : !allReady
-                          ? 'Toque para virar cada lâmina. Depois, toque de novo para ver em 3D, ler e ouvir.'
+                          ? selectedSpread.layout === 'mandala-clock'
+                            ? 'Vire primeiro a 13ª carta no centro (Carta do Ano) e depois os 12 meses em roda.'
+                            : 'Toque para virar cada lâmina. Depois, toque de novo para ver em 3D, ler e ouvir.'
                           : 'Toque em qualquer lâmina para girar em 3D, ler os significados e ouvir o som 8D.'}
                       </span>
                     </div>
 
+                    {selectedSpread.layout === 'mandala-clock' ? (
+                      <MandalaClockBoard
+                        slots={slots}
+                        mode={mode}
+                        allReady={allReady}
+                        onRevealCard={revealCard}
+                        onOpenPicker={(idx) => setPickerSlotIdx(idx)}
+                        onInspectSlot={(idx) => {
+                          const target = slots[idx];
+                          if (!target?.card) return;
+                          startCardAmbient(target.card.id, immersiveEnabled);
+                          triggerImmersive('modal', immersiveEnabled);
+                          setInspectItem({
+                            card: target.card,
+                            reversed: Boolean(target.reversed),
+                            positionTitle: `Posição ${idx + 1} · ${target.positionTitle}`,
+                          });
+                        }}
+                        onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
+                      />
+                    ) : (
                     <div className={`spread-board ${slots.length === 1 ? 'is-single' : ''}`}>
                       {slots.map((slot, idx) => (
                         <m.div
@@ -1882,9 +1939,10 @@ export default function App() {
                         </m.div>
                       ))}
                     </div>
+                    )}
 
                     <div className="actions-row" style={{ justifyContent: 'center', marginBottom: 22 }}>
-                      {allReady && slots.length < 12 && (
+                      {allReady && selectedSpread.layout !== 'mandala-clock' && slots.length < 12 && (
                         <KineticButton
                           variant="secondary"
                           size="sm"
@@ -2431,8 +2489,8 @@ export default function App() {
                 )
               );
             }}
-            cards={CARDS}
-            suits={SUITS}
+            cards={activeDeck}
+            suits={activeSuits}
             reversalsEnabled={reversalsEnabled}
             usedSlotMap={usedSlotMap}
             currentSlotIndex={pickerSlotIdx}

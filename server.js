@@ -81,6 +81,22 @@ app.post('/api/analyze', async (req, res) => {
       ? `\nFamília predominante na mesa: ${dominantSuit.pt} (${dominantSuit.element})\nContexto de predominância: ${dominantSuit.inReading}\n`
       : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
 
+    const isMandala = spread.id === 'mandala-doze-meses';
+
+    const analysisInstructions = isMandala
+      ? `INSTRUÇÕES ESPECÍFICAS PARA A MANDALA DOS DOZE MESES:
+Esta tiragem segue um método clássico em relógio (12 meses de JAN à 1h até DEZ às 12h + a 13ª carta no centro como Carta do Ano). Estruture a resposta exatamente nestas 5 seções em Markdown (###):
+1. **### 1. A Carta do Ano (Centro) — O Tom de Todos os Meses** — comece obrigatoriamente pela 13ª carta central. Explique qual é a tônica que ela imprime sobre todos os 12 meses em volta.
+2. **### 2. Padrões que se Repetem no Círculo** — antes de ler mês a mês, identifique padrões recorrentes entre os 12 meses (por exemplo: várias cartas de luz e clareza, arquétipos de movimento, pausa/introspecção, estrutura ou recomeço) e diga o que o ciclo pede como tema coletivo.
+3. **### 3. Meses de Atenção e Virada** — destaque quais meses trazem arcanos de ruptura, transformação profunda ou decisões decisivas (sem fatalismo — mostre o convite construtivo e como atravessá-los).
+4. **### 4. A História dos 12 Meses em Tríades (Com Cartas Vizinhas)** — NUNCA leia um mês isoladamente. Percorra o ano inteiro (de Janeiro a Dezembro) conectando cada mês às suas cartas vizinhas (o mês anterior que prepara e o seguinte que colhe ou resolve), sempre relacionando com a carta central do ano.
+5. **### 5. Ritual do Dia 1º & Conselho Prático** — encerre com 2 a 3 orientações práticas para o consulente revisitar a carta de cada mês no dia 1º ao longo do ano.`
+      : `INSTRUÇÕES PARA A ANÁLISE:
+Estruture a resposta em seções limpas com títulos em Markdown (###):
+1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.
+2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões com a iconografia de Marselha quando enriquecer a compreensão.
+3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
+
     const prompt = `Você é um estudioso sensível, claro e acolhedor da tradição clássica do Tarot de Marselha (baralho restaurado CBD de Yoav Ben-Dov, baseado em Nicolas Conver 1760), escrevendo para o aplicativo "Lâmina".
 Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").
 
@@ -95,11 +111,7 @@ LÂMINAS TIRADAS:
 ${cardsBlock}
 ${dominantBlock}
 
-INSTRUÇÕES PARA A ANÁLISE:
-Estruture a resposta em seções limpas com títulos em Markdown (###):
-1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.
-2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões com a iconografia de Marselha quando enriquecer a compreensão.
-3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
+${analysisInstructions}`;
 
     const modelsToTry = [
       'gemini-2.5-flash',
@@ -118,7 +130,7 @@ Estruture a resposta em seções limpas com títulos em Markdown (###):
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.72,
-            maxOutputTokens: 2400,
+            maxOutputTokens: isMandala || cards.length >= 10 ? 4096 : 2400,
           },
         }),
       });
