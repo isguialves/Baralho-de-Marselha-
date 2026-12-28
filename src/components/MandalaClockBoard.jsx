@@ -81,7 +81,7 @@ const ASTRO_HOUSES_THEME = [
 const LIGHT_CARD_IDS = new Set(['m09', 'm17', 'm18', 'm19']);
 const TURNING_CARD_IDS = new Set(['m12', 'm13', 'm15', 'm16', 'm20']);
 
-function getClockCoords(idx, radiusPct = 41.5, variant = 'months') {
+function getClockCoords(idx, radiusPct = 43.2, variant = 'months') {
   // months: sentido horário (1h = JAN -60 deg, 3h = MAR 0 deg, 6h = JUN 90 deg, 12h = DEZ -90 deg)
   // astro: sentido anti-horário a partir das 9h (C1 = 180 deg, C4 = 90 deg, C7 = 0 deg, C10 = -90 deg)
   const angleDeg = variant === 'astro' ? 180 - idx * 30 : (idx + 1) * 30 - 90;
@@ -302,7 +302,7 @@ export default function MandalaClockBoard({
           <circle
             cx="50"
             cy="50"
-            r="41.5"
+            r="43.2"
             fill="none"
             stroke="var(--mandala-ring-stroke)"
             strokeWidth="0.35"
@@ -339,9 +339,9 @@ export default function MandalaClockBoard({
           ))}
           {/* Destaque de conexão da tríade de cartas vizinhas ou eixo oposto (Astro) */}
           {triadIndices && (() => {
-            const p1 = getClockCoords(triadIndices.prev, 41.5, variant);
-            const p2 = getClockCoords(triadIndices.current, 41.5, variant);
-            const p3 = getClockCoords(triadIndices.next, 41.5, variant);
+            const p1 = getClockCoords(triadIndices.prev, 43.2, variant);
+            const p2 = getClockCoords(triadIndices.current, 43.2, variant);
+            const p3 = getClockCoords(triadIndices.next, 43.2, variant);
             return (
               <g>
                 <line
@@ -376,8 +376,8 @@ export default function MandalaClockBoard({
             );
           })()}
           {axisIndices && (() => {
-            const p1 = getClockCoords(axisIndices.current, 41.5, variant);
-            const p2 = getClockCoords(axisIndices.opposite, 41.5, variant);
+            const p1 = getClockCoords(axisIndices.current, 43.2, variant);
+            const p2 = getClockCoords(axisIndices.opposite, 43.2, variant);
             return (
               <g>
                 <line
@@ -397,7 +397,7 @@ export default function MandalaClockBoard({
 
         {/* 12 Cartas em círculo */}
         {monthSlots.map((slot, idx) => {
-          const { x, y } = getClockCoords(idx, 41.5, variant);
+          const { x, y } = getClockCoords(idx, 43.2, variant);
           return (
             <m.div
               key={`mandala-month-${idx}`}
@@ -429,7 +429,7 @@ export default function MandalaClockBoard({
         {/* Camada superior de rótulos (sempre acima de todas as cartas) */}
         <div className="mandala-labels-overlay" aria-hidden="true">
           {monthSlots.map((slot, idx) => {
-            const { x, y } = getClockCoords(idx, 41.5, variant);
+            const { x, y } = getClockCoords(idx, 43.2, variant);
             const isDimmed = highlightedSet && !highlightedSet.has(idx);
             const isTriadCurrent = typeof focusTarget === 'number' && focusTarget === idx;
             return (
@@ -438,7 +438,7 @@ export default function MandalaClockBoard({
                 className={`mandala-month-pill mandala-pill-float ${
                   isTriadCurrent ? 'is-active' : ''
                 } ${isDimmed ? 'is-dimmed' : ''}`}
-                style={{ left: `${x}%`, top: `calc(${y}% + 10.6%)` }}
+                style={{ left: `${x}%`, top: `calc(${y}% + 9.8%)` }}
               >
                 {shortLabels[idx]}
                 {slot?.revealed && slot?.reversed ? ' ↓' : ''}
@@ -448,7 +448,7 @@ export default function MandalaClockBoard({
           {centerSlot && (
             <span
               className="mandala-month-pill is-center mandala-pill-float"
-              style={{ left: '50%', top: 'calc(50% + 20.6%)' }}
+              style={{ left: '50%', top: 'calc(50% + 19.8%)' }}
             >
               {centerRevealed && centerSlot?.card
                 ? `${centerTag} · ${centerSlot.card.pt}`
