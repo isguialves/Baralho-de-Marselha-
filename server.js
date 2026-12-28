@@ -82,6 +82,7 @@ app.post('/api/analyze', async (req, res) => {
       : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
 
     const isMandala = spread.id === 'mandala-doze-meses';
+    const isAstroMandala = spread.id === 'mandala-astrologica';
     const isFunnel = spread.id === 'leitura-em-funil';
     const isYesNo = spread.id === 'sim-ou-nao';
 
@@ -93,6 +94,14 @@ Esta tiragem segue um método clássico em relógio (12 meses de JAN à 1h até 
 3. **### 3. Meses de Atenção e Virada** — destaque quais meses trazem arcanos de ruptura, transformação profunda ou decisões decisivas (sem fatalismo — mostre o convite construtivo e como atravessá-los).
 4. **### 4. A História dos 12 Meses em Tríades (Com Cartas Vizinhas)** — NUNCA leia um mês isoladamente. Percorra o ano inteiro (de Janeiro a Dezembro) conectando cada mês às suas cartas vizinhas (o mês anterior que prepara e o seguinte que colhe ou resolve), sempre relacionando com a carta central do ano.
 5. **### 5. Ritual do Dia 1º & Conselho Prático** — encerre com 2 a 3 orientações práticas para o consulente revisitar a carta de cada mês no dia 1º ao longo do ano.`
+      : isAstroMandala
+      ? `INSTRUÇÕES ESPECÍFICAS PARA A MANDALA ASTROLÓGICA (12 CASAS + SÍNTESE):
+Esta tiragem segue a tradição das 12 Casas Astrológicas em sentido anti-horário (Casa 1 à esquerda / 9h até Casa 12) com a 13ª carta no centro como Síntese. Estruture a resposta exatamente nestas 5 seções em Markdown (###):
+1. **### 1. Síntese Central (13ª Carta) — O Eixo do Ciclo** — comece obrigatoriamente pela carta do centro, explicando o tema maior que integra todas as 12 áreas da vida.
+2. **### 2. Os 4 Pilares Angulares (Casas 1, 4, 7 e 10)** — analise a estrutura central do mapa: Identidade (C1), Lar & Raízes (C4), Parcerias & Relações (C7) e Carreira & Vocação (C10).
+3. **### 3. Eixos Opostos & Padrões do Mapa** — leia os diálogos entre casas opostas que mais chamam atenção (1↔7, 2↔8, 3↔9, 4↔10, 5↔11, 6↔12) e destaque repetições de luz, introspecção ou mudança/ruptura.
+4. **### 4. Panorama Casa por Casa (Casas 1 a 12)** — percorra objetivamente todas as 12 Casas (de C1 a C12) conectando cada lâmina ao tema exato da sua Casa e à Síntese central.
+5. **### 5. Conselho Prático do Ciclo** — encerre com 2 a 3 ações concretas e equilibradas para viver o potencial desta Mandala ao longo do ciclo.`
       : isFunnel
       ? `INSTRUÇÕES ESPECÍFICAS PARA A LEITURA EM FUNIL (5 CAMADAS):
 Em vez de entregar significados soltos de livro, leia o conjunto das lâminas descendo exatamente pelas 5 camadas do funil em Markdown (###):
@@ -142,7 +151,7 @@ ${analysisInstructions}`;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
         temperature: 0.72,
-        maxOutputTokens: isMandala || cards.length >= 10 ? 3200 : 1800,
+        maxOutputTokens: isMandala || isAstroMandala || cards.length >= 10 ? 3200 : 1800,
       };
       if (model.supportsThinkingConfig) {
         // Desativa tokens internos de raciocínio (thinking) para reduzir drasticamente a latência

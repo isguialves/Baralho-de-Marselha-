@@ -42,14 +42,49 @@ const MONTH_FULL = [
   'Dezembro',
 ];
 
+const ASTRO_HOUSES_SHORT = [
+  'C1', 'C2', 'C3', 'C4', 'C5', 'C6',
+  'C7', 'C8', 'C9', 'C10', 'C11', 'C12',
+];
+
+const ASTRO_HOUSES_FULL = [
+  'Casa 1 · Identidade',
+  'Casa 2 · Finanças & Valores',
+  'Casa 3 · Comunicação & Mente',
+  'Casa 4 · Lar & Raízes',
+  'Casa 5 · Amor & Criação',
+  'Casa 6 · Rotina, Trabalho & Saúde',
+  'Casa 7 · Parcerias & Relações',
+  'Casa 8 · Transformação & Profundidade',
+  'Casa 9 · Expansão & Sabedoria',
+  'Casa 10 · Carreira & Vocação',
+  'Casa 11 · Amigos & Futuro',
+  'Casa 12 · Inconsciente & Espiritualidade',
+];
+
+const ASTRO_HOUSES_THEME = [
+  'Personalidade e vitalidade',
+  'Recursos e prioridades',
+  'Ideias, estudos e diálogo',
+  'Base emocional e família',
+  'Prazer, romances e criação',
+  'Hábitos, ofício e saúde',
+  'Vínculos e parcerias',
+  'Desapego e regeneração',
+  'Propósitos e sabedoria',
+  'Realizações e vocação',
+  'Comunidade e projetos',
+  'Intuição e fechamentos',
+];
+
 // Arquétipos de luz/clareza e de ruptura/virada destacados na leitura da Mandala
 const LIGHT_CARD_IDS = new Set(['m09', 'm17', 'm18', 'm19']);
 const TURNING_CARD_IDS = new Set(['m12', 'm13', 'm15', 'm16', 'm20']);
 
-function getClockCoords(monthIdx, radiusPct = 41.5) {
-  // 1h = JAN (-60 deg), 3h = MAR (0 deg), 6h = JUN (90 deg), 12h = DEZ (-90 deg)
-  const hour = monthIdx + 1;
-  const angleDeg = hour * 30 - 90;
+function getClockCoords(idx, radiusPct = 41.5, variant = 'months') {
+  // months: sentido horário (1h = JAN -60 deg, 3h = MAR 0 deg, 6h = JUN 90 deg, 12h = DEZ -90 deg)
+  // astro: sentido anti-horário a partir das 9h (C1 = 180 deg, C4 = 90 deg, C7 = 0 deg, C10 = -90 deg)
+  const angleDeg = variant === 'astro' ? 180 - idx * 30 : (idx + 1) * 30 - 90;
   const rad = (angleDeg * Math.PI) / 180;
   return {
     x: 50 + radiusPct * Math.cos(rad),
@@ -61,13 +96,20 @@ function getClockCoords(monthIdx, radiusPct = 41.5) {
 export default function MandalaClockBoard({
   slots = [],
   mode = 'virtual',
+  variant = 'months', // 'months' | 'astro'
   allReady = false,
   onRevealCard,
   onOpenPicker,
   onInspectSlot,
   onTapFeedback,
 }) {
-  // null = nenhum mês filtrado | 'center' = Carta do Ano | 0..11 = mês focado (mostra tríade com vizinhos)
+  const isAstro = variant === 'astro';
+  const shortLabels = isAstro ? ASTRO_HOUSES_SHORT : MONTH_SHORT;
+  const fullLabels = isAstro ? ASTRO_HOUSES_FULL : MONTH_FULL;
+  const centerTag = isAstro ? 'SÍNTESE' : 'ANO';
+  const centerFullName = isAstro ? 'Síntese da Mandala (Centro)' : 'Carta do Ano (Centro)';
+
+  // null = nenhum item filtrado | 'center' = Carta central | 0..11 = mês/casa focado
   const [focusTarget, setFocusTarget] = useState(null);
 
   const monthSlots = slots.slice(0, 12);
@@ -75,21 +117,29 @@ export default function MandalaClockBoard({
   const centerRevealed = Boolean(centerSlot?.revealed && centerSlot?.card);
 
   const triadIndices = useMemo(() => {
-    if (typeof focusTarget !== 'number') return null;
+    if (isAstro || typeof focusTarget !== 'number') return null;
     const prev = (focusTarget + 11) % 12;
     const next = (focusTarget + 1) % 12;
     return { prev, current: focusTarget, next };
-  }, [focusTarget]);
+  }, [isAstro, focusTarget]);
+
+  const axisIndices = useMemo(() => {
+    if (!isAstro || typeof focusTarget !== 'number') return null;
+    return { current: focusTarget, opposite: (focusTarget + 6) % 12 };
+  }, [isAstro, focusTarget]);
 
   const highlightedSet = useMemo(() => {
     if (focusTarget === 'center') return new Set([12]);
+    if (axisIndices) {
+      return new Set([axisIndices.current, axisIndices.opposite, 12]);
+    }
     if (triadIndices) {
       return new Set([triadIndices.prev, triadIndices.current, triadIndices.next, 12]);
     }
     return null;
-  }, [focusTarget, triadIndices]);
+  }, [focusTarget, axisIndices, triadIndices]);
 
-  // Padrões automáticos (passos 2 e 3 do método: cartas de luz e meses de atenção/ruptura)
+  // Padrões automáticos (passos 2 e 3 do método: cartas de luz e posições de atenção/ruptura)
   const radarPatterns = useMemo(() => {
     if (!allReady || monthSlots.length < 12) return null;
     const lightMonths = [];
@@ -97,14 +147,14 @@ export default function MandalaClockBoard({
     monthSlots.forEach((slot, idx) => {
       if (!slot?.card) return;
       if (LIGHT_CARD_IDS.has(slot.card.id)) {
-        lightMonths.push({ idx, short: MONTH_SHORT[idx], full: MONTH_FULL[idx], card: slot.card });
+        lightMonths.push({ idx, short: shortLabels[idx], full: fullLabels[idx], card: slot.card });
       }
       if (TURNING_CARD_IDS.has(slot.card.id)) {
-        turningMonths.push({ idx, short: MONTH_SHORT[idx], full: MONTH_FULL[idx], card: slot.card });
+        turningMonths.push({ idx, short: shortLabels[idx], full: fullLabels[idx], card: slot.card });
       }
     });
     return { lightMonths, turningMonths };
-  }, [allReady, monthSlots]);
+  }, [allReady, monthSlots, shortLabels, fullLabels]);
 
   const handleCardPress = (idx) => {
     const slot = slots[idx];
@@ -123,11 +173,12 @@ export default function MandalaClockBoard({
   };
 
   const renderSlotCard = (slot, idx, isCenter = false) => {
-    const shortLabel = isCenter ? 'ANO' : MONTH_SHORT[idx] || `${idx + 1}`;
+    const shortLabel = isCenter ? centerTag : shortLabels[idx] || `${idx + 1}`;
     const isDimmed = highlightedSet && !highlightedSet.has(idx);
     const isTriadCurrent = typeof focusTarget === 'number' && focusTarget === idx;
     const isTriadNeighbor =
-      triadIndices && (triadIndices.prev === idx || triadIndices.next === idx);
+      (triadIndices && (triadIndices.prev === idx || triadIndices.next === idx)) ||
+      (axisIndices && axisIndices.opposite === idx);
     const shouldPulseCenter = isCenter && mode === 'virtual' && !slot?.revealed;
 
     return (
@@ -144,10 +195,10 @@ export default function MandalaClockBoard({
             whileTap={{ scale: 0.94 }}
             className={`mandala-physical-slot ${isCenter ? 'is-center' : ''}`}
             onClick={() => handleCardPress(idx)}
-            aria-label={`Registrar carta de ${isCenter ? 'Carta do Ano (Centro)' : MONTH_FULL[idx]}`}
+            aria-label={`Registrar carta de ${isCenter ? centerFullName : fullLabels[idx]}`}
           >
             <Plus size={isCenter ? 22 : 14} />
-            <span>{isCenter ? 'Carta do Ano' : shortLabel}</span>
+            <span>{isCenter ? (isAstro ? 'Síntese' : 'Carta do Ano') : shortLabel}</span>
           </m.button>
         ) : (
           <div
@@ -163,10 +214,10 @@ export default function MandalaClockBoard({
             }}
             aria-label={
               slot?.revealed && slot?.card
-                ? `${isCenter ? 'Carta do Ano' : MONTH_FULL[idx]}: ${slot.card.pt}${
+                ? `${isCenter ? centerFullName : fullLabels[idx]}: ${slot.card.pt}${
                     slot.reversed ? ' (Invertida)' : ''
                   }. Toque para abrir em 3D`
-                : `Revelar ${isCenter ? 'Carta do Ano (Centro)' : MONTH_FULL[idx]}`
+                : `Revelar ${isCenter ? centerFullName : fullLabels[idx]}`
             }
           >
             <div className={`flip-card ${slot?.revealed && slot?.card ? 'is-flipped' : ''}`}>
@@ -212,22 +263,35 @@ export default function MandalaClockBoard({
 
   return (
     <div className="mandala-board-wrap">
-      {/* Dica do 1º passo do método (ler o centro antes de Janeiro) */}
+      {/* Dica do 1º passo do método (ler o centro antes de começar o círculo) */}
       {!centerRevealed && mode === 'virtual' && (
         <div className="mandala-step-callout" role="status">
           <Sparkles size={14} aria-hidden="true" />
           <span>
-            <strong>Não comece por Janeiro:</strong> toque primeiro na{' '}
-            <strong>13ª carta no centro</strong> — ela dá o tom de todos os 12 meses em volta.
+            {isAstro ? (
+              <>
+                <strong>Comece pelo centro:</strong> revele primeiro a{' '}
+                <strong>13ª carta (Síntese)</strong> e percorra as 12 Casas Astrológicas no sentido anti-horário a partir da Casa 1.
+              </>
+            ) : (
+              <>
+                <strong>Não comece por Janeiro:</strong> toque primeiro na{' '}
+                <strong>13ª carta no centro</strong> — ela dá o tom de todos os 12 meses em volta.
+              </>
+            )}
           </span>
         </div>
       )}
 
-      {/* Relógio Circular (12 meses em volta + 13ª carta central) */}
+      {/* Relógio Circular (12 meses ou 12 casas em volta + 13ª carta central) */}
       <div
         className="mandala-clock-stage"
         role="region"
-        aria-label="Mandala dos Doze Meses em formato de relógio"
+        aria-label={
+          isAstro
+            ? 'Mandala Astrológica com 12 Casas em formato circular'
+            : 'Mandala dos Doze Meses em formato de relógio'
+        }
       >
         <svg
           className="mandala-clock-svg"
@@ -273,11 +337,11 @@ export default function MandalaClockBoard({
               strokeLinecap="round"
             />
           ))}
-          {/* Destaque de conexão da tríade de cartas vizinhas quando um mês está focado */}
+          {/* Destaque de conexão da tríade de cartas vizinhas ou eixo oposto (Astro) */}
           {triadIndices && (() => {
-            const p1 = getClockCoords(triadIndices.prev);
-            const p2 = getClockCoords(triadIndices.current);
-            const p3 = getClockCoords(triadIndices.next);
+            const p1 = getClockCoords(triadIndices.prev, 41.5, variant);
+            const p2 = getClockCoords(triadIndices.current, 41.5, variant);
+            const p3 = getClockCoords(triadIndices.next, 41.5, variant);
             return (
               <g>
                 <line
@@ -311,11 +375,29 @@ export default function MandalaClockBoard({
               </g>
             );
           })()}
+          {axisIndices && (() => {
+            const p1 = getClockCoords(axisIndices.current, 41.5, variant);
+            const p2 = getClockCoords(axisIndices.opposite, 41.5, variant);
+            return (
+              <g>
+                <line
+                  x1={p1.x}
+                  y1={p1.y}
+                  x2={p2.x}
+                  y2={p2.y}
+                  stroke="var(--accent-gold, #E2BD6A)"
+                  strokeWidth="0.7"
+                  strokeDasharray="1.6 1.2"
+                  strokeOpacity="0.9"
+                />
+              </g>
+            );
+          })()}
         </svg>
 
-        {/* 12 Cartas dos Meses em Relógio (JAN = 1h ... DEZ = 12h) */}
+        {/* 12 Cartas em círculo */}
         {monthSlots.map((slot, idx) => {
-          const { x, y } = getClockCoords(idx);
+          const { x, y } = getClockCoords(idx, 41.5, variant);
           return (
             <m.div
               key={`mandala-month-${idx}`}
@@ -330,7 +412,7 @@ export default function MandalaClockBoard({
           );
         })}
 
-        {/* 13ª Carta Central — Carta do Ano */}
+        {/* 13ª Carta Central */}
         {centerSlot && (
           <m.div
             key="mandala-center"
@@ -344,10 +426,10 @@ export default function MandalaClockBoard({
           </m.div>
         )}
 
-        {/* Camada superior de rótulos dos meses + ANO (sempre acima de todas as cartas) */}
+        {/* Camada superior de rótulos (sempre acima de todas as cartas) */}
         <div className="mandala-labels-overlay" aria-hidden="true">
           {monthSlots.map((slot, idx) => {
-            const { x, y } = getClockCoords(idx);
+            const { x, y } = getClockCoords(idx, 41.5, variant);
             const isDimmed = highlightedSet && !highlightedSet.has(idx);
             const isTriadCurrent = typeof focusTarget === 'number' && focusTarget === idx;
             return (
@@ -358,7 +440,7 @@ export default function MandalaClockBoard({
                 } ${isDimmed ? 'is-dimmed' : ''}`}
                 style={{ left: `${x}%`, top: `calc(${y}% + 8.4%)` }}
               >
-                {MONTH_SHORT[idx]}
+                {shortLabels[idx]}
                 {slot?.revealed && slot?.reversed ? ' ↓' : ''}
               </span>
             );
@@ -369,7 +451,9 @@ export default function MandalaClockBoard({
               style={{ left: '50%', top: 'calc(50% + 17.6%)' }}
             >
               {centerRevealed && centerSlot?.card
-                ? `ANO · ${centerSlot.card.pt}`
+                ? `${centerTag} · ${centerSlot.card.pt}`
+                : isAstro
+                ? '1º · SÍNTESE'
                 : '1º · ANO'}
               {centerRevealed && centerSlot?.reversed ? ' ↓' : ''}
             </span>
@@ -377,13 +461,19 @@ export default function MandalaClockBoard({
         </div>
       </div>
 
-      {/* Explorador Interativo de Tríades (Cartas Vizinhas) */}
+      {/* Explorador Interativo (Tríades ou Eixos Opostos) */}
       <div className="mandala-triad-explorer">
         <div className="mandala-triad-head">
           <div>
-            <span className="mono-tag">EXPLORAR EM TRÍADES (CARTAS VIZINHAS)</span>
+            <span className="mono-tag">
+              {isAstro
+                ? 'EXPLORAR EM EIXOS OPOSTOS (12 CASAS)'
+                : 'EXPLORAR EM TRÍADES (CARTAS VIZINHAS)'}
+            </span>
             <p className="mandala-triad-sub">
-              Toque em um mês para destacá-lo no relógio junto ao mês anterior e ao próximo.
+              {isAstro
+                ? 'Toque em uma Casa para destacá-la na mandala junto à sua Casa oposta no eixo (ex.: Casa 1 ↔ Casa 7).'
+                : 'Toque em um mês para destacá-lo no relógio junto ao mês anterior e ao próximo.'}
             </p>
           </div>
           {focusTarget !== null && (
@@ -411,16 +501,17 @@ export default function MandalaClockBoard({
               setFocusTarget((prev) => (prev === 'center' ? null : 'center'));
             }}
           >
-            ✦ ANO
+            ✦ {centerTag}
           </button>
-          {MONTH_SHORT.map((label, idx) => (
+          {shortLabels.map((label, idx) => (
             <button
               key={label}
               type="button"
               role="tab"
               aria-selected={focusTarget === idx}
               className={`mandala-chip ${focusTarget === idx ? 'is-active' : ''} ${
-                triadIndices && (triadIndices.prev === idx || triadIndices.next === idx)
+                (triadIndices && (triadIndices.prev === idx || triadIndices.next === idx)) ||
+                (axisIndices && axisIndices.opposite === idx)
                   ? 'is-neighbor'
                   : ''
               }`}
@@ -434,7 +525,7 @@ export default function MandalaClockBoard({
           ))}
         </div>
 
-        {/* Cartão-resumo da Carta do Ano quando focada */}
+        {/* Cartão-resumo da Carta Central quando focada */}
         {focusTarget === 'center' && centerSlot && (
           <div className="mandala-focus-card is-year">
             <div className="mandala-focus-card-top">
@@ -471,9 +562,50 @@ export default function MandalaClockBoard({
               </>
             ) : (
               <p className="mandala-focus-desc">
-                Vire a carta central primeiro: ela dá o tom e atravessa todos os 12 meses do seu ano.
+                {isAstro
+                  ? 'Vire a carta central primeiro: ela sintetiza e conecta todas as 12 Casas Astrológicas.'
+                  : 'Vire a carta central primeiro: ela dá o tom e atravessa todos os 12 meses do seu ano.'}
               </p>
             )}
+          </div>
+        )}
+
+        {/* Eixo Oposto (Mandala Astrológica): Casa focada ↔ Casa oposta */}
+        {axisIndices && (
+          <div className="mandala-triad-grid mandala-axis-grid">
+            {[
+              { role: `Eixo · ${shortLabels[axisIndices.current]} ↔ ${shortLabels[axisIndices.opposite]}`, idx: axisIndices.current, isMain: true },
+              { role: 'Casa oposta', idx: axisIndices.opposite, isMain: false },
+            ].map((item) => {
+              const slot = slots[item.idx];
+              const isRevealed = Boolean(slot?.revealed && slot?.card);
+              return (
+                <button
+                  key={`${item.role}-${item.idx}`}
+                  type="button"
+                  className={`mandala-triad-tile ${item.isMain ? 'is-main' : ''}`}
+                  onClick={() => handleCardPress(item.idx)}
+                >
+                  <span className="mandala-triad-role">
+                    {fullLabels[item.idx]}
+                  </span>
+                  <strong className="mandala-triad-name">
+                    {isRevealed
+                      ? slot.card.pt
+                      : mode === 'physical'
+                      ? 'Escolher lâmina'
+                      : 'Toque para virar'}
+                  </strong>
+                  <span className="mandala-triad-hint">
+                    {isRevealed
+                      ? slot.reversed
+                        ? '↓ Invertida'
+                        : `${ASTRO_HOUSES_THEME[item.idx]}`
+                      : ASTRO_HOUSES_THEME[item.idx]}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -535,14 +667,14 @@ export default function MandalaClockBoard({
                 onClick={() => onOpenPicker?.(idx)}
               >
                 <RefreshCw size={12} /> Trocar carta de{' '}
-                {idx === 12 ? 'Carta do Ano' : MONTH_FULL[idx]}
+                {idx === 12 ? (isAstro ? 'Síntese' : 'Carta do Ano') : fullLabels[idx]}
               </button>
             </div>
           );
         })()}
       </div>
 
-      {/* Radar da Mandala (Padrões que se repetem + Meses de atenção/virada) */}
+      {/* Radar da Mandala (Padrões que se repetem + posições de atenção/virada) */}
       {allReady && radarPatterns && (
         <div className="mandala-radar-grid" aria-label="Padrões da Mandala">
           <div className="mandala-radar-card">
@@ -576,7 +708,7 @@ export default function MandalaClockBoard({
           <div className="mandala-radar-card">
             <div className="mandala-radar-head">
               <AlertTriangle size={15} aria-hidden="true" />
-              <span>Meses de Atenção &amp; Virada</span>
+              <span>{isAstro ? 'Casas de Atenção & Virada' : 'Meses de Atenção & Virada'}</span>
             </div>
             {radarPatterns.turningMonths.length > 0 ? (
               <div className="mandala-radar-pills">
@@ -596,7 +728,7 @@ export default function MandalaClockBoard({
               </div>
             ) : (
               <p className="mandala-radar-empty">
-                Fluxo mais contínuo: nenhum arcano clássico de ruptura (Pendurado, Morte, Diabo, Torre, Julgamento) nos 12 meses.
+                Fluxo mais contínuo: nenhum arcano clássico de ruptura (Pendurado, Morte, Diabo, Torre, Julgamento) nas 12 posições.
               </p>
             )}
           </div>
@@ -605,11 +737,20 @@ export default function MandalaClockBoard({
             <div className="mandala-radar-card is-full">
               <div className="mandala-radar-head">
                 <Compass size={15} aria-hidden="true" />
-                <span>Dica do Dia 1º</span>
+                <span>{isAstro ? 'Dica das Casas Angulares' : 'Dica do Dia 1º'}</span>
               </div>
               <p className="mandala-radar-empty">
-                Salve esta Mandala no Diário: no dia 1º de cada mês, volte à lâmina correspondente e releia junto às cartas vizinhas sob o tom de{' '}
-                <strong>{centerSlot.card.pt}</strong>.
+                {isAstro ? (
+                  <>
+                    Observe primeiro os 4 pilares do mapa — <strong>Casa 1 (Identidade)</strong>, <strong>Casa 4 (Lar)</strong>, <strong>Casa 7 (Relações)</strong> e <strong>Casa 10 (Carreira)</strong> — em diálogo com a Síntese{' '}
+                    <strong>{centerSlot.card.pt}</strong>.
+                  </>
+                ) : (
+                  <>
+                    Salve esta Mandala no Diário: no dia 1º de cada mês, volte à lâmina correspondente e releia junto às cartas vizinhas sob o tom de{' '}
+                    <strong>{centerSlot.card.pt}</strong>.
+                  </>
+                )}
               </p>
             </div>
           )}

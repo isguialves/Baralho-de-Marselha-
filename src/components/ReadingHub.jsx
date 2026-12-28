@@ -84,6 +84,25 @@ const YES_NO_QUESTION_PRESETS = [
   { id: 'yn-wait', label: 'Devo agir agora?', value: 'Devo agir agora em relação a esse assunto?' },
 ];
 
+const ASTRO_MANDALA_QUESTION_PRESETS = [
+  {
+    id: 'astro-panorama',
+    label: 'Panorama das 12 áreas',
+    value: 'Como estão as energias das 12 áreas da minha vida neste novo ciclo?',
+  },
+  {
+    id: 'astro-balance',
+    label: 'Onde focar e equilibrar',
+    value: 'Quais áreas da minha vida pedem mais atenção e equilíbrio agora?',
+  },
+  {
+    id: 'astro-year',
+    label: 'Mapa do novo ano',
+    value: 'Qual é o retrato completo do meu próximo ano pelas 12 Casas Astrológicas?',
+  },
+  { id: 'open', label: 'Mandala aberta', value: '' },
+];
+
 export default function ReadingHub({
   cards,
   cardsById = {},
@@ -542,6 +561,8 @@ export default function ReadingHub({
                 <div className="question-preset-row">
                   {(selectedSpread.id === 'mandala-doze-meses'
                     ? MANDALA_QUESTION_PRESETS
+                    : selectedSpread.id === 'mandala-astrologica'
+                    ? ASTRO_MANDALA_QUESTION_PRESETS
                     : selectedSpread.id === 'leitura-em-funil'
                     ? FUNNEL_QUESTION_PRESETS
                     : selectedSpread.id === 'sim-ou-nao'

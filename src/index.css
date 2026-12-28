@@ -739,6 +739,15 @@ a:focus-visible,
   width: 100%;
 }
 
+.ed-segmented.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ed-segmented.is-3 .ed-segmented-btn {
+  padding: 0 8px;
+  font-size: 0.78rem;
+}
+
 @media (min-width: 640px) {
   .ed-segmented {
     width: auto;
@@ -7819,6 +7828,13 @@ a:focus-visible,
 }
 
 /* 8. Balanced 2-column layout for Conta & Ajustes on Desktop (>= 960px) */
+.account-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
 @media (min-width: 960px) {
   .account-sections-stack {
     max-width: 100%;
@@ -7826,6 +7842,10 @@ a:focus-visible,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
     align-items: start;
+  }
+
+  .account-card-wide {
+    grid-column: 1 / -1;
   }
 }
 
@@ -9594,6 +9614,7 @@ a:focus-visible,
    ESPELHO DO DIÁRIO (CARTAS RECORRENTES & BALANÇO ELEMENTAL)
    ========================================================= */
 .journal-mirror-grid {
+  margin-top: 14px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
@@ -9656,12 +9677,14 @@ a:focus-visible,
   width: 58px;
   aspect-ratio: 62 / 106;
   position: relative;
+  overflow: visible;
 }
 
 .stalker-card-badge {
   position: absolute;
   top: -6px;
   right: -6px;
+  z-index: 4;
   min-width: 24px;
   height: 22px;
   padding: 0 6px;
@@ -9976,6 +9999,167 @@ a:focus-visible,
   .btn-danger-solid:not(:disabled):hover {
     opacity: 0.92;
   }
+}
+
+/* =========================================================
+   MANDALA ASTROLÓGICA — EIXO OPOSTO (2 COLUNAS)
+   ========================================================= */
+.mandala-axis-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+/* =========================================================
+   POPUP DE 1º DE JANEIRO — MANDALAS DE ANO NOVO
+   ========================================================= */
+.newyear-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 9, 16, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.newyear-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 26px 22px 20px;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(201, 155, 59, 0.45);
+  background: var(--bg-elevated-solid);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.newyear-modal-close {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.newyear-modal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-gold);
+  padding-right: 40px;
+}
+
+.newyear-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--ink-primary);
+}
+
+.newyear-modal-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.newyear-modal-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.newyear-choice-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.newyear-choice-btn.is-months {
+  border-color: rgba(138, 90, 214, 0.55);
+}
+
+.newyear-choice-btn.is-astro {
+  border-color: rgba(34, 87, 122, 0.6);
+}
+
+.newyear-choice-btn:active {
+  transform: scale(0.98);
+}
+
+.newyear-choice-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.newyear-choice-btn.is-months .newyear-choice-icon {
+  background: #8a5ad6;
+}
+
+.newyear-choice-btn.is-astro .newyear-choice-icon {
+  background: #22577a;
+}
+
+.newyear-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.newyear-choice-text strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.newyear-choice-text span {
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+
+.newyear-modal-skip {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  margin-top: 2px;
 }
 
 

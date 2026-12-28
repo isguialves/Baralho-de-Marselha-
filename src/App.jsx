@@ -102,6 +102,7 @@ const CardPickerModal = lazy(() => import('./components/CardPickerModal.jsx'));
 const StoryShareModal = lazy(() => import('./components/StoryShareModal.jsx'));
 const WelcomeGuideModal = lazy(() => import('./components/WelcomeGuideModal.jsx'));
 const SpreadsGuideModal = lazy(() => import('./components/SpreadsGuideModal.jsx'));
+const NewYearMandalaModal = lazy(() => import('./components/NewYearMandalaModal.jsx'));
 
 const API_KEY_STORAGE = 'lamina_tarot_gemini_api_key';
 const THEME_STORAGE = 'lamina_tarot_theme';
@@ -113,6 +114,26 @@ const ACTIVE_SESSION_STORAGE = 'lamina_tarot_active_session_v1';
 const SPLASH_SEEN_SESSION = 'lamina_tarot_splash_seen_v1';
 const SPREAD_USAGE_STORAGE = 'lamina_tarot_spread_usage_v1';
 const PINNED_MANDALA_STORAGE = 'lamina_tarot_pinned_mandala_v1';
+const NEW_YEAR_PROMPT_STORAGE = 'lamina_tarot_new_year_prompt_seen_year';
+
+function isCircularMandala(layout) {
+  return layout === 'mandala-clock' || layout === 'mandala-astro';
+}
+
+function shouldShowNewYearPrompt() {
+  try {
+    const now = new Date();
+    const isJan1 = now.getMonth() === 0 && now.getDate() === 1;
+    const isPreview =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('previewJan1') === '1';
+    if (!isJan1 && !isPreview) return false;
+    if (isPreview) return true;
+    return window.localStorage.getItem(NEW_YEAR_PROMPT_STORAGE) !== String(now.getFullYear());
+  } catch {
+    return false;
+  }
+}
 
 function loadPinnedMandala() {
   try {
@@ -232,6 +253,15 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
       '2) Aponte padrões que se repetem no círculo (ex.: cartas de luz/clareza, movimento ou introspecção).',
       '3) Destaque os meses de atenção ou ruptura (grandes viradas).',
       '4) Leia os 12 meses sempre em diálogo com as cartas vizinhas (mês anterior e próximo), nunca isoladamente.'
+    );
+  } else if (spread.id === 'mandala-astrologica') {
+    lines.push(
+      '',
+      'Siga o método da Mandala Astrológica (12 Casas + Síntese central):',
+      '1) Comece pela 13ª carta no centro (Síntese).',
+      '2) Analise as 4 Casas Angulares: C1 (Identidade), C4 (Lar), C7 (Relações) e C10 (Carreira).',
+      '3) Leia os eixos opostos em diálogo (1↔7, 2↔8, 3↔9, 4↔10, 5↔11, 6↔12).',
+      '4) Percorra as 12 Casas (C1 a C12) integrando cada área à Síntese central.'
     );
   } else if (spread.id === 'leitura-em-funil') {
     lines.push(
@@ -364,6 +394,22 @@ export default function App() {
       return true;
     }
   });
+  const [newYearModalOpen, setNewYearModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!splashOpen && !welcomeOpen && shouldShowNewYearPrompt()) {
+      setNewYearModalOpen(true);
+    }
+  }, [splashOpen, welcomeOpen]);
+
+  const dismissNewYearModal = useCallback(() => {
+    setNewYearModalOpen(false);
+    try {
+      window.localStorage.setItem(NEW_YEAR_PROMPT_STORAGE, String(new Date().getFullYear()));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
   const [tabResetSignals, setTabResetSignals] = useState({
     deck: 0,
     journal: 0,
@@ -443,6 +489,14 @@ export default function App() {
       return {
         ...selectedSpread,
         cardCount: 3,
+        diagram: {
+          aspectHeight: 155,
+          cards: [
+            { index: 1, x: 26, y: 50, dashed: false },
+            { index: 2, x: 50, y: 50, dashed: false },
+            { index: 3, x: 74, y: 50, dashed: false },
+          ],
+        },
         positions: [
           { index: 1, title: 'Tendência 1', en: 'Primeiro sinal da pergunta' },
           { index: 2, title: 'Confirmação 2', en: 'Segunda lâmina de equilíbrio' },
@@ -500,6 +554,7 @@ export default function App() {
       'sim-ou-nao',
       'leitura-em-funil',
       'mandala-doze-meses',
+      'mandala-astrologica',
       'passado-presente-futuro',
       'carta-do-dia',
       'conselho-rapido',
@@ -1507,7 +1562,7 @@ export default function App() {
   const usedCardIds = useMemo(() => Object.keys(usedSlotMap), [usedSlotMap]);
 
   const addClarificationCard = () => {
-    if (effectiveSpread.layout === 'mandala-clock' || slots.length >= 12) return;
+    if (isCircularMandala(effectiveSpread.layout) || slots.length >= 12) return;
     const label = 'Lâmina de Clarificação';
     if (mode === 'physical') {
       const nextIndex = slots.length;
@@ -1861,7 +1916,7 @@ export default function App() {
                       {stage === 'board' &&
                         allReady &&
                         slots.length >= 2 &&
-                        effectiveSpread.layout !== 'mandala-clock' && (
+                        !isCircularMandala(effectiveSpread.layout) && (
                           <button
                             type="button"
                             className={`gyro-pill-btn ${showGazeMode ? 'is-active' : ''}`}
@@ -2133,15 +2188,18 @@ export default function App() {
                         {mode === 'physical' && !allReady
                           ? 'Toque em cada espaço para registrar as lâminas que você tirou na mesa.'
                           : !allReady
-                          ? selectedSpread.layout === 'mandala-clock'
+                          ? effectiveSpread.layout === 'mandala-clock'
                             ? 'Vire primeiro a 13ª carta no centro (Carta do Ano) e depois os 12 meses em roda.'
+                            : effectiveSpread.layout === 'mandala-astro'
+                            ? 'Vire primeiro a 13ª carta no centro (Síntese) e depois as 12 Casas Astrológicas em sentido anti-horário.'
                             : 'Toque para virar cada lâmina. Depois, toque de novo para ver em 3D, ler e ouvir.'
                           : 'Toque em qualquer lâmina para girar em 3D, ler os significados e ouvir o som 8D.'}
                       </span>
                     </div>
 
-                    {effectiveSpread.layout === 'mandala-clock' ? (
+                    {isCircularMandala(effectiveSpread.layout) ? (
                       <MandalaClockBoard
+                        variant={effectiveSpread.layout === 'mandala-astro' ? 'astro' : 'months'}
                         slots={slots}
                         mode={mode}
                         allReady={allReady}
@@ -2313,7 +2371,7 @@ export default function App() {
                     )}
 
                     <div className="actions-row" style={{ justifyContent: 'center', marginBottom: 22 }}>
-                      {allReady && effectiveSpread.layout !== 'mandala-clock' && slots.length < 12 && (
+                      {allReady && !isCircularMandala(effectiveSpread.layout) && slots.length < 12 && (
                         <KineticButton
                           variant="secondary"
                           size="sm"
@@ -2371,7 +2429,7 @@ export default function App() {
 
                         {showGazeMode &&
                           slots.length >= 2 &&
-                          effectiveSpread.layout !== 'mandala-clock' && (() => {
+                          !isCircularMandala(effectiveSpread.layout) && (() => {
                             const pairs = analyzeGazeDialogue(slots);
                             return (
                               <section
@@ -3096,6 +3154,23 @@ export default function App() {
             isOpen={welcomeOpen}
             onClose={closeWelcomeGuide}
             onStartQuickReading={startQuickSingleCard}
+          />
+        </Suspense>
+      )}
+
+      {newYearModalOpen && (
+        <Suspense fallback={null}>
+          <NewYearMandalaModal
+            open={newYearModalOpen}
+            year={new Date().getFullYear()}
+            onClose={dismissNewYearModal}
+            onChooseSpread={(spreadId) => {
+              triggerImmersive('tap', immersiveEnabled);
+              dismissNewYearModal();
+              setSelectedSpreadId(spreadId);
+              resetReading('configure');
+              setActiveTab('reading');
+            }}
           />
         </Suspense>
       )}

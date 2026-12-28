@@ -228,7 +228,7 @@ export default function JournalView({
 
           {user && readings.length > 0 && (
             <div className="journal-header-actions">
-              <div className="ed-segmented" style={{ maxWidth: 300 }} role="tablist" aria-label="Período do Espelho do Diário">
+              <div className="ed-segmented is-3" style={{ maxWidth: 340 }} role="tablist" aria-label="Período do Espelho do Diário">
                 {[
                   { id: '30d', label: '30 dias' },
                   { id: 'year', label: 'Este ano' },
@@ -326,8 +326,8 @@ export default function JournalView({
                   >
                     <div className="stalker-card-thumb">
                       <HoloCard card={item.card} compact />
+                      <span className="stalker-card-badge">{item.count}×</span>
                     </div>
-                    <span className="stalker-card-badge">{item.count}×</span>
                     <strong className="stalker-card-name">{item.card.pt}</strong>
                   </button>
                 ))}

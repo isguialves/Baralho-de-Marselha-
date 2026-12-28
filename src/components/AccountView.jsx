@@ -205,7 +205,7 @@ export default function AccountView({
 
       <div className="account-sections-stack">
         {/* 1. Perfil & Sincronização Google */}
-        <section className="account-card" aria-label="Perfil e sincronização">
+        <section className="account-card account-card-wide" aria-label="Perfil e sincronização">
           <div className="account-section-head">
             <span className="section-eyebrow" style={{ marginBottom: 0 }}>
               PERFIL &amp; SINCRONIZAÇÃO
@@ -295,6 +295,7 @@ export default function AccountView({
           )}
         </section>
 
+        <div className="account-col">
         {/* 2. Preferências de Experiência */}
         <section className="account-card" aria-label="Preferências do aplicativo">
           <div className="account-section-head">
@@ -391,6 +392,73 @@ export default function AccountView({
           </div>
         </section>
 
+        {/* 5. Ajuda, Guias & Créditos */}
+        <section className="account-card" aria-label="Ajuda, guias e créditos">
+          <div className="account-section-head">
+            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+              AJUDA, GUIAS &amp; CRÉDITOS
+            </span>
+          </div>
+
+          <div className="settings-pref-grid" style={{ marginBottom: 16 }}>
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onOpenWelcomeGuide}
+            >
+              <span className="settings-pref-icon">
+                <HelpCircle size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Como funciona o Lâmina</div>
+                <div className="settings-pref-sub">
+                  Reveja o tour rápido de 3 passos para iniciantes
+                </div>
+              </div>
+              <span className="settings-toggle-pill">Abrir</span>
+            </button>
+
+            <button
+              type="button"
+              className="settings-pref-row"
+              onClick={onOpenSpreadsGuide}
+            >
+              <span className="settings-pref-icon">
+                <BookOpen size={18} />
+              </span>
+              <div className="settings-pref-text">
+                <div className="settings-pref-title">Guia das Tiragens Clássicas</div>
+                <div className="settings-pref-sub">
+                  Diagramas, posições na mesa e quando usar cada método
+                </div>
+              </div>
+              <span className="settings-toggle-pill">Ver guia</span>
+            </button>
+          </div>
+
+          <div className="account-credits-box">
+            <div className="account-credits-title">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Atribuição Histórica &amp; Privacidade</span>
+            </div>
+            <p>
+              <strong>Baralho:</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
+              <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>.
+            </p>
+            <p>
+              <strong>Verso das cartas:</strong> Xilogravura xadrez vermelha original de Nicolas Conver (1760), acervo BnF / Gallica (Domínio Público).
+            </p>
+            <p>
+              <strong>Privacidade:</strong> Suas preferências e progresso de estudos funcionam localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
+            </p>
+            <p className="account-version-line">
+              <strong>Versão do app:</strong> Lâmina v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0'}
+            </p>
+          </div>
+        </section>
+        </div>
+
+        <div className="account-col">
         {/* 3. Inteligência Artificial (Gemini) */}
         <section className="account-card" aria-label="Configuração da IA Gemini">
           <div className="account-section-head">
@@ -636,71 +704,6 @@ export default function AccountView({
           </p>
         </section>
 
-        {/* 5. Ajuda, Guias & Créditos */}
-        <section className="account-card" aria-label="Ajuda, guias e créditos">
-          <div className="account-section-head">
-            <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-              AJUDA, GUIAS &amp; CRÉDITOS
-            </span>
-          </div>
-
-          <div className="settings-pref-grid" style={{ marginBottom: 16 }}>
-            <button
-              type="button"
-              className="settings-pref-row"
-              onClick={onOpenWelcomeGuide}
-            >
-              <span className="settings-pref-icon">
-                <HelpCircle size={18} />
-              </span>
-              <div className="settings-pref-text">
-                <div className="settings-pref-title">Como funciona o Lâmina</div>
-                <div className="settings-pref-sub">
-                  Reveja o tour rápido de 3 passos para iniciantes
-                </div>
-              </div>
-              <span className="settings-toggle-pill">Abrir</span>
-            </button>
-
-            <button
-              type="button"
-              className="settings-pref-row"
-              onClick={onOpenSpreadsGuide}
-            >
-              <span className="settings-pref-icon">
-                <BookOpen size={18} />
-              </span>
-              <div className="settings-pref-text">
-                <div className="settings-pref-title">Guia das Tiragens Clássicas</div>
-                <div className="settings-pref-sub">
-                  Diagramas, posições na mesa e quando usar cada método
-                </div>
-              </div>
-              <span className="settings-toggle-pill">Ver guia</span>
-            </button>
-          </div>
-
-          <div className="account-credits-box">
-            <div className="account-credits-title">
-              <ShieldCheck size={15} aria-hidden="true" />
-              <span>Atribuição Histórica &amp; Privacidade</span>
-            </div>
-            <p>
-              <strong>Baralho:</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
-              <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>.
-            </p>
-            <p>
-              <strong>Verso das cartas:</strong> Xilogravura xadrez vermelha original de Nicolas Conver (1760), acervo BnF / Gallica (Domínio Público).
-            </p>
-            <p>
-              <strong>Privacidade:</strong> Suas preferências e progresso de estudos funcionam localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
-            </p>
-            <p className="account-version-line">
-              <strong>Versão do app:</strong> Lâmina v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0'}
-            </p>
-          </div>
-        </section>
-
         {/* 6. Resetar Aplicativo & Excluir Conta */}
         {(onResetApp || (user && onDeleteAccount)) && (
           <section className="account-card account-danger-card" aria-label="Zona de privacidade e exclusão">
@@ -737,6 +740,7 @@ export default function AccountView({
             </div>
           </section>
         )}
+        </div>
       </div>
 
       <ConfirmDialogSheet

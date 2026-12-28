@@ -328,6 +328,61 @@ export const SPREADS = [
       { index: 1, title: 'Resposta direta', en: 'Tendência principal para a sua pergunta fechada' },
     ],
   },
+  {
+    id: 'mandala-astrologica',
+    name: 'Mandala Astrologique',
+    pt: 'Mandala Astrológica',
+    cardCount: 13,
+    layout: 'mandala-astro',
+    defaultDeckScope: 'major',
+    allowExtraOptions: false,
+    accentHex: '#22577A',
+    badgePt: '12 Casas · 13 cartas',
+    badgeTone: 'recommended',
+    whenToUsePt: 'Panorama completo das 12 áreas da vida',
+    idealForPt:
+      'Mapeia as 12 Casas Astrológicas em sentido anti-horário (Casa 1 às 9h até Casa 12) + 13ª carta central de síntese.',
+    descriptionPt:
+      'Treze lâminas inspiradas no mapa astral clássico: 12 áreas fundamentais da vida em círculo e a 13ª carta no centro como síntese.',
+    fullGuidePt:
+      'Tradicionalmente difundida no Brasil pelo Clube do Tarô e por leituras de ciclo anual, a Mandala Astrológica projeta o baralho sobre as 12 Casas do mapa astral em sentido anti-horário, começando pela Casa 1 (Ascendente, à esquerda / 9h) até a Casa 12, com a 13ª carta no centro como síntese ou conselho geral. Para uma leitura clara: (1) comece pela Síntese no centro; (2) observe primeiro as 4 Casas Angulares — Casa 1 (Identidade), Casa 4 (Lar), Casa 7 (Relações) e Casa 10 (Carreira) — que sustentam o mapa; (3) leia as casas opostas em diálogo (1↔7, 2↔8, 3↔9, 4↔10, 5↔11, 6↔12); e (4) só então percorra cada área de 1 a 12.',
+    ritualTipPt:
+      'Revele primeiro a 13ª carta (Síntese) no centro e depois explore cada Casa junto à sua Casa oposta no círculo.',
+    diagram: {
+      aspectHeight: 256,
+      isCircular: true,
+      cards: [
+        { index: 1, label: 'C1', x: 11, y: 50 },
+        { index: 2, label: 'C2', x: 16, y: 70 },
+        { index: 3, label: 'C3', x: 30, y: 84 },
+        { index: 4, label: 'C4', x: 50, y: 89 },
+        { index: 5, label: 'C5', x: 70, y: 84 },
+        { index: 6, label: 'C6', x: 84, y: 70 },
+        { index: 7, label: 'C7', x: 89, y: 50 },
+        { index: 8, label: 'C8', x: 84, y: 30 },
+        { index: 9, label: 'C9', x: 70, y: 16 },
+        { index: 10, label: 'C10', x: 50, y: 11 },
+        { index: 11, label: 'C11', x: 30, y: 16 },
+        { index: 12, label: 'C12', x: 16, y: 30 },
+        { index: 13, label: 'XIII', x: 50, y: 50, isCenter: true },
+      ],
+    },
+    positions: [
+      { index: 1, shortLabel: 'C1', title: 'Casa 1 · Identidade', en: 'Personalidade, postura, aparência e vitalidade (Ascendente)' },
+      { index: 2, shortLabel: 'C2', title: 'Casa 2 · Finanças & Valores', en: 'Recursos materiais, ganhos, autoestima e prioridades' },
+      { index: 3, shortLabel: 'C3', title: 'Casa 3 · Comunicação & Mente', en: 'Estudos, diálogo, ideias, rotina intelectual e viagens curtas' },
+      { index: 4, shortLabel: 'C4', title: 'Casa 4 · Lar & Raízes', en: 'Casa, família, base emocional, passado e segurança íntima' },
+      { index: 5, shortLabel: 'C5', title: 'Casa 5 · Amor & Criação', en: 'Prazer, criatividade, romances, lazer e autoexpressão' },
+      { index: 6, shortLabel: 'C6', title: 'Casa 6 · Rotina, Trabalho & Saúde', en: 'Hábitos diários, ofício, organização e bem-estar físico' },
+      { index: 7, shortLabel: 'C7', title: 'Casa 7 · Parcerias & Relações', en: 'Vínculos afetivos, sociedades, acordos e o outro' },
+      { index: 8, shortLabel: 'C8', title: 'Casa 8 · Transformação & Profundidade', en: 'Crises regeneradoras, desapego, intimidade e recursos compartilhados' },
+      { index: 9, shortLabel: 'C9', title: 'Casa 9 · Expansão & Sabedoria', en: 'Filosofia de vida, propósitos elevados, ensino e longas jornadas' },
+      { index: 10, shortLabel: 'C10', title: 'Casa 10 · Carreira & Vocação', en: 'Realizações, imagem pública, metas e direção profissional' },
+      { index: 11, shortLabel: 'C11', title: 'Casa 11 · Amigos & Futuro', en: 'Comunidade, redes de apoio, ideais coletivos e projetos futuros' },
+      { index: 12, shortLabel: 'C12', title: 'Casa 12 · Inconsciente & Espiritualidade', en: 'Recolhimento, fechamentos, intuição e o que amadurece em silêncio' },
+      { index: 13, shortLabel: 'XIII', isCenter: true, title: 'Síntese da Mandala (Centro)', en: 'Eixo central que integra todas as 12 Casas do ciclo' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {
