@@ -3,6 +3,7 @@ rules_version = '2';
 // Assumed Data Model (Database: lamina-tarot-db):
 // Collection tarotReadings (ID: auto-generated) ->
 //   ownerId: string (required, immutable, size 1..128, == request.auth.uid)
+//   deckId: string (optional, size 1..40, e.g. 'marselha' | 'lilifer' | 'lenormand')
 //   mode: string (required, enum: 'virtual' | 'physical')
 //   spreadId: string (required, size 1..64)
 //   spreadName: string (required, size 1..120)
@@ -74,6 +75,7 @@ service cloud.firestore {
         ])
         && hasOnlyAllowedFields(data, [
           'ownerId',
+          'deckId',
           'mode',
           'spreadId',
           'spreadName',
@@ -87,6 +89,7 @@ service cloud.firestore {
         && data.ownerId is string
         && data.ownerId.size() >= 1
         && data.ownerId.size() <= 128
+        && (!('deckId' in data) || (data.deckId is string && data.deckId.size() >= 1 && data.deckId.size() <= 40))
         && data.mode is string
         && (data.mode == 'virtual' || data.mode == 'physical')
         && data.spreadId is string
