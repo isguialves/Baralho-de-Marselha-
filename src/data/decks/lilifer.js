@@ -240,7 +240,7 @@ export const LILIFER_DECK = {
   tradition: 'Autoral · Aquarela',
   cardCount: 80,
   majorCount: 24,
-  backImage: '/cards/lilifer/back.webp?v=lil1',
+  backImage: '/cards/lilifer/back.webp?v=lil4',
   accentHex: '#C99B3B',
   author: 'Marion Costentin / Little Darkness (2023)',
   subtitle: '80 lâminas autorais em aquarela (+ Lilith & Lúcifer)',
