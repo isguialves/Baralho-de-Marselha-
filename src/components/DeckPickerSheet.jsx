@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'motion/react';
 import { Check, Layers, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { DECK_LIST } from '../data/decks/index.js';
@@ -18,11 +19,14 @@ export default function DeckPickerSheet({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <m.div
           className="modal-backdrop"
+          style={{ zIndex: 140 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -116,6 +120,7 @@ export default function DeckPickerSheet({
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
