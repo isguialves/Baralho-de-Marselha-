@@ -50,16 +50,20 @@ export default function CardInspectModal({
     setPreviewReversed(Boolean(reversed));
   }, [card?.id, reversed]);
 
+  const isLiliferCard = Boolean(card && (card.deckId === 'lilifer' || card.isLiliferExclusive));
+  const cardHasAudio = Boolean(card) && !isLiliferCard;
   const effectiveReversed = allowFlipPreview ? previewReversed : Boolean(reversed);
   const modalBg = card ? SUIT_MODAL_BG[card.suitId] || '#141B2D' : '#141B2D';
   const hasNav = Boolean(onPrev || onNext);
 
   useEffect(() => {
     const nextCardId = card?.id || null;
-    if (!nextCardId) {
+    if (!nextCardId || !cardHasAudio) {
       if (prevCardIdRef.current) {
-        stopCardAmbient({ fadeMs: 650, onlyIfCardId: prevCardIdRef.current });
+        stopCardAmbient({ fadeMs: 280, onlyIfCardId: prevCardIdRef.current });
         prevCardIdRef.current = null;
+      } else if (nextCardId && !cardHasAudio) {
+        stopCardAmbient({ fadeMs: 180 });
       }
       return;
     }
@@ -69,7 +73,7 @@ export default function CardInspectModal({
     } else {
       startCardAmbient(nextCardId, true);
     }
-  }, [card?.id, immersiveEnabled]);
+  }, [card?.id, cardHasAudio, immersiveEnabled]);
 
   useEffect(
     () => () => {
@@ -256,7 +260,7 @@ export default function CardInspectModal({
                   </m.button>
                 )}
 
-                {onToggleImmersive && (
+                {onToggleImmersive && cardHasAudio && (
                   <m.button
                     type="button"
                     whileTap={{ scale: 0.95 }}

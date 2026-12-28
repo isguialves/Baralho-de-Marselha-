@@ -10,6 +10,7 @@ export const DECK_CATALOG = {
     backImage: '/cards/back.webp?v=cbd1',
     author: 'Nicolas Conver (1760) · Rest. Dr. Yoav Ben-Dov',
     subtitle: '78 lâminas históricas clássicas',
+    hasCardAudio: true,
   },
   lilifer: {
     id: 'lilifer',
@@ -19,6 +20,7 @@ export const DECK_CATALOG = {
     backImage: '/cards/lilifer/back.webp?v=lil1',
     author: 'Marion Costentin / Little Darkness (2023)',
     subtitle: '80 lâminas autorais em aquarela (+ Lilith & Lúcifer)',
+    hasCardAudio: false,
   },
 };
 

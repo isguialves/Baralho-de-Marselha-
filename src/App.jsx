@@ -497,7 +497,16 @@ export default function App() {
       const normalized = nextId === 'lilifer' ? 'lilifer' : 'marselha';
       if (normalized === activeDeckId) return;
       triggerImmersive('tap', immersiveEnabled);
+      if (!getDeckMeta(normalized).hasCardAudio) {
+        stopCardAmbient({ fadeMs: 180 });
+      }
       setActiveDeckId(normalized);
+      const currentSp = SPREADS.find((s) => s.id === selectedSpreadId);
+      if (currentSp?.deckTag && currentSp.deckTag !== normalized) {
+        const fallbackSpread = SPREADS.find((s) => !s.deckTag || s.deckTag === normalized);
+        if (fallbackSpread) setSelectedSpreadId(fallbackSpread.id);
+        setSetupStep('hub');
+      }
       showToast(
         normalized === 'lilifer'
           ? 'Baralho alterado: The Lilifer Tarot (80 lâminas)'
@@ -505,7 +514,7 @@ export default function App() {
         'info'
       );
     },
-    [activeDeckId, immersiveEnabled, showToast]
+    [activeDeckId, immersiveEnabled, selectedSpreadId, showToast]
   );
 
   const suitsById = useMemo(
@@ -522,9 +531,14 @@ export default function App() {
   );
   const dailyCardReversed = Boolean(dailyCardState?.reversed);
 
+  const availableSpreads = useMemo(
+    () => SPREADS.filter((s) => !s.deckTag || s.deckTag === activeDeckId),
+    [activeDeckId]
+  );
+
   const selectedSpread = useMemo(
-    () => SPREADS.find((s) => s.id === selectedSpreadId) || SPREADS[0],
-    [selectedSpreadId]
+    () => availableSpreads.find((s) => s.id === selectedSpreadId) || availableSpreads[0] || SPREADS[0],
+    [availableSpreads, selectedSpreadId]
   );
 
   const effectiveSpread = useMemo(() => {
@@ -624,23 +638,17 @@ export default function App() {
             'decisao-a-b',
             'cruz-simples',
             'cruz-celta',
-            'lilifer-inner-witch',
-            'lilifer-do-or-dont',
-            'lilifer-ancestors',
-            'lilifer-guardians',
-            'lilifer-halloween',
-            'lilifer-fem-masc',
           ];
     const orderRank = (id) => {
       const idx = defaultOrder.indexOf(id);
       return idx === -1 ? 999 : idx;
     };
-    return [...SPREADS].sort((a, b) => {
+    return [...availableSpreads].sort((a, b) => {
       const diff = (combinedSpreadUsage[b.id] || 0) - (combinedSpreadUsage[a.id] || 0);
       if (diff !== 0) return diff;
       return orderRank(a.id) - orderRank(b.id);
     });
-  }, [combinedSpreadUsage, activeDeckId]);
+  }, [availableSpreads, combinedSpreadUsage, activeDeckId]);
 
   const [setupStep, setSetupStep] = useState('hub');
 

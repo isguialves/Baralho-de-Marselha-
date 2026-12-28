@@ -22,6 +22,7 @@ import QuickSearchBar from './QuickSearchBar.jsx';
 import LiveSpreadPreview from './LiveSpreadPreview.jsx';
 import KineticButton from './KineticButton.jsx';
 import HoloCard from './HoloCard.jsx';
+import { getDeckMeta } from '../data/liliferData.js';
 
 const MONTH_FULL = [
   'Janeiro',
@@ -387,12 +388,16 @@ export default function ReadingHub({
             <div className="hub-spread-grid">
               {featuredSpreads.map((sp) => {
                 const isSelected = selectedSpreadId === sp.id;
+                const exclusiveDeck =
+                  sp.deckTag && sp.deckTag === activeDeckId ? getDeckMeta(sp.deckTag) : null;
                 return (
                   <m.button
                     key={sp.id}
                     type="button"
                     whileTap={{ scale: 0.97 }}
-                    className={`hub-spread-tile ${isSelected ? 'is-selected' : ''}`}
+                    className={`hub-spread-tile ${isSelected ? 'is-selected' : ''} ${
+                      exclusiveDeck ? 'is-deck-exclusive' : ''
+                    }`}
                     style={{ '--spread-accent': sp.accentHex }}
                     onClick={() => handlePickSpread(sp.id)}
                   >
@@ -412,6 +417,11 @@ export default function ReadingHub({
                       </span>
                       <ArrowUpRight size={16} className="hub-spread-arrow" aria-hidden="true" />
                     </div>
+                    {exclusiveDeck && (
+                      <span className="deck-exclusive-pill">
+                        ✦ Exclusiva · {exclusiveDeck.name}
+                      </span>
+                    )}
                     <div className="hub-spread-title">{sp.pt}</div>
                     <div className="hub-spread-meta">{sp.whenToUsePt}</div>
                   </m.button>
@@ -457,6 +467,8 @@ export default function ReadingHub({
                   <div className="ed-spread-index" style={{ marginTop: 12 }}>
                     {spreads.map((sp, idx) => {
                       const isSelected = selectedSpreadId === sp.id;
+                      const exclusiveDeck =
+                        sp.deckTag && sp.deckTag === activeDeckId ? getDeckMeta(sp.deckTag) : null;
                       const toneClass =
                         sp.badgeTone === 'recommended'
                           ? 'is-recommended'
@@ -467,11 +479,15 @@ export default function ReadingHub({
                         <button
                           key={sp.id}
                           type="button"
-                          className={`ed-spread-row ${isSelected ? 'selected' : ''}`}
+                          className={`ed-spread-row ${isSelected ? 'selected' : ''} ${
+                            exclusiveDeck ? 'is-deck-exclusive' : ''
+                          }`}
                           onClick={() => handlePickSpread(sp.id)}
                         >
                           <div className="ed-spread-num-col">
-                            <span className="ed-spread-num">0{idx + 1}</span>
+                            <span className="ed-spread-num">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
                             <span
                               className="ed-spread-dot"
                               style={{ background: sp.accentHex }}
@@ -482,7 +498,12 @@ export default function ReadingHub({
                             <div className="ed-spread-title-line">
                               <span className="ed-spread-title">{sp.pt}</span>
                               <span className="ed-spread-count">{countLabel(sp)}</span>
-                              {sp.badgePt && (
+                              {exclusiveDeck && (
+                                <span className="deck-exclusive-pill is-inline">
+                                  ✦ Exclusiva · {exclusiveDeck.name}
+                                </span>
+                              )}
+                              {!exclusiveDeck && sp.badgePt && (
                                 <span className={`ed-spread-badge ${toneClass}`}>
                                   {sp.badgePt}
                                 </span>
@@ -565,6 +586,11 @@ export default function ReadingHub({
               >
                 {countLabel(selectedSpread)}
               </span>
+              {selectedSpread.deckTag && selectedSpread.deckTag === activeDeckId && (
+                <span className="deck-exclusive-pill is-header">
+                  ✦ Exclusiva · {getDeckMeta(selectedSpread.deckTag).name}
+                </span>
+              )}
               <span className="stage-pill stage-pill-soft">
                 {mode === 'physical' ? 'Baralho físico' : 'Baralho virtual'}
               </span>
