@@ -161,10 +161,23 @@ export default function StudyQuizSession({
     const total = Math.max(1, results.length);
     const correct = results.filter((r) => r.correct).length;
     const accuracy = Math.round((correct / total) * 100);
+    const passThreshold = session.passThreshold || 60;
+    const isLevelSession = Boolean(session.levelId);
+    const passedLevel = isLevelSession && accuracy >= passThreshold;
+    const finalResults = passedLevel
+      ? [
+          ...results,
+          {
+            topicId: session.topicId || 'spreads',
+            itemKey: `level:${session.levelId}`,
+            correct: true,
+          },
+        ]
+      : results;
     const updated = onComplete({
       mode: session.mode,
       title: session.title,
-      results,
+      results: finalResults,
     });
     setSummary({
       correct,
@@ -172,6 +185,9 @@ export default function StudyQuizSession({
       accuracy,
       streak: updated?.streak || 1,
       retriedCount: queue.filter((q) => q.isRetry).length,
+      isLevelSession,
+      passedLevel,
+      passThreshold,
     });
   };
 
@@ -185,17 +201,28 @@ export default function StudyQuizSession({
       >
         <div className="study-summary-badge">
           <Sparkles size={14} />
-          <span>SESSÃO CONCLUÍDA</span>
+          <span>{summary.isLevelSession && summary.passedLevel ? 'NÍVEL CONCLUÍDO' : 'SESSÃO CONCLUÍDA'}</span>
         </div>
 
         <h2 className="study-summary-title">{session.title}</h2>
         <p className="study-summary-sub">
           {summary.accuracy >= 85
-            ? 'Excelente domínio do manual. Seu olhar cromático está afiado.'
+            ? 'Excelente domínio do Tarot de Marselha!'
             : summary.accuracy >= 60
               ? 'Bom avanço! Os pontos mais difíceis já foram salvos para revisão.'
               : 'Cada erro mapeia o que revisar. Volte no treino de erros para fixar.'}
         </p>
+
+        {summary.isLevelSession && (
+          <div className={`study-summary-note ${summary.passedLevel ? 'is-level-pass' : 'is-level-retry'}`}>
+            {summary.passedLevel ? <CheckCircle2 size={15} /> : <RotateCcw size={15} />}
+            <span>
+              {summary.passedLevel
+                ? 'Nível concluído — próximo nível desbloqueado!'
+                : `Alcance ${summary.passThreshold}% para desbloquear o próximo nível.`}
+            </span>
+          </div>
+        )}
 
         <div className="study-summary-metrics">
           <div className="study-metric-box">
@@ -324,6 +351,31 @@ export default function StudyQuizSession({
 
           <h3 className="study-q-prompt">{current.prompt}</h3>
 
+          {/* Mini-Lesson Teach Card (Learn Before Practicing) */}
+          {current.type === 'teach' && current.card && (
+            <div className="study-teach-card">
+              <div className="study-teach-card-wrap">
+                <HoloCard card={current.card} interactive drag3d />
+              </div>
+              <div className="study-teach-body">
+                <span className="study-teach-eyebrow">APRENDA ANTES DE PRATICAR</span>
+                <div className="study-teach-keywords">
+                  {(current.card.keywords || []).map((kw) => (
+                    <span key={kw} className="study-teach-kw-pill">
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+                <p className="study-teach-summary">{current.summary}</p>
+                {current.tip && (
+                  <p className="study-teach-tip">
+                    <strong>Dica:</strong> {current.tip}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Blind 3D Card Showcase */}
           {current.type === 'blind-3d' && current.card && (
             <div className="study-blind3d-stage">
@@ -344,7 +396,7 @@ export default function StudyQuizSession({
           )}
 
           {/* Multiple Choice / Blind-3D / Scenario Options */}
-          {current.type !== 'match-pairs' && (
+          {current.type !== 'match-pairs' && current.type !== 'teach' && (
             <div className="study-options-grid">
               {current.options.map((opt) => {
                 const isSelected = selectedId === opt.id;
@@ -475,7 +527,12 @@ export default function StudyQuizSession({
         )}
 
         <div className="study-footer-cta">
-          {!checked ? (
+          {current.type === 'teach' ? (
+            <KineticButton variant="primary" onClick={handleNext}>
+              <span>Entendi, continuar</span>
+              <ArrowRight size={16} />
+            </KineticButton>
+          ) : !checked ? (
             current.type !== 'match-pairs' ? (
               <KineticButton
                 variant="primary"

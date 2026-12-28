@@ -9,6 +9,7 @@ import {
   Flame,
   History,
   Layers,
+  Lock,
   LogIn,
   Play,
   RotateCcw,
@@ -20,18 +21,20 @@ import KineticButton from './KineticButton.jsx';
 import StudyQuizSession from './StudyQuizSession.jsx';
 import StudyFlashcards from './StudyFlashcards.jsx';
 import {
-  STUDY_MODULES,
+  STUDY_LEVELS,
+  STUDY_UNITS,
   generateDailySession,
   generateFlashcardDeck,
+  generateLevelSession,
   generateMistakesSession,
-  generateModuleSession,
+  getCompletedLevelIds,
+  getUnlockedLevelIndex,
 } from '../utils/studyEngine.js';
 import {
   computeEffectiveStreak,
   getDateKeyOffset,
   getLast7DaysStatus,
   getOverallMastery,
-  getTopicMastery,
   isDailyDoneToday,
 } from '../utils/studyProgress.js';
 import { triggerImmersive } from '../utils/immersive.js';
@@ -96,14 +99,21 @@ export default function StudyView({
     [progress]
   );
 
+  const completedLevelIds = useMemo(() => getCompletedLevelIds(progress), [progress]);
+  const unlockedLevelIndex = useMemo(() => getUnlockedLevelIndex(progress), [progress]);
+  const currentLevel = STUDY_LEVELS[unlockedLevelIndex] || STUDY_LEVELS[0];
+  const completedCount = completedLevelIds.size;
+  const totalLevels = STUDY_LEVELS.length;
+  const pathPct = Math.round((completedCount / Math.max(1, totalLevels)) * 100);
+
   const startDaily = () => {
     triggerImmersive('tap', immersiveEnabled);
-    setActiveQuiz(generateDailySession(todayKey));
+    setActiveQuiz(generateDailySession(todayKey, progress));
   };
 
-  const startModule = (moduleId) => {
+  const startLevel = (levelId) => {
     triggerImmersive('tap', immersiveEnabled);
-    setActiveQuiz(generateModuleSession(moduleId, progress));
+    setActiveQuiz(generateLevelSession(levelId, progress));
   };
 
   const startMistakes = () => {
@@ -289,7 +299,7 @@ export default function StudyView({
                   {dailyDone ? 'Ofensiva de hoje garantida!' : 'Teste Rápido de Hoje'}
                 </h2>
                 <p className="study-daily-desc">
-                  6 questões variadas misturando xilogravura 3D às cegas, elementos dos naipes, pares, tiragens e cenários.
+                  Adaptado ao seu <strong>Nível {currentLevel.levelNumber}</strong> — começa leve com naipes e Arcanos iniciais e evolui conforme você avança.
                 </p>
 
                 <div className="study-daily-cta">
@@ -423,81 +433,114 @@ export default function StudyView({
               </m.div>
             </section>
 
-            <section className="study-section-block">
+            <section className="study-section-block" aria-label="Trilha progressiva por níveis">
               <div className="study-section-head">
-                <span className="mono-tag">TRILHA DE DOMÍNIO</span>
-                <h2 className="study-section-title">Por onde começar</h2>
+                <div className="study-path-head-row">
+                  <div>
+                    <span className="mono-tag">TRILHA POR NÍVEIS · ESTILO DUOLINGO</span>
+                    <h2 className="study-section-title">
+                      Nível {currentLevel.levelNumber} · {completedCount}/{totalLevels} concluídos
+                    </h2>
+                  </div>
+                  <span className="study-path-pct-pill">{pathPct}%</span>
+                </div>
                 <p className="study-trail-hint">
-                  Ordem sugerida: 1. Arcanos &amp; Naipes → 2. 22 Maiores → 3. 56 Menores → 4. Tiragens &amp; Prática
+                  Aprenda em blocos curtos com mini-aulas antes de praticar. Alcance 60% de acerto para desbloquear o próximo nível.
                 </p>
+                <div className="study-path-progress-track" aria-label={`Progresso da trilha ${pathPct}%`}>
+                  <m.div
+                    className="study-path-progress-fill"
+                    initial={{ width: '0%' }}
+                    animate={{ width: `${Math.max(pathPct, completedCount > 0 ? 4 : 0)}%` }}
+                    transition={{ type: 'spring', stiffness: 200, damping: 26 }}
+                  />
+                </div>
               </div>
 
-              <div className="study-modules-grid">
-                {(() => {
-                  const firstIncomplete = STUDY_MODULES.find(
-                    (item) => getTopicMastery(progress, item.id).percent < 100
+              <div className="study-path-units">
+                {STUDY_UNITS.map((unit, uIdx) => {
+                  const unitDoneCount = unit.levels.filter((l) => completedLevelIds.has(l.id)).length;
+                  return (
+                    <m.div
+                      key={unit.id}
+                      className="study-unit-card"
+                      style={{ '--unit-accent': unit.accentHex }}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.06 + uIdx * 0.04, duration: 0.26, ease: EASE_OUT_EXPO }}
+                    >
+                      <div className="study-unit-head">
+                        <div className="study-unit-head-left">
+                          <span className="study-unit-tag">UNIDADE {unit.number}</span>
+                          <span className="study-unit-diff">{unit.difficultyLabel}</span>
+                        </div>
+                        <span className="study-unit-count">
+                          {unitDoneCount}/{unit.levels.length}
+                        </span>
+                      </div>
+
+                      <h3 className="study-unit-title">{unit.title}</h3>
+                      <p className="study-unit-sub">{unit.subtitle}</p>
+
+                      <div className="study-level-list">
+                        {unit.levels.map((lvl) => {
+                          const globalIdx = STUDY_LEVELS.findIndex((item) => item.id === lvl.id);
+                          const isDone = completedLevelIds.has(lvl.id);
+                          const isLocked = globalIdx > unlockedLevelIndex && !isDone;
+                          const isCurrent = !isDone && globalIdx === unlockedLevelIndex;
+
+                          return (
+                            <button
+                              key={lvl.id}
+                              type="button"
+                              disabled={isLocked}
+                              className={`study-level-row ${isDone ? 'is-done' : ''} ${
+                                isCurrent ? 'is-current' : ''
+                              } ${isLocked ? 'is-locked' : ''}`}
+                              onClick={() => startLevel(lvl.id)}
+                            >
+                              <span className="study-level-node" aria-hidden="true">
+                                {isDone ? (
+                                  <CheckCircle2 size={18} />
+                                ) : isLocked ? (
+                                  <Lock size={15} />
+                                ) : (
+                                  <span>{lvl.levelNumber}</span>
+                                )}
+                              </span>
+
+                              <span className="study-level-body">
+                                <span className="study-level-title-row">
+                                  <strong className="study-level-title">{lvl.title}</strong>
+                                  {isCurrent && (
+                                    <span className="study-recommended-badge">Nível atual</span>
+                                  )}
+                                  {isDone && (
+                                    <span className="study-level-done-badge">Concluído</span>
+                                  )}
+                                </span>
+                                <span className="study-level-sub">
+                                  {isLocked ? 'Conclua o nível anterior' : `${lvl.subtitle} · ${lvl.badge}`}
+                                </span>
+                              </span>
+
+                              <span className="study-level-cta" aria-hidden="true">
+                                {isLocked ? null : isDone ? (
+                                  <RotateCcw size={14} />
+                                ) : (
+                                  <>
+                                    <span>Começar</span>
+                                    <ArrowUpRight size={14} />
+                                  </>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </m.div>
                   );
-                  const recommendedId = firstIncomplete ? firstIncomplete.id : null;
-                  return STUDY_MODULES.map((mod, i) => {
-                    const mastery = getTopicMastery(progress, mod.id);
-                    const barPct = Math.max(mastery.percent, mastery.answered > 0 ? 6 : 0);
-                    const isRecommended = mod.id === recommendedId;
-                    const recLabel =
-                      overallMastery === 0 && mod.id === 'suits'
-                        ? 'Comece por aqui'
-                        : 'Próximo passo';
-                    return (
-                      <m.button
-                        key={mod.id}
-                        type="button"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.08 + i * 0.05, duration: 0.28, ease: EASE_OUT_EXPO }}
-                        whileTap={{ scale: 0.985 }}
-                        className={`study-module-card ${isRecommended ? 'is-recommended' : ''}`}
-                        style={{ '--mod-accent': mod.accentHex }}
-                        onClick={() => startModule(mod.id)}
-                      >
-                        <div className="study-module-top">
-                          <div className="study-module-top-left">
-                            <span className="study-module-idx">{mod.stepHint || mod.index}</span>
-                            {isRecommended && (
-                              <span className="study-recommended-badge">{recLabel}</span>
-                            )}
-                          </div>
-                          <span className="study-module-pct">{mastery.percent}%</span>
-                        </div>
-
-                        <h3 className="study-module-title">{mod.title}</h3>
-                        <p className="study-module-sub">{mod.subtitle}</p>
-
-                        <div className="study-module-bar-track">
-                          <m.div
-                            className="study-module-bar-fill"
-                            initial={{ width: '0%' }}
-                            animate={{ width: `${barPct}%` }}
-                            transition={{
-                              delay: 0.14 + i * 0.05,
-                              type: 'spring',
-                              stiffness: 210,
-                              damping: 26,
-                            }}
-                          />
-                        </div>
-
-                        <div className="study-module-foot">
-                          <span className="study-module-meta">
-                            {mastery.masteredCount}/{mastery.totalItems} dominados
-                            {mastery.answered > 0 ? ` · ${mastery.accuracy}% acerto` : ''}
-                          </span>
-                          <span className="study-module-go">
-                            Praticar <ArrowUpRight size={14} />
-                          </span>
-                        </div>
-                      </m.button>
-                    );
-                  });
-                })()}
+                })}
               </div>
             </section>
 

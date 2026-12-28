@@ -145,6 +145,20 @@ const PRACTICE_SCENARIOS = [
     correctId: 'constructive',
     explanation: 'Cartas invertidas apontam bloqueios, atrasos, excessos ou luz ainda encoberta — nunca uma sentença de azar.',
   },
+  {
+    id: 'practice:sc-mandala',
+    prompt: 'Na virada do ano, você quer mapear a energia de cada um dos 12 meses em relógio com uma 13ª carta central dando o tom do ano inteiro.',
+    question: 'Qual tiragem corresponde a esse método circular?',
+    correctSpreadId: 'mandala-doze-meses',
+    explanation: 'A Mandala dos Doze Meses dispõe JAN à 1h até DEZ às 12h, com a 13ª lâmina no centro como Carta do Ano.',
+  },
+  {
+    id: 'practice:sc-funil',
+    prompt: 'Você tirou 3 cartas e quer ler o conjunto sem decorar definições soltas, passando por Clima, História, Papéis, Peso e Detalhe.',
+    question: 'Qual método estruturado em 5 camadas é o mais indicado?',
+    correctSpreadId: 'leitura-em-funil',
+    explanation: 'A Leitura em Funil guia o olhar do clima geral até o símbolo decisivo da gravura de Marselha.',
+  },
 ];
 
 function makeSeededRng(seedStr) {
@@ -184,9 +198,9 @@ function firstSentence(text, maxLen = 150) {
   return `${s.slice(0, maxLen - 1).trim()}…`;
 }
 
-function buildSuitQuestion(suit, rng, idxSeed) {
+function buildSuitQuestion(suit, rng, idxSeed, optionCount = 4) {
   const trait = SUIT_TRAITS[suit.id];
-  const distractors = pickMany(SUITS, 3, rng, new Set([suit.id]));
+  const distractors = pickMany(SUITS, Math.max(1, optionCount - 1), rng, new Set([suit.id]));
   const variant = Math.floor(rng() * 3);
 
   if (variant === 0) {
@@ -262,8 +276,21 @@ function buildSuitPairsQuestion(rng, idxSeed) {
   };
 }
 
-function buildBlindCardQuestion(card, pool, topicId, rng, idxSeed) {
-  const distractors = pickMany(pool, 3, rng, new Set([card.id]));
+function buildTeachCard(card, badge, idxSeed, topicId) {
+  return {
+    id: `teach-${card.id}-${idxSeed}`,
+    type: 'teach',
+    topicId: topicId || (card.arcana === 'major' ? 'majors' : 'minors'),
+    badge: badge || (card.arcana === 'major' ? 'NOVA LÂMINA · ARCANO MAIOR' : `NOVA LÂMINA · ${card.suitPt.toUpperCase()}`),
+    card,
+    prompt: card.arcana === 'major' ? `${card.numeral} · ${card.pt}` : card.pt,
+    summary: firstSentence(card.meaning, 175),
+    tip: card.advice ? firstSentence(card.advice, 120) : '',
+  };
+}
+
+function buildBlindCardQuestion(card, pool, topicId, rng, idxSeed, optionCount = 4) {
+  const distractors = pickMany(pool, Math.max(1, optionCount - 1), rng, new Set([card.id]));
   return {
     id: `q-blind-${card.id}-${idxSeed}`,
     type: 'blind-3d',
@@ -283,8 +310,8 @@ function buildBlindCardQuestion(card, pool, topicId, rng, idxSeed) {
   };
 }
 
-function buildCardMeaningQuestion(card, pool, topicId, rng, idxSeed) {
-  const distractors = pickMany(pool, 3, rng, new Set([card.id]));
+function buildCardMeaningQuestion(card, pool, topicId, rng, idxSeed, optionCount = 4) {
+  const distractors = pickMany(pool, Math.max(1, optionCount - 1), rng, new Set([card.id]));
   const askKeywords = rng() < 0.45;
 
   if (askKeywords) {
@@ -447,9 +474,440 @@ function prioritizeItems(items, prefix, progress, rng) {
   return [...shuffleWith(weak, rng), ...shuffleWith(fresh, rng), ...shuffleWith(mastered, rng)];
 }
 
-export function generateDailySession(todayKey) {
-  const rng = makeSeededRng(`lamina-daily-${todayKey}`);
+function getMajorRange(minNum, maxNum) {
+  return MAJOR_CARDS.filter((c) => c.number >= minNum && c.number <= maxNum);
+}
+
+function getMinorSlice(suitIds, minNum, maxNum) {
+  const allowed = new Set(Array.isArray(suitIds) ? suitIds : [suitIds]);
+  return MINOR_CARDS.filter(
+    (c) => allowed.has(c.suitId) && c.number >= minNum && c.number <= maxNum
+  );
+}
+
+export const STUDY_UNITS = [
+  {
+    id: 'unit-1',
+    number: 1,
+    title: 'Fundamentos',
+    subtitle: 'Os 4 elementos, naipes e os primeiros 8 Arcanos Maiores com mini-aulas guiadas.',
+    difficultyLabel: 'Fácil',
+    accentHex: '#C99B3B',
+    levels: [
+      {
+        id: 'u1-1',
+        levelNumber: 1,
+        title: 'Os 4 Elementos & Naipes',
+        subtitle: 'Fogo, Água, Ar, Terra e os Arcanos Maiores',
+        topicId: 'suits',
+        difficulty: 'easy',
+        optionCount: 3,
+        kind: 'suits-intro',
+        badge: '4 questões · 3 opções',
+      },
+      {
+        id: 'u1-2',
+        levelNumber: 2,
+        title: 'Início da Jornada (0 a III)',
+        subtitle: 'O Louco, O Mago, A Sacerdotisa e A Imperatriz',
+        topicId: 'majors',
+        difficulty: 'easy',
+        optionCount: 3,
+        teachCount: 2,
+        kind: 'cards-batch',
+        range: [0, 3],
+        badge: '2 mini-aulas + 4 questões',
+      },
+      {
+        id: 'u1-3',
+        levelNumber: 3,
+        title: 'Estrutura & Escolha (IIII a VII)',
+        subtitle: 'O Imperador, O Papa, O Enamorado e O Carro',
+        topicId: 'majors',
+        difficulty: 'easy',
+        optionCount: 3,
+        teachCount: 2,
+        kind: 'cards-batch',
+        range: [4, 7],
+        badge: '2 mini-aulas + 4 questões',
+      },
+    ],
+  },
+  {
+    id: 'unit-2',
+    number: 2,
+    title: 'Coração dos Arcanos Maiores',
+    subtitle: 'Da Justiça ao Mundo, fechando os 22 grandes arquétipos com revisão mista.',
+    difficultyLabel: 'Fácil → Médio',
+    accentHex: '#B8332A',
+    levels: [
+      {
+        id: 'u2-1',
+        levelNumber: 4,
+        title: 'Justiça, Tempo & Força (VIII a XI)',
+        subtitle: 'A Justiça, O Eremita, A Roda da Fortuna e A Força',
+        topicId: 'majors',
+        difficulty: 'easy',
+        optionCount: 3,
+        teachCount: 2,
+        kind: 'cards-batch',
+        range: [8, 11],
+        badge: '2 mini-aulas + 4 questões',
+      },
+      {
+        id: 'u2-2',
+        levelNumber: 5,
+        title: 'Transformação Profunda (XII a XV)',
+        subtitle: 'O Enforcado, A Morte, A Temperança e O Diabo',
+        topicId: 'majors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'cards-batch',
+        range: [12, 15],
+        badge: '2 mini-aulas + 5 questões',
+      },
+      {
+        id: 'u2-3',
+        levelNumber: 6,
+        title: 'Da Torre ao Mundo (XVI a XXI)',
+        subtitle: 'A Casa de Deus, A Estrela, A Lua, O Sol, O Julgamento e O Mundo',
+        topicId: 'majors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'cards-batch',
+        range: [16, 21],
+        badge: '2 mini-aulas + 5 questões',
+      },
+      {
+        id: 'u2-4',
+        levelNumber: 7,
+        title: 'Prova dos 22 Maiores',
+        subtitle: 'Xilogravura 3D às cegas, significados e pares',
+        topicId: 'majors',
+        difficulty: 'medium',
+        optionCount: 4,
+        kind: 'majors-exam',
+        badge: '6 questões · revisão',
+      },
+    ],
+  },
+  {
+    id: 'unit-3',
+    number: 3,
+    title: 'Os 4 Naipes: Ás ao 5',
+    subtitle: 'Aprenda os primeiros números de cada naipe em blocos curtos por elemento.',
+    difficultyLabel: 'Médio',
+    accentHex: '#22577A',
+    levels: [
+      {
+        id: 'u3-1',
+        levelNumber: 8,
+        title: 'Paus: Fogo e Impulso (Ás–5)',
+        subtitle: 'Iniciativa, energia criativa e primeiros projetos',
+        topicId: 'minors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'minors-batch',
+        suitIds: ['wands'],
+        range: [1, 5],
+        badge: '2 mini-aulas + 5 questões',
+      },
+      {
+        id: 'u3-2',
+        levelNumber: 9,
+        title: 'Copas: Água e Afeto (Ás–5)',
+        subtitle: 'Emoções, encontros, reciprocidade e escuta',
+        topicId: 'minors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'minors-batch',
+        suitIds: ['cups'],
+        range: [1, 5],
+        badge: '2 mini-aulas + 5 questões',
+      },
+      {
+        id: 'u3-3',
+        levelNumber: 10,
+        title: 'Espadas: Ar e Mente (Ás–5)',
+        subtitle: 'Clareza mental, cortes, limites e comunicação',
+        topicId: 'minors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'minors-batch',
+        suitIds: ['swords'],
+        range: [1, 5],
+        badge: '2 mini-aulas + 5 questões',
+      },
+      {
+        id: 'u3-4',
+        levelNumber: 11,
+        title: 'Ouros: Terra e Matéria (Ás–5)',
+        subtitle: 'Recursos, rotina, trabalho prático e estabilidade',
+        topicId: 'minors',
+        difficulty: 'medium',
+        optionCount: 4,
+        teachCount: 2,
+        kind: 'minors-batch',
+        suitIds: ['coins'],
+        range: [1, 5],
+        badge: '2 mini-aulas + 5 questões',
+      },
+    ],
+  },
+  {
+    id: 'unit-4',
+    number: 4,
+    title: 'Maturidade & Corte',
+    subtitle: 'Os números 6 a 10 e as figuras reais da Corte de Marselha.',
+    difficultyLabel: 'Médio → Difícil',
+    accentHex: '#7B4FA3',
+    levels: [
+      {
+        id: 'u4-1',
+        levelNumber: 12,
+        title: 'Números 6 a 10 (Paus & Copas)',
+        subtitle: 'Consolidação criativa e maturidade emocional',
+        topicId: 'minors',
+        difficulty: 'medium',
+        optionCount: 4,
+        kind: 'minors-batch',
+        suitIds: ['wands', 'cups'],
+        range: [6, 10],
+        badge: '6 questões · intermediário',
+      },
+      {
+        id: 'u4-2',
+        levelNumber: 13,
+        title: 'Números 6 a 10 (Espadas & Ouros)',
+        subtitle: 'Discernimento avançado e colheita material',
+        topicId: 'minors',
+        difficulty: 'hard',
+        optionCount: 4,
+        kind: 'minors-batch',
+        suitIds: ['swords', 'coins'],
+        range: [6, 10],
+        badge: '6 questões · avançado',
+      },
+      {
+        id: 'u4-3',
+        levelNumber: 14,
+        title: 'A Corte de Marselha',
+        subtitle: 'Valete, Cavaleiro, Rainha e Rei dos 4 naipes',
+        topicId: 'minors',
+        difficulty: 'hard',
+        optionCount: 4,
+        kind: 'minors-batch',
+        suitIds: ['wands', 'cups', 'swords', 'coins'],
+        range: [11, 14],
+        badge: '6 questões · corte',
+      },
+    ],
+  },
+  {
+    id: 'unit-5',
+    number: 5,
+    title: 'Mestre de Marselha',
+    subtitle: 'Domínio das tiragens clássicas, Mandala, Funil e revisão das 78 lâminas.',
+    difficultyLabel: 'Difícil',
+    accentHex: '#2B6E4F',
+    levels: [
+      {
+        id: 'u5-1',
+        levelNumber: 15,
+        title: 'Tiragens Clássicas & Prática',
+        subtitle: 'Quando usar cada tiragem, Mandala, Funil e invertidas',
+        topicId: 'spreads',
+        difficulty: 'hard',
+        optionCount: 4,
+        kind: 'spreads-practice',
+        badge: '6 questões · cenários',
+      },
+      {
+        id: 'u5-2',
+        levelNumber: 16,
+        title: 'Desafio Mestre (78 Lâminas)',
+        subtitle: 'Exame completo misturando 3D às cegas, pares e prática',
+        topicId: 'majors',
+        difficulty: 'hard',
+        optionCount: 4,
+        kind: 'master-exam',
+        badge: '6 questões · desafio final',
+      },
+    ],
+  },
+];
+
+export const STUDY_LEVELS = STUDY_UNITS.flatMap((unit) =>
+  unit.levels.map((lvl) => ({ ...lvl, unitId: unit.id, unitNumber: unit.number, accentHex: unit.accentHex }))
+);
+
+export function getCompletedLevelIds(progress) {
+  const mastered = Array.isArray(progress?.masteredItems) ? progress.masteredItems : [];
+  return new Set(
+    mastered
+      .filter((item) => typeof item === 'string' && item.startsWith('level:'))
+      .map((item) => item.slice(6))
+  );
+}
+
+export function getUnlockedLevelIndex(progress) {
+  const completed = getCompletedLevelIds(progress);
+  for (let i = 0; i < STUDY_LEVELS.length; i++) {
+    if (!completed.has(STUDY_LEVELS[i].id)) {
+      return i;
+    }
+  }
+  return STUDY_LEVELS.length - 1;
+}
+
+export function generateLevelSession(levelId, progress) {
+  const lvl = STUDY_LEVELS.find((item) => item.id === levelId) || STUDY_LEVELS[0];
+  const rng = () => cryptoRandomFloat();
+  const optCount = lvl.optionCount || 4;
+  const questions = [];
+
+  if (lvl.kind === 'suits-intro') {
+    const ordered = prioritizeItems(SUITS, 'suit:', progress, rng);
+    questions.push(
+      buildSuitQuestion(ordered[0], rng, 1, optCount),
+      buildSuitQuestion(ordered[1], rng, 2, optCount),
+      buildSuitPairsQuestion(rng, 3),
+      buildSuitQuestion(ordered[2], rng, 4, optCount)
+    );
+  } else if (lvl.kind === 'cards-batch') {
+    const slice = getMajorRange(lvl.range[0], lvl.range[1]);
+    const ordered = prioritizeItems(slice, 'card:', progress, rng);
+    const teachCards = ordered.slice(0, lvl.teachCount || 2);
+    teachCards.forEach((card, i) => {
+      questions.push(buildTeachCard(card, `NOVA LÂMINA · ${card.numeral}`, `t${i + 1}`, 'majors'));
+    });
+
+    const scoredCount = lvl.difficulty === 'easy' ? 4 : 5;
+    for (let i = 0; i < scoredCount; i++) {
+      const card = ordered[i % ordered.length];
+      questions.push(
+        i % 2 === 0
+          ? buildBlindCardQuestion(card, slice, 'majors', rng, i + 1, optCount)
+          : buildCardMeaningQuestion(card, slice, 'majors', rng, i + 1, optCount)
+      );
+    }
+  } else if (lvl.kind === 'majors-exam') {
+    const ordered = prioritizeItems(MAJOR_CARDS, 'card:', progress, rng);
+    questions.push(
+      buildBlindCardQuestion(ordered[0], MAJOR_CARDS, 'majors', rng, 1, 4),
+      buildCardMeaningQuestion(ordered[1], MAJOR_CARDS, 'majors', rng, 2, 4),
+      buildMajorPairsQuestion(rng, 3),
+      buildBlindCardQuestion(ordered[2], MAJOR_CARDS, 'majors', rng, 4, 4),
+      buildCardMeaningQuestion(ordered[3], MAJOR_CARDS, 'majors', rng, 5, 4),
+      buildBlindCardQuestion(ordered[4], MAJOR_CARDS, 'majors', rng, 6, 4)
+    );
+  } else if (lvl.kind === 'minors-batch') {
+    const slice = getMinorSlice(lvl.suitIds, lvl.range[0], lvl.range[1]);
+    const ordered = prioritizeItems(slice, 'card:', progress, rng);
+    if (lvl.teachCount) {
+      ordered.slice(0, lvl.teachCount).forEach((card, i) => {
+        questions.push(buildTeachCard(card, `NOVA LÂMINA · ${card.suitPt.toUpperCase()}`, `t${i + 1}`, 'minors'));
+      });
+      for (let i = 0; i < 5; i++) {
+        const card = ordered[i % ordered.length];
+        questions.push(
+          i % 2 === 0
+            ? buildBlindCardQuestion(card, slice, 'minors', rng, i + 1, optCount)
+            : buildCardMeaningQuestion(card, slice, 'minors', rng, i + 1, optCount)
+        );
+      }
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const card = ordered[i % ordered.length];
+        questions.push(
+          i % 2 === 0
+            ? buildCardMeaningQuestion(card, slice, 'minors', rng, i + 1, optCount)
+            : buildBlindCardQuestion(card, slice, 'minors', rng, i + 1, optCount)
+        );
+      }
+    }
+  } else if (lvl.kind === 'spreads-practice') {
+    const orderedSpreads = prioritizeItems(SPREADS, 'spread:', progress, rng);
+    const scenarios = shuffleWith(PRACTICE_SCENARIOS, rng);
+    questions.push(
+      buildSpreadQuestion(orderedSpreads[0], rng, 1),
+      buildScenarioQuestion(scenarios[0], rng, 2),
+      buildSpreadQuestion(orderedSpreads[1], rng, 3),
+      buildScenarioQuestion(scenarios[1], rng, 4),
+      buildScenarioQuestion(scenarios[2], rng, 5),
+      buildSpreadQuestion(orderedSpreads[2], rng, 6)
+    );
+  } else {
+    // master-exam
+    const majors = prioritizeItems(MAJOR_CARDS, 'card:', progress, rng);
+    const minors = prioritizeItems(MINOR_CARDS, 'card:', progress, rng);
+    const scenarios = shuffleWith(PRACTICE_SCENARIOS, rng);
+    const spreads = shuffleWith(SPREADS, rng);
+    questions.push(
+      buildBlindCardQuestion(majors[0], MAJOR_CARDS, 'majors', rng, 1, 4),
+      buildCardMeaningQuestion(minors[0], MINOR_CARDS, 'minors', rng, 2, 4),
+      buildMajorPairsQuestion(rng, 3),
+      buildBlindCardQuestion(minors[1], MINOR_CARDS, 'minors', rng, 4, 4),
+      buildSpreadQuestion(spreads[0], rng, 5),
+      buildScenarioQuestion(scenarios[0], rng, 6)
+    );
+  }
+
+  return {
+    mode: 'level',
+    levelId: lvl.id,
+    levelNumber: lvl.levelNumber,
+    topicId: lvl.topicId,
+    passThreshold: 60,
+    title: `Nível ${lvl.levelNumber} · ${lvl.title}`,
+    questions,
+  };
+}
+
+export function generateDailySession(todayKey, progress = null) {
+  const unlockedIdx = progress ? getUnlockedLevelIndex(progress) : 0;
+  const rng = makeSeededRng(`lamina-daily-${todayKey}-u${unlockedIdx <= 2 ? 1 : unlockedIdx <= 6 ? 2 : 3}`);
   const suits = shuffleWith(SUITS, rng);
+
+  // Unidade 1 (índices 0–2): 5 questões fáceis (3 opções) com Naipes + Maiores 0–VII
+  if (unlockedIdx <= 2) {
+    const earlyMajors = getMajorRange(0, 7);
+    const pickedMajors = shuffleWith(earlyMajors, rng);
+    return {
+      mode: 'daily',
+      title: 'Desafio Diário · Iniciante',
+      questions: [
+        buildSuitQuestion(suits[0], rng, 1, 3),
+        buildBlindCardQuestion(pickedMajors[0], earlyMajors, 'majors', rng, 2, 3),
+        buildSuitPairsQuestion(rng, 3),
+        buildCardMeaningQuestion(pickedMajors[1], earlyMajors, 'majors', rng, 4, 3),
+        buildSuitQuestion(suits[1], rng, 5, 3),
+      ],
+    };
+  }
+
+  // Unidade 2 (índices 3–6): 5 questões (3–4 opções) com Naipes + todos os 22 Maiores
+  if (unlockedIdx <= 6) {
+    const pickedMajors = shuffleWith(MAJOR_CARDS, rng);
+    return {
+      mode: 'daily',
+      title: 'Desafio Diário · Arcanos Maiores',
+      questions: [
+        buildBlindCardQuestion(pickedMajors[0], MAJOR_CARDS, 'majors', rng, 1, 3),
+        buildSuitQuestion(suits[0], rng, 2, 4),
+        buildCardMeaningQuestion(pickedMajors[1], MAJOR_CARDS, 'majors', rng, 3, 4),
+        buildMajorPairsQuestion(rng, 4),
+        buildBlindCardQuestion(pickedMajors[2], MAJOR_CARDS, 'majors', rng, 5, 4),
+      ],
+    };
+  }
+
+  // Unidade 3+ (índice >= 7): baralho completo com 6 questões variadas
   const majors = shuffleWith(MAJOR_CARDS, rng);
   const minors = shuffleWith(MINOR_CARDS, rng);
   const spreads = shuffleWith(SPREADS, rng);
@@ -459,9 +917,9 @@ export function generateDailySession(todayKey) {
     mode: 'daily',
     title: 'Desafio Diário · Marselha',
     questions: [
-      buildBlindCardQuestion(majors[0], MAJOR_CARDS, 'majors', rng, 1),
-      buildSuitQuestion(suits[0], rng, 2),
-      buildCardMeaningQuestion(minors[0], MINOR_CARDS, 'minors', rng, 3),
+      buildBlindCardQuestion(majors[0], MAJOR_CARDS, 'majors', rng, 1, 4),
+      buildSuitQuestion(suits[0], rng, 2, 4),
+      buildCardMeaningQuestion(minors[0], MINOR_CARDS, 'minors', rng, 3, 4),
       buildSuitPairsQuestion(rng, 4),
       buildSpreadQuestion(spreads[0], rng, 5),
       buildScenarioQuestion(scenarios[0], rng, 6),
