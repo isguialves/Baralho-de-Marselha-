@@ -26,6 +26,7 @@ import {
   GraduationCap,
   User,
   WifiOff,
+  FileDown,
   X,
 } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -790,6 +791,37 @@ export default function App() {
         imageResult: null,
         error: err?.message || 'Erro ao gerar a imagem do Story.',
       });
+    }
+  };
+
+  const [exportingReadingPdf, setExportingReadingPdf] = useState(false);
+
+  const handleExportReadingPdf = async () => {
+    if (!allReady || exportingReadingPdf) return;
+    triggerImmersive('tap', immersiveEnabled);
+    setExportingReadingPdf(true);
+    try {
+      const { exportSingleReadingPdf } = await import('./utils/readingPdfExporter.js');
+      const result = await exportSingleReadingPdf({
+        spread: selectedSpread,
+        question,
+        slots,
+        dominantSuit,
+        suitsById,
+        mode,
+        reversalsEnabled,
+        aiAnalysis,
+        notes,
+      });
+      if (result?.shared) {
+        showToast('PDF da tiragem compartilhado!', 'success');
+      } else if (!result?.canceled) {
+        showToast('PDF completo da tiragem salvo!', 'success');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Não foi possível gerar o PDF da tiragem.', 'error');
+    } finally {
+      setExportingReadingPdf(false);
     }
   };
 
@@ -2116,7 +2148,7 @@ export default function App() {
                             </p>
                           )}
 
-                          <div className="ai-secondary-row">
+                          <div className="ai-secondary-row" style={{ gap: 8, flexWrap: 'wrap' }}>
                             <button
                               type="button"
                               className="ai-copy-subtle-btn"
@@ -2126,7 +2158,22 @@ export default function App() {
                               <span>
                                 {copiedPrompt
                                   ? 'Prompt copiado!'
-                                  : 'Prefere usar fora do app? Copiar resumo para ChatGPT / Claude'}
+                                  : 'Copiar resumo para ChatGPT / Claude'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="ai-copy-subtle-btn"
+                              disabled={exportingReadingPdf}
+                              onClick={handleExportReadingPdf}
+                            >
+                              {exportingReadingPdf ? (
+                                <Loader2 size={14} className="spin" />
+                              ) : (
+                                <FileDown size={14} />
+                              )}
+                              <span>
+                                {exportingReadingPdf ? 'Gerando PDF...' : 'Exportar tiragem em PDF'}
                               </span>
                             </button>
                           </div>
@@ -2256,6 +2303,21 @@ export default function App() {
                                 : user
                                 ? 'Salvar no Diário'
                                 : 'Entrar e Salvar'}
+                            </KineticButton>
+
+                            <KineticButton
+                              variant="secondary"
+                              disabled={exportingReadingPdf}
+                              icon={
+                                exportingReadingPdf ? (
+                                  <Loader2 size={15} className="spin" />
+                                ) : (
+                                  <FileDown size={15} />
+                                )
+                              }
+                              onClick={handleExportReadingPdf}
+                            >
+                              {exportingReadingPdf ? 'Gerando PDF...' : 'Exportar PDF'}
                             </KineticButton>
 
                             <KineticButton
