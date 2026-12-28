@@ -461,6 +461,29 @@ export default function App() {
     }
   });
 
+  const [dailyLenormandState, setDailyLenormandState] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem('lamina_lenormand_daily_card');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.dateKey === getTodayDateKey() && parsed.cardId) {
+        return { cardId: parsed.cardId, reversed: false };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [dailyDeckMode, setDailyDeckMode] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_DECK_STORAGE);
+      return saved === 'lenormand' ? 'lenormand' : 'tarot';
+    } catch {
+      return 'tarot';
+    }
+  });
+
   const [storyModal, setStoryModal] = useState({
     open: false,
     title: '',
@@ -503,6 +526,9 @@ export default function App() {
       if (!nextMeta.hasCardAudio) {
         stopCardAmbient({ fadeMs: 180 });
       }
+      if (normalized !== 'marselha') {
+        setShowGazeMode(false);
+      }
       setActiveDeckId(normalized);
       const nextSpreads = nextMeta.exclusiveSpreadsOnly
         ? SPREADS.filter((s) => s.deckTag === normalized)
@@ -527,11 +553,16 @@ export default function App() {
     () => Object.fromEntries([...Object.entries(ALL_CARDS_BY_ID), ...deckCards.map((c) => [c.id, c])]),
     [deckCards]
   );
-  const dailyCard = useMemo(
-    () => (dailyCardState?.cardId ? cardsById[dailyCardState.cardId] || null : null),
-    [dailyCardState, cardsById]
-  );
-  const dailyCardReversed = deckAllowsReversals && Boolean(dailyCardState?.reversed);
+  const dailyCard = useMemo(() => {
+    if (dailyDeckMode === 'lenormand') {
+      return dailyLenormandState?.cardId ? ALL_CARDS_BY_ID[dailyLenormandState.cardId] || null : null;
+    }
+    return dailyCardState?.cardId ? cardsById[dailyCardState.cardId] || null : null;
+  }, [dailyDeckMode, dailyLenormandState, dailyCardState, cardsById]);
+  const dailyCardReversed =
+    dailyDeckMode === 'tarot' && deckAllowsReversals && Boolean(dailyCardState?.reversed);
+  const gazeSupported = activeDeckId === 'marselha';
+  const effectiveShowGaze = gazeSupported && showGazeMode;
 
   const availableSpreads = useMemo(() => {
     if (activeDeckMeta.exclusiveSpreadsOnly) {
@@ -831,11 +862,33 @@ export default function App() {
     return nextProgress;
   };
 
-  const handleDrawDailyCard = () => {
-    const picked = cryptoPick(deckCards);
-    if (!picked) return;
-    const isRev = rollReversed(reversalsEnabled && deckAllowsReversals);
+  const handleDrawDailyCard = (modeOverride) => {
+    const targetMode = modeOverride === 'lenormand' || (modeOverride !== 'tarot' && dailyDeckMode === 'lenormand')
+      ? 'lenormand'
+      : 'tarot';
     const dateKey = getTodayDateKey();
+
+    if (targetMode === 'lenormand') {
+      const picked = cryptoPick(buildDeckCards('lenormand'));
+      if (!picked) return;
+      setDailyLenormandState({ cardId: picked.id, reversed: false });
+      triggerImmersive('daily', immersiveEnabled);
+      showToast(`Carta Cigana do Dia: ${picked.pt}`);
+      try {
+        window.localStorage.setItem(
+          'lamina_lenormand_daily_card',
+          JSON.stringify({ dateKey, cardId: picked.id, reversed: false })
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+      return;
+    }
+
+    const tarotPool = activeDeckId === 'lilifer' ? buildDeckCards('lilifer') : buildDeckCards('marselha');
+    const picked = cryptoPick(tarotPool);
+    if (!picked) return;
+    const isRev = rollReversed(reversalsEnabled);
     setDailyCardState({ cardId: picked.id, reversed: isRev });
     triggerImmersive('daily', immersiveEnabled);
     showToast(`Lâmina do Dia: ${picked.pt}`);
@@ -1999,6 +2052,7 @@ export default function App() {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       {stage === 'board' &&
                         allReady &&
+                        gazeSupported &&
                         slots.length >= 2 &&
                         !isCircularMandala(effectiveSpread.layout) && (
                           <button
@@ -2150,6 +2204,11 @@ export default function App() {
                       onStartReading={startReading}
                       dailyCard={dailyCard}
                       dailyCardReversed={dailyCardReversed}
+                      dailyDeckMode={dailyDeckMode}
+                      onChangeDailyDeckMode={(nextMode) => {
+                        triggerImmersive('tap', immersiveEnabled);
+                        setDailyDeckMode(nextMode);
+                      }}
                       onDrawDaily={handleDrawDailyCard}
                       onInspectDaily={(card, isRev) => {
                         startCardAmbient(card.id, immersiveEnabled);
@@ -2309,7 +2368,7 @@ export default function App() {
                         slots={slots}
                         mode={mode}
                         allReady={allReady}
-                        showGazeMode={showGazeMode}
+                        showGazeMode={effectiveShowGaze}
                         onRevealCard={revealCard}
                         onOpenPicker={(idx) => setPickerSlotIdx(idx)}
                         onInspectSlot={(idx) => {
@@ -2455,7 +2514,7 @@ export default function App() {
                                     <RotateCw size={10} /> Inv.
                                   </span>
                                 )}
-                                {showGazeMode && (() => {
+                                {effectiveShowGaze && (() => {
                                   const gaze = getCardGaze(slot.card, Boolean(slot.reversed));
                                   return (
                                     <span
@@ -2569,7 +2628,7 @@ export default function App() {
                           );
                         })()}
 
-                        {showGazeMode &&
+                        {effectiveShowGaze &&
                           slots.length >= 2 &&
                           !isCircularMandala(effectiveSpread.layout) && (() => {
                             const pairs = analyzeGazeDialogue(slots);

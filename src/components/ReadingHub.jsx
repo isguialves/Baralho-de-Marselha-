@@ -131,6 +131,8 @@ export default function ReadingHub({
   onStartReading,
   dailyCard,
   dailyCardReversed,
+  dailyDeckMode = 'tarot',
+  onChangeDailyDeckMode,
   onDrawDaily,
   onInspectDaily,
   onShareDailyStory,
@@ -213,6 +215,8 @@ export default function ReadingHub({
           <DailyCardWidget
             dailyCard={dailyCard}
             dailyCardReversed={dailyCardReversed}
+            dailyDeckMode={dailyDeckMode}
+            onChangeDailyDeckMode={onChangeDailyDeckMode}
             onDrawDaily={onDrawDaily}
             onInspectDaily={onInspectDaily}
             onShareDailyStory={onShareDailyStory}

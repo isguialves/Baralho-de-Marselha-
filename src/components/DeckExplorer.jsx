@@ -340,7 +340,14 @@ export default function DeckExplorer({
         </div>
 
         {selectedSuit === 'all' && (
-          <div className="deck-color-legend" aria-label="Guia rápido dos Arcanos e 4 Naipes">
+          <div
+            className="deck-color-legend"
+            aria-label={
+              isLenormand
+                ? 'Guia rápido das polaridades do Baralho Cigano'
+                : 'Guia rápido dos Arcanos e 4 Naipes'
+            }
+          >
             <button
               type="button"
               className="deck-color-legend-head"
@@ -350,7 +357,11 @@ export default function DeckExplorer({
               }}
               aria-expanded={legendOpen}
             >
-              <span className="mono-tag">GUIA RÁPIDO · ARCANOS E 4 NAIPES</span>
+              <span className="mono-tag">
+                {isLenormand
+                  ? 'GUIA RÁPIDO · POLARIDADES DO BARALHO CIGANO'
+                  : 'GUIA RÁPIDO · ARCANOS E 4 NAIPES'}
+              </span>
               <span className="deck-color-legend-toggle">
                 <span>{legendOpen ? 'Ocultar' : 'Mostrar'}</span>
                 {legendOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -359,7 +370,7 @@ export default function DeckExplorer({
 
             {legendOpen && (
               <div className="deck-color-legend-grid">
-                {suits.map((suit) => (
+                {effectiveSuits.map((suit) => (
                   <button
                     key={suit.id}
                     type="button"
