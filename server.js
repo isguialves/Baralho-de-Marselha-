@@ -139,12 +139,13 @@ ${dominantBlock}
 ${analysisInstructions}`;
 
     const modelsToTry = [
-      { id: 'gemini-2.5-flash', supportsThinkingConfig: true, timeoutMs: 18000 },
-      { id: 'gemini-2.5-flash-lite', supportsThinkingConfig: true, timeoutMs: 12000 },
-      { id: 'gemini-flash-latest', supportsThinkingConfig: false, timeoutMs: 15000 },
-      { id: 'gemini-flash-lite-latest', supportsThinkingConfig: false, timeoutMs: 12000 },
+      { id: 'gemini-3.5-flash-lite', timeoutMs: 18000 },
+      { id: 'gemini-flash-lite-latest', timeoutMs: 16000 },
+      { id: 'gemini-flash-latest', timeoutMs: 15000 },
+      { id: 'gemini-3.5-flash', timeoutMs: 18000 },
     ];
     let lastErr = 'Não foi possível conectar ao Gemini.';
+    let lastStatus = 502;
     const startedAt = Date.now();
 
     for (const model of modelsToTry) {
@@ -153,59 +154,72 @@ ${analysisInstructions}`;
         temperature: 0.72,
         maxOutputTokens: isMandala || isAstroMandala || cards.length >= 10 ? 3200 : 1800,
       };
-      if (model.supportsThinkingConfig) {
-        // Desativa tokens internos de raciocínio (thinking) para reduzir drasticamente a latência
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
 
-      let response;
-      try {
-        response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(model.timeoutMs),
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig,
-          }),
-        });
-      } catch (fetchErr) {
-        const isTimeout = fetchErr?.name === 'TimeoutError' || fetchErr?.name === 'AbortError';
-        lastErr = isTimeout
-          ? `Tempo esgotado ao consultar ${model.id}.`
-          : fetchErr?.message || 'Falha de rede ao consultar Gemini.';
-        console.warn(`[analyze] ${model.id} failed after ${Date.now() - startedAt}ms: ${lastErr}`);
-        continue;
-      }
-
-      const data = await response.json().catch(() => ({}));
-      if (response.ok) {
-        const text = data?.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought && typeof p.text === 'string')
-          .map((p) => p.text)
-          .join('')
-          .trim();
-        if (text) {
-          console.log(
-            `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}`
-          );
-          return res.json({ analysis: text, model: model.id });
-        }
-        lastErr = 'O modelo retornou uma resposta vazia.';
-      } else {
-        const msg = data?.error?.message || `HTTP ${response.status}`;
-        lastErr = msg;
-        console.warn(`[analyze] ${model.id} HTTP ${response.status}: ${msg}`);
-        if (response.status === 401 || response.status === 403 || (response.status === 400 && /API key/i.test(msg))) {
-          return res.status(response.status).json({
-            error: `Erro de autenticação na Gemini API: ${msg}`,
-            code: 'API_KEY_ERROR',
+      const maxAttempts = model.id === 'gemini-flash-lite-latest' ? 2 : 1;
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(model.timeoutMs),
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig,
+            }),
           });
+        } catch (fetchErr) {
+          const isTimeout = fetchErr?.name === 'TimeoutError' || fetchErr?.name === 'AbortError';
+          lastErr = isTimeout
+            ? `Tempo esgotado ao consultar ${model.id}.`
+            : fetchErr?.message || 'Falha de rede ao consultar Gemini.';
+          console.warn(`[analyze] ${model.id} (try ${attempt}) failed after ${Date.now() - startedAt}ms: ${lastErr}`);
+          break;
+        }
+
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const text = data?.candidates?.[0]?.content?.parts
+            ?.filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text)
+            .join('')
+            .trim();
+          if (text) {
+            console.log(
+              `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}`
+            );
+            return res.json({ analysis: text, model: model.id });
+          }
+          lastErr = 'O modelo retornou uma resposta vazia.';
+          break;
+        } else {
+          const msg = data?.error?.message || `HTTP ${response.status}`;
+          lastErr = msg;
+          lastStatus = response.status;
+          console.warn(`[analyze] ${model.id} (try ${attempt}) HTTP ${response.status}: ${msg}`);
+          if (response.status === 401 || response.status === 403 || (response.status === 400 && /API key/i.test(msg))) {
+            return res.status(response.status).json({
+              error: `Erro de autenticação na Gemini API: ${msg}`,
+              code: 'API_KEY_ERROR',
+            });
+          }
+          if ((response.status === 503 || response.status === 429) && attempt < maxAttempts) {
+            await new Promise((resolve) => setTimeout(resolve, 900));
+            continue;
+          }
+          break;
         }
       }
     }
 
-    return res.status(502).json({ error: lastErr });
+    const friendlyError =
+      lastStatus === 503 || /high demand|overloaded|unavailable/i.test(lastErr)
+        ? 'O serviço de IA está temporariamente com alta demanda. Aguarde alguns segundos e toque em "Tentar novamente".'
+        : lastStatus === 429 || /quota|rate limit/i.test(lastErr)
+        ? 'Limite temporário de uso da IA atingido. Aguarde um minuto e tente novamente.'
+        : lastErr;
+
+    return res.status(lastStatus === 429 ? 429 : 502).json({ error: friendlyError });
   } catch (err) {
     console.error('Analyze route error:', err instanceof Error ? err.message : String(err));
     return res.status(500).json({ error: 'Erro interno ao gerar a análise.' });

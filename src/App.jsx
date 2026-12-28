@@ -1592,8 +1592,8 @@ export default function App() {
 
   const allReady = slots.length > 0 && slots.every((s) => s.card && s.revealed);
   const dominantSuit = useMemo(
-    () => (allReady ? getDominantSuit(slots, suitsById) : null),
-    [allReady, slots, suitsById]
+    () => (allReady && !isMajorOnlySession ? getDominantSuit(slots, suitsById) : null),
+    [allReady, isMajorOnlySession, slots, suitsById]
   );
 
   const handleGenerateAi = async () => {
@@ -2599,21 +2599,6 @@ export default function App() {
                                 {copiedPrompt
                                   ? 'Prompt copiado!'
                                   : 'Copiar resumo para ChatGPT / Claude'}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              className="ai-copy-subtle-btn"
-                              disabled={exportingReadingPdf}
-                              onClick={handleExportReadingPdf}
-                            >
-                              {exportingReadingPdf ? (
-                                <Loader2 size={14} className="spin" />
-                              ) : (
-                                <FileDown size={14} />
-                              )}
-                              <span>
-                                {exportingReadingPdf ? 'Gerando PDF...' : 'Exportar tiragem em PDF'}
                               </span>
                             </button>
                           </div>
