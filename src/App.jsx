@@ -60,6 +60,7 @@ import KineticButton from './components/KineticButton.jsx';
 import FannedCutDeck from './components/FannedCutDeck.jsx';
 import ReadingHub from './components/ReadingHub.jsx';
 import MandalaClockBoard from './components/MandalaClockBoard.jsx';
+import FunnelSpreadBoard from './components/FunnelSpreadBoard.jsx';
 import SplashScreen from './components/SplashScreen.jsx';
 import { TabSkeleton, ToastNotice } from './components/SystemFeedback.jsx';
 import { useGyro } from './context/GyroContext.jsx';
@@ -195,6 +196,16 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
       '2) Aponte padrões que se repetem no círculo (ex.: cartas de luz/clareza, movimento ou introspecção).',
       '3) Destaque os meses de atenção ou ruptura (grandes viradas).',
       '4) Leia os 12 meses sempre em diálogo com as cartas vizinhas (mês anterior e próximo), nunca isoladamente.'
+    );
+  } else if (spread.id === 'leitura-em-funil') {
+    lines.push(
+      '',
+      'Siga o método da Leitura em Funil (5 camadas):',
+      '1) O Clima — o conjunto pesa ou clareia?',
+      '2) A História — o que acontece lendo as cenas em sequência?',
+      '3) Os Papéis — quem age, quem fica parado e qual deles representa o consulente?',
+      '4) O Peso — quantos Arcanos Maiores e quais Naipes apareceram?',
+      '5) O Detalhe — qual símbolo sutil das gravuras de Marselha revela a chave final?'
     );
   }
   if (dominantSuit) {
@@ -1810,6 +1821,26 @@ export default function App() {
 
                     {selectedSpread.layout === 'mandala-clock' ? (
                       <MandalaClockBoard
+                        slots={slots}
+                        mode={mode}
+                        allReady={allReady}
+                        onRevealCard={revealCard}
+                        onOpenPicker={(idx) => setPickerSlotIdx(idx)}
+                        onInspectSlot={(idx) => {
+                          const target = slots[idx];
+                          if (!target?.card) return;
+                          startCardAmbient(target.card.id, immersiveEnabled);
+                          triggerImmersive('modal', immersiveEnabled);
+                          setInspectItem({
+                            card: target.card,
+                            reversed: Boolean(target.reversed),
+                            positionTitle: `Posição ${idx + 1} · ${target.positionTitle}`,
+                          });
+                        }}
+                        onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
+                      />
+                    ) : selectedSpread.layout === 'funnel' ? (
+                      <FunnelSpreadBoard
                         slots={slots}
                         mode={mode}
                         allReady={allReady}

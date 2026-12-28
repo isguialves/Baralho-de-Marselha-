@@ -47,10 +47,17 @@ const MANDALA_QUESTION_PRESETS = [
   { id: 'open', label: 'Mandala aberta', value: '' },
 ];
 
+const FUNNEL_QUESTION_PRESETS = [
+  { id: 'job', label: 'Devo mudar de caminho?', value: 'Devo sair do meu momento atual e dar um novo passo?' },
+  { id: 'clarity', label: 'O que não estou vendo?', value: 'O que preciso enxergar com mais clareza nesta situação?' },
+  { id: 'relation', label: 'Dinâmica de um vínculo', value: 'Qual é a história real e o meu papel nesta relação agora?' },
+  { id: 'open', label: 'Leitura aberta', value: '' },
+];
+
 const FEATURED_SPREAD_IDS = [
-  'passado-presente-futuro',
+  'leitura-em-funil',
   'mandala-doze-meses',
-  'carta-do-dia',
+  'passado-presente-futuro',
 ];
 
 export default function ReadingHub({
@@ -397,6 +404,8 @@ export default function ReadingHub({
                 <div className="question-preset-row">
                   {(selectedSpread.id === 'mandala-doze-meses'
                     ? MANDALA_QUESTION_PRESETS
+                    : selectedSpread.id === 'leitura-em-funil'
+                    ? FUNNEL_QUESTION_PRESETS
                     : QUESTION_PRESETS
                   ).map((preset) => {
                     const isActive = preset.value

@@ -550,6 +550,104 @@ export async function generateReadingStory({
     return canvasToBlobResult(canvas, 'lamina-mandala-doze-meses.png');
   }
 
+  // LAYOUT F: Leitura em Funil (3 big cards + 5-layer inverted funnel summary)
+  if ((spread?.layout === 'funnel' || spread?.id === 'leitura-em-funil') && count >= 3) {
+    const gap = 24;
+    const cardW = 294;
+    const cardH = Math.round(cardW * 1.84); // 541px
+    const topCards = validSlots.slice(0, 3);
+    const totalW = 3 * cardW + 2 * gap;
+    const startX = Math.round((STORY_W - totalW) / 2);
+
+    topCards.forEach((slot, idx) => {
+      drawTarotCardLarge(
+        ctx,
+        images[idx],
+        slot.card,
+        startX + idx * (cardW + gap),
+        cursorY,
+        cardW,
+        cardH,
+        Boolean(slot.reversed),
+        idx + 1
+      );
+    });
+
+    // Build 5 concise funnel layer summaries from the drawn cards
+    const storyArc = topCards
+      .map((s) => s.card.keywords?.[0] || s.card.pt)
+      .join('  →  ');
+    const majorCount = topCards.filter((s) => s.card.suitId === 'major').length;
+    const weightText =
+      majorCount === 3
+        ? '3 Arcanos Maiores · Grande fase da vida'
+        : majorCount >= 1
+        ? `${majorCount} Maior${majorCount > 1 ? 'es' : ''} · ${3 - majorCount} Menor${3 - majorCount > 1 ? 'es' : ''}`
+        : '3 Arcanos Menores · Ação prática imediata';
+    const cardNamesLine = topCards
+      .map((s) => `${s.card.pt}${s.reversed ? ' ↓' : ''}`)
+      .join('  ·  ');
+    const detailText =
+      topCards[0].card.symbolism ||
+      getShortMeaning(topCards[0].card, topCards[0].reversed);
+
+    const funnelTopY = cursorY + cardH + 40;
+    const funnelBottomY = STORY_H - 122;
+    const funnelH = funnelBottomY - funnelTopY;
+    const bandCount = 5;
+    const bandGap = 10;
+    const bandH = (funnelH - bandGap * (bandCount - 1)) / bandCount;
+    const maxW = STORY_W - 132;
+    const minW = 420;
+
+    const layers = [
+      { num: '1', label: 'CLIMA', body: cardNamesLine },
+      { num: '2', label: 'HISTÓRIA', body: storyArc },
+      { num: '3', label: 'PAPÉIS', body: 'Quem age e quem só fica? Qual é você agora?' },
+      { num: '4', label: 'PESO', body: weightText },
+      { num: '5', label: 'DETALHE', body: detailText },
+    ];
+
+    layers.forEach((layer, idx) => {
+      const yTop = funnelTopY + idx * (bandH + bandGap);
+      const yBot = yTop + bandH;
+      const tTop = idx / bandCount;
+      const tBot = (idx + 1) / bandCount;
+      const wTop = maxW - (maxW - minW) * tTop;
+      const wBot = maxW - (maxW - minW) * tBot;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(STORY_W / 2 - wTop / 2, yTop);
+      ctx.lineTo(STORY_W / 2 + wTop / 2, yTop);
+      ctx.lineTo(STORY_W / 2 + wBot / 2, yBot);
+      ctx.lineTo(STORY_W / 2 - wBot / 2, yBot);
+      ctx.closePath();
+      ctx.fillStyle = idx === 4 ? 'rgba(184, 51, 42, 0.36)' : 'rgba(22, 9, 36, 0.80)';
+      ctx.fill();
+      ctx.strokeStyle = idx === 4 ? 'rgba(232, 130, 120, 0.72)' : 'rgba(226, 189, 106, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const usableW = Math.max(260, wBot - 44);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#E2BD6A';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText(`0${layer.num} · ${layer.label}`, STORY_W / 2, yTop + 34);
+
+      ctx.fillStyle = '#F7F1E5';
+      ctx.font = idx <= 1 ? '700 26px "Fraunces", Georgia, serif' : '500 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+      const lines = wrapTextLines(ctx, layer.body, usableW, 2);
+      lines.forEach((line, lIdx) => {
+        ctx.fillText(line, STORY_W / 2, yTop + 72 + lIdx * 30);
+      });
+      ctx.restore();
+    });
+
+    drawFooter(ctx);
+    return canvasToBlobResult(canvas, 'lamina-leitura-em-funil.png');
+  }
+
   // LAYOUT A: 1 Card Spread with Question
   if (count === 1) {
     const slot = validSlots[0];

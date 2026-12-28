@@ -263,6 +263,39 @@ export const SPREADS = [
       { index: 13, shortLabel: 'ANO', isCenter: true, title: 'Carta do Ano (Centro)', en: 'Tom central que rege e ilumina todos os 12 meses' },
     ],
   },
+  {
+    id: 'leitura-em-funil',
+    name: 'Lecture en Entonnoir',
+    pt: 'Leitura em Funil',
+    cardCount: 3,
+    layout: 'funnel',
+    allowExtraOptions: false,
+    accentHex: '#B8332A',
+    badgePt: '5 Camadas · 3 cartas',
+    badgeTone: 'popular',
+    whenToUsePt: 'Ler o conjunto sem decorar significados',
+    idealForPt:
+      'Transforma 3 lâminas em uma resposta clara através de 5 camadas: Clima, História, Papéis, Peso e Detalhe.',
+    descriptionPt:
+      'Em vez de somar três significados soltos, atravessa 5 camadas em funil — do clima visual até o detalhe simbólico decisivo.',
+    fullGuidePt:
+      'A Leitura em Funil serve tanto para quem está começando quanto para quem já lê há anos. Em vez de decorar o livro carta por carta, você lê as 3 lâminas em conjunto descendo por 5 camadas: (1) O Clima — olhe o conjunto sem texto: pesa ou clareia?; (2) A História — leia as cenas em sequência como um filme; (3) Os Papéis — quem age e quem fica parado? Qual é você agora?; (4) O Peso — quantos Arcanos Maiores e quais Naipes apareceram?; (5) O Detalhe — no fundo do funil, repare no símbolo discreto da gravura de Marselha que revela a chave da pergunta.',
+    ritualTipPt:
+      'Antes de ler os textos, ative o modo "Só Clima" para perceber se a sequência começa densa e abre para luz, ou pede pausa.',
+    diagram: {
+      aspectHeight: 165,
+      cards: [
+        { index: 1, x: 24, y: 36 },
+        { index: 2, x: 50, y: 36 },
+        { index: 3, x: 76, y: 36 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Abertura da cena', en: 'Ponto de partida e clima inicial da questão' },
+      { index: 2, title: 'Movimento central', en: 'Virada, escolha ou personagem em ação' },
+      { index: 3, title: 'Desfecho da cena', en: 'Para onde a história caminha e o que se revela' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {

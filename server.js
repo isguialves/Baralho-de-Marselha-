@@ -82,6 +82,7 @@ app.post('/api/analyze', async (req, res) => {
       : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
 
     const isMandala = spread.id === 'mandala-doze-meses';
+    const isFunnel = spread.id === 'leitura-em-funil';
 
     const analysisInstructions = isMandala
       ? `INSTRUÇÕES ESPECÍFICAS PARA A MANDALA DOS DOZE MESES:
@@ -91,6 +92,14 @@ Esta tiragem segue um método clássico em relógio (12 meses de JAN à 1h até 
 3. **### 3. Meses de Atenção e Virada** — destaque quais meses trazem arcanos de ruptura, transformação profunda ou decisões decisivas (sem fatalismo — mostre o convite construtivo e como atravessá-los).
 4. **### 4. A História dos 12 Meses em Tríades (Com Cartas Vizinhas)** — NUNCA leia um mês isoladamente. Percorra o ano inteiro (de Janeiro a Dezembro) conectando cada mês às suas cartas vizinhas (o mês anterior que prepara e o seguinte que colhe ou resolve), sempre relacionando com a carta central do ano.
 5. **### 5. Ritual do Dia 1º & Conselho Prático** — encerre com 2 a 3 orientações práticas para o consulente revisitar a carta de cada mês no dia 1º ao longo do ano.`
+      : isFunnel
+      ? `INSTRUÇÕES ESPECÍFICAS PARA A LEITURA EM FUNIL (5 CAMADAS):
+Em vez de entregar significados soltos de livro, leia o conjunto das lâminas descendo exatamente pelas 5 camadas do funil em Markdown (###):
+1. **### 1. O Clima (Pesa ou Clareia?)** — descreva a impressão visual e energética imediata das cartas juntas (ex.: começa densa/tensa e caminha para luz, ou começa acelerada e pede recolhimento).
+2. **### 2. A História (O Que Acontece?)** — traduza as cartas em sequência como cenas conectadas de uma única narrativa (em 3 a 4 palavras-síntese + explicação fluida).
+3. **### 3. Os Papéis (Quem Age, Quem Fica?)** — compare quem está parado/preso e quem está em movimento nas cartas, convidando o consulente a reconhecer qual papel está vivendo agora.
+4. **### 4. O Peso (Arcanos Maiores vs. Naipes)** — analise a proporção exata entre Arcanos Maiores e Naipes (Paus, Copas, Espadas, Ouros): mostre se é um ajuste pontual/cotidiano ou uma grande fase inteira da vida.
+5. **### 5. O Detalhe Escondido & Resposta Direta** — destaque um detalhe iconográfico sutil das xilogravuras de Marselha (um gesto, olhar, objeto ou símbolo que quase ninguém nota) e feche com a resposta direta e prática para a pergunta do consulente.`
       : `INSTRUÇÕES PARA A ANÁLISE:
 Estruture a resposta em seções limpas com títulos em Markdown (###):
 1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.
