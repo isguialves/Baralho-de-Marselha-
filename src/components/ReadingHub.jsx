@@ -4,11 +4,13 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
   Hand,
   Layers,
+  PinOff,
   RotateCw,
   Shuffle,
   Sparkles,
@@ -19,6 +21,27 @@ import LunarWidget from './LunarWidget.jsx';
 import QuickSearchBar from './QuickSearchBar.jsx';
 import LiveSpreadPreview from './LiveSpreadPreview.jsx';
 import KineticButton from './KineticButton.jsx';
+import HoloCard from './HoloCard.jsx';
+
+const MONTH_FULL = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+const MONTH_SHORT = [
+  'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN',
+  'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ',
+];
 
 const QUESTION_PRESETS = [
   { id: 'focus', label: 'Qual o foco de hoje?', value: 'Qual o melhor foco para o meu dia hoje?' },
@@ -54,14 +77,16 @@ const FUNNEL_QUESTION_PRESETS = [
   { id: 'open', label: 'Leitura aberta', value: '' },
 ];
 
-const FEATURED_SPREAD_IDS = [
-  'leitura-em-funil',
-  'mandala-doze-meses',
-  'passado-presente-futuro',
+const YES_NO_QUESTION_PRESETS = [
+  { id: 'yn-offer', label: 'Aceitar esta proposta?', value: 'Devo aceitar esta proposta neste momento?' },
+  { id: 'yn-move', label: 'Bom momento para mudar?', value: 'Este é um bom momento para dar esse novo passo?' },
+  { id: 'yn-partner', label: 'Essa parceria tende a fluir?', value: 'Esta parceria tende a dar certo para mim?' },
+  { id: 'yn-wait', label: 'Devo agir agora?', value: 'Devo agir agora em relação a esse assunto?' },
 ];
 
 export default function ReadingHub({
   cards,
+  cardsById = {},
   spreads,
   spreadUsageCounts = {},
   selectedSpread,
@@ -77,6 +102,8 @@ export default function ReadingHub({
   onToggleReversals,
   majorOnly = true,
   onToggleMajorOnly,
+  yesNoCardCount = 1,
+  onChangeYesNoCardCount,
   manualNote,
   onStartReading,
   dailyCard,
@@ -84,6 +111,9 @@ export default function ReadingHub({
   onDrawDaily,
   onInspectDaily,
   onShareDailyStory,
+  pinnedMandala = null,
+  onUnpinMandala,
+  onInspectPinnedCard,
   onInspectCardFromSearch,
   onOpenSpreadsGuide,
   onTapFeedback,
@@ -95,7 +125,9 @@ export default function ReadingHub({
 
   const trimmedQ = (question || '').trim();
   const countLabel = (sp) =>
-    `${sp.cardCount} ${sp.cardCount === 1 ? 'carta' : 'cartas'}`;
+    sp.supportsYesNoCount
+      ? '1 ou 3 cartas'
+      : `${sp.cardCount} ${sp.cardCount === 1 ? 'carta' : 'cartas'}`;
 
   const handlePickSpread = (spreadId, { keepQuestion = false } = {}) => {
     onTapFeedback?.();
@@ -105,6 +137,32 @@ export default function ReadingHub({
     onSelectSpread?.(spreadId);
     onChangeSetupStep?.('configure');
   };
+
+  // Mandala Ativa do Ano (Ritual do Dia 1º): resolve mês atual, vizinhos e Carta do Ano
+  const activeMandalaView = (() => {
+    if (!pinnedMandala || !Array.isArray(pinnedMandala.cards) || pinnedMandala.cards.length < 13) {
+      return null;
+    }
+    const monthIdx = new Date().getMonth(); // 0..11
+    const prevIdx = (monthIdx + 11) % 12;
+    const nextIdx = (monthIdx + 1) % 12;
+    const resolveSlot = (idx) => {
+      const raw = pinnedMandala.cards[idx];
+      const card = raw?.cardId ? cardsById[raw.cardId] : null;
+      return card ? { card, reversed: Boolean(raw.reversed), idx } : null;
+    };
+    const current = resolveSlot(monthIdx);
+    const yearCard = resolveSlot(12);
+    if (!current || !yearCard) return null;
+    return {
+      monthIdx,
+      monthName: MONTH_FULL[monthIdx],
+      prev: resolveSlot(prevIdx),
+      current,
+      next: resolveSlot(nextIdx),
+      yearCard,
+    };
+  })();
 
   return (
     <AnimatePresence mode="wait">
@@ -133,6 +191,77 @@ export default function ReadingHub({
             onInspectDaily={onInspectDaily}
             onShareDailyStory={onShareDailyStory}
           />
+
+          {/* 2b. Mandala Ativa do Ano (Ritual do Dia 1º) */}
+          {activeMandalaView && (
+            <section className="pinned-mandala-card" aria-label="Mandala ativa do ano">
+              <div className="pinned-mandala-head">
+                <div>
+                  <span className="mono-tag">
+                    <Calendar size={11} style={{ verticalAlign: '-1px', marginRight: 5 }} />
+                    MANDALA ATIVA · {activeMandalaView.monthName.toUpperCase()}
+                  </span>
+                  <h3 className="pinned-mandala-title">
+                    Carta de {activeMandalaView.monthName}: {activeMandalaView.current.card.pt}
+                    {activeMandalaView.current.reversed ? ' (Inv.)' : ''}
+                  </h3>
+                </div>
+                {onUnpinMandala && (
+                  <button
+                    type="button"
+                    className="btn-ghost pinned-mandala-unpin"
+                    onClick={() => {
+                      onTapFeedback?.();
+                      onUnpinMandala();
+                    }}
+                    aria-label="Desfixar Mandala da tela inicial"
+                  >
+                    <PinOff size={14} />
+                    <span>Desfixar</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="pinned-mandala-grid">
+                {[
+                  { label: `ANO · Centro`, item: activeMandalaView.yearCard, isYear: true },
+                  { label: `${MONTH_SHORT[activeMandalaView.prev.idx]} · Anterior`, item: activeMandalaView.prev },
+                  { label: `${MONTH_SHORT[activeMandalaView.monthIdx]} · Mês atual`, item: activeMandalaView.current, isCurrent: true },
+                  { label: `${MONTH_SHORT[activeMandalaView.next.idx]} · Próximo`, item: activeMandalaView.next },
+                ]
+                  .filter((x) => x.item)
+                  .map((entry) => (
+                    <button
+                      key={entry.label}
+                      type="button"
+                      className={`pinned-mandala-slot ${entry.isCurrent ? 'is-current' : ''} ${
+                        entry.isYear ? 'is-year' : ''
+                      }`}
+                      onClick={() =>
+                        onInspectPinnedCard?.(
+                          entry.item.card,
+                          entry.item.reversed,
+                          `Mandala Ativa · ${entry.label}`
+                        )
+                      }
+                    >
+                      <div className="pinned-mandala-thumb">
+                        <HoloCard
+                          card={entry.item.card}
+                          reversed={entry.item.reversed}
+                          compact
+                        />
+                      </div>
+                      <span className="pinned-mandala-slot-tag">{entry.label}</span>
+                      <strong className="pinned-mandala-slot-name">
+                        {entry.item.card.pt}
+                        {entry.item.reversed ? ' ↓' : ''}
+                      </strong>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          )}
 
           {/* 3. Tiragens Rápidas (Hub) */}
           <section className="hub-spreads-section" aria-label="Escolher tiragem">
@@ -415,6 +544,8 @@ export default function ReadingHub({
                     ? MANDALA_QUESTION_PRESETS
                     : selectedSpread.id === 'leitura-em-funil'
                     ? FUNNEL_QUESTION_PRESETS
+                    : selectedSpread.id === 'sim-ou-nao'
+                    ? YES_NO_QUESTION_PRESETS
                     : QUESTION_PRESETS
                   ).map((preset) => {
                     const isActive = preset.value
@@ -436,6 +567,33 @@ export default function ReadingHub({
                   })}
                 </div>
               </div>
+
+              {selectedSpread.supportsYesNoCount && (
+                <button
+                  type="button"
+                  className={`reversal-inline-row ${yesNoCardCount === 3 ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onTapFeedback?.();
+                    onChangeYesNoCardCount?.(yesNoCardCount === 1 ? 3 : 1);
+                  }}
+                  aria-pressed={yesNoCardCount === 3}
+                >
+                  <div className="reversal-inline-text">
+                    <span className="reversal-inline-title">
+                      <Layers size={14} />
+                      Quantidade de cartas (Sim ou Não)
+                    </span>
+                    <span className="reversal-inline-sub">
+                      {yesNoCardCount === 1
+                        ? '1 carta — resposta rápida e direta (toque para 3 cartas por maioria)'
+                        : '3 cartas — confirma a tendência por maioria quando há dúvida'}
+                    </span>
+                  </div>
+                  <span className={`settings-toggle-pill ${yesNoCardCount === 3 ? 'is-on' : ''}`}>
+                    {yesNoCardCount === 1 ? '1 Carta' : '3 Cartas'}
+                  </span>
+                </button>
+              )}
 
               {selectedSpread.defaultDeckScope === 'major' && (
                 <button

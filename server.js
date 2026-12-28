@@ -83,6 +83,7 @@ app.post('/api/analyze', async (req, res) => {
 
     const isMandala = spread.id === 'mandala-doze-meses';
     const isFunnel = spread.id === 'leitura-em-funil';
+    const isYesNo = spread.id === 'sim-ou-nao';
 
     const analysisInstructions = isMandala
       ? `INSTRUÇÕES ESPECÍFICAS PARA A MANDALA DOS DOZE MESES:
@@ -100,6 +101,12 @@ Em vez de entregar significados soltos de livro, leia o conjunto das lâminas de
 3. **### 3. Os Papéis (Quem Age, Quem Fica?)** — compare quem está parado/preso e quem está em movimento nas cartas, convidando o consulente a reconhecer qual papel está vivendo agora.
 4. **### 4. O Peso (Arcanos Maiores vs. Naipes)** — analise a proporção exata entre Arcanos Maiores e Naipes (Paus, Copas, Espadas, Ouros): mostre se é um ajuste pontual/cotidiano ou uma grande fase inteira da vida.
 5. **### 5. O Detalhe Escondido & Resposta Direta** — destaque um detalhe iconográfico sutil das xilogravuras de Marselha (um gesto, olhar, objeto ou símbolo que quase ninguém nota) e feche com a resposta direta e prática para a pergunta do consulente.`
+      : isYesNo
+      ? `INSTRUÇÕES ESPECÍFICAS PARA A TIRAGEM SIM OU NÃO:
+O consulente fez uma pergunta fechada e puxou ${cards.length === 1 ? '1 carta (resposta rápida)' : '3 cartas (confirmação por maioria)'}. Leia a tendência pelo contexto real da pergunta — nunca como sentença rígida ou fatalista. Estruture em 3 seções curtas em Markdown (###):
+1. **### 1. Tendência Direta (Sim, Talvez ou Não)** — responda com clareza qual é a tendência predominante (Sim / Talvez / Não) explicando em 2 a 3 frases diretas o porquê diante da pergunta.
+2. **### 2. Contexto da Lâmina & Energia do Naipe** — explique como o significado de cada lâmina e a energia do naipe/Arcano Maior (Copas = fluxo, Ouros = esforço concreto, Paus = depende de ação, Espadas = resistência/corte, Maiores = fatores maiores) moldam essa resposta.
+3. **### 3. Condição & Conselho Prático** — indique qual atitude ou cuidado faz diferença agora, lembrando que a resposta mostra a tendência atual e não um destino imutável.`
       : `INSTRUÇÕES PARA A ANÁLISE:
 Estruture a resposta em seções limpas com títulos em Markdown (###):
 1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.

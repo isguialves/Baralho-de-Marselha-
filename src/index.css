@@ -9474,6 +9474,510 @@ a:focus-visible,
   color: var(--accent-gold);
 }
 
+/* =========================================================
+   MANDALA ATIVA DO ANO NA HOME (RITUAL DO DIA 1º)
+   ========================================================= */
+.pinned-mandala-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.pinned-mandala-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pinned-mandala-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.pinned-mandala-unpin {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.pinned-mandala-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .pinned-mandala-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pinned-mandala-slot {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.pinned-mandala-slot.is-current {
+  border-color: var(--accent-gold);
+  background: rgba(201, 155, 59, 0.12);
+}
+
+.pinned-mandala-slot.is-year {
+  border-color: rgba(34, 87, 122, 0.55);
+}
+
+.pinned-mandala-thumb {
+  width: 64px;
+  aspect-ratio: 62 / 106;
+}
+
+.pinned-mandala-slot-tag {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.pinned-mandala-slot.is-current .pinned-mandala-slot-tag {
+  color: var(--accent-gold);
+}
+
+.pinned-mandala-slot-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* =========================================================
+   ESPELHO DO DIÁRIO (CARTAS RECORRENTES & BALANÇO ELEMENTAL)
+   ========================================================= */
+.journal-mirror-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .journal-mirror-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.journal-mirror-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.journal-mirror-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.journal-mirror-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.stalker-cards-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stalker-card-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-elevated-solid);
+  color: var(--ink-primary);
+  text-align: center;
+  cursor: pointer;
+}
+
+.stalker-card-thumb {
+  width: 58px;
+  aspect-ratio: 62 / 106;
+  position: relative;
+}
+
+.stalker-card-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-gold);
+  color: #17120a;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.stalker-card-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-primary);
+}
+
+.elemental-balance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.elemental-balance-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.elemental-balance-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.elemental-balance-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.elemental-balance-pct {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+.elemental-balance-track {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated-solid);
+  border: 1px solid var(--line-hairline);
+  overflow: hidden;
+}
+
+.elemental-balance-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.35s ease;
+}
+
+.journal-pin-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.journal-pin-btn.is-pinned {
+  border-color: var(--accent-gold);
+  background: rgba(201, 155, 59, 0.16);
+  color: var(--accent-gold);
+}
+
+/* =========================================================
+   MODO DIÁLOGO DOS OLHARES (ESCOLA DE MARSELHA)
+   ========================================================= */
+.gaze-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated-solid);
+  color: var(--ink-primary);
+}
+
+.gaze-pill.is-left {
+  border-color: rgba(34, 87, 122, 0.55);
+  color: #7ab8df;
+}
+
+:root[data-theme='light'] .gaze-pill.is-left {
+  color: #1c4c6b;
+}
+
+.gaze-pill.is-right {
+  border-color: rgba(43, 110, 79, 0.55);
+  color: #79d1a6;
+}
+
+:root[data-theme='light'] .gaze-pill.is-right {
+  color: #1e573d;
+}
+
+.gaze-pill.is-front {
+  border-color: rgba(201, 155, 59, 0.6);
+  color: var(--accent-gold);
+}
+
+.gaze-pill.is-none {
+  color: var(--ink-muted);
+}
+
+.gaze-dialogue-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated-solid);
+}
+
+.gaze-dialogue-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.gaze-dialogue-item {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+}
+
+.gaze-dialogue-item strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+  margin-bottom: 3px;
+}
+
+.gaze-dialogue-item p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+/* =========================================================
+   TIRAGEM SIM OU NÃO (VEREDITO & ATALHO POR NAIPE)
+   ========================================================= */
+.yesno-verdict-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated-solid);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.yesno-verdict-panel.is-yes {
+  border-color: rgba(43, 110, 79, 0.6);
+}
+
+.yesno-verdict-panel.is-maybe {
+  border-color: rgba(201, 155, 59, 0.6);
+}
+
+.yesno-verdict-panel.is-no {
+  border-color: rgba(184, 51, 42, 0.6);
+}
+
+.yesno-verdict-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yesno-verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.yesno-verdict-badge.is-yes {
+  background: rgba(43, 110, 79, 0.22);
+  color: #79d1a6;
+  border: 1px solid rgba(43, 110, 79, 0.55);
+}
+
+:root[data-theme='light'] .yesno-verdict-badge.is-yes {
+  color: #1e573d;
+}
+
+.yesno-verdict-badge.is-maybe {
+  background: rgba(201, 155, 59, 0.2);
+  color: var(--accent-gold);
+  border: 1px solid rgba(201, 155, 59, 0.55);
+}
+
+.yesno-verdict-badge.is-no {
+  background: rgba(184, 51, 42, 0.2);
+  color: #f2847d;
+  border: 1px solid rgba(184, 51, 42, 0.55);
+}
+
+:root[data-theme='light'] .yesno-verdict-badge.is-no {
+  color: #9e241c;
+}
+
+.yesno-verdict-summary {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.yesno-shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-hairline);
+}
+
+.yesno-shortcut-row {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.yesno-shortcut-detail {
+  color: var(--ink-secondary);
+}
+
+.yesno-bias-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* =========================================================
+   BOTÃO DESTRUTIVO SÓLIDO (EXCLUIR CONTA)
+   ========================================================= */
+.btn-danger-solid {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #b8332a;
+  background: #b8332a;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.btn-danger-solid:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-danger-solid:not(:disabled):hover {
+    opacity: 0.92;
+  }
+}
+
 
 
 

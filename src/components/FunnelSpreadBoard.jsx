@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import HoloCard from './HoloCard.jsx';
+import { getCardGaze } from '../utils/marselhaMeta.js';
 
 const FUNNEL_LAYERS = [
   {
@@ -64,6 +65,7 @@ export default function FunnelSpreadBoard({
   slots = [],
   mode = 'virtual',
   allReady = false,
+  showGazeMode = false,
   onRevealCard,
   onOpenPicker,
   onInspectSlot,
@@ -201,6 +203,14 @@ export default function FunnelSpreadBoard({
                     <RotateCw size={10} /> Inv.
                   </span>
                 )}
+                {showGazeMode && (() => {
+                  const gaze = getCardGaze(slot.card, Boolean(slot.reversed));
+                  return (
+                    <span className={`gaze-pill is-${gaze.dir}`} title={gaze.label}>
+                      {gaze.arrow} {gaze.dir === 'left' ? 'Passado' : gaze.dir === 'right' ? 'Futuro' : gaze.dir === 'front' ? 'Frente' : 'Símbolo'}
+                    </span>
+                  );
+                })()}
                 {mode === 'physical' && (
                   <button
                     type="button"

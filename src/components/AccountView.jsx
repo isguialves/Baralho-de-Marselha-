@@ -63,6 +63,7 @@ export default function AccountView({
   onOpenWelcomeGuide,
   onOpenSpreadsGuide,
   onResetApp,
+  onDeleteAccount,
   onNotify,
 }) {
   const [draftKey, setDraftKey] = useState(apiKey || '');
@@ -72,6 +73,8 @@ export default function AccountView({
   const [exportBusy, setExportBusy] = useState(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const importInputRef = useRef(null);
   const [offlineStatus, setOfflineStatus] = useState({
     supported: true,
@@ -668,7 +671,7 @@ export default function AccountView({
                 <BookOpen size={18} />
               </span>
               <div className="settings-pref-text">
-                <div className="settings-pref-title">Guia das 6 Tiragens Clássicas</div>
+                <div className="settings-pref-title">Guia das Tiragens Clássicas</div>
                 <div className="settings-pref-sub">
                   Diagramas, posições na mesa e quando usar cada método
                 </div>
@@ -698,25 +701,40 @@ export default function AccountView({
           </div>
         </section>
 
-        {/* 6. Resetar Aplicativo */}
-        {onResetApp && (
-          <section className="account-card account-danger-card" aria-label="Resetar aplicativo">
+        {/* 6. Resetar Aplicativo & Excluir Conta */}
+        {(onResetApp || (user && onDeleteAccount)) && (
+          <section className="account-card account-danger-card" aria-label="Zona de privacidade e exclusão">
             <div className="account-section-head">
               <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-                REINICIAR DADOS LOCAIS
+                REINICIAR OU EXCLUIR DADOS
               </span>
             </div>
             <p className="account-profile-sub" style={{ marginTop: 0, marginBottom: 14 }}>
-              Restaure o Lâmina ao estado inicial neste dispositivo, apagando preferências, chave local, progresso de estudos offline e cache de mídia.
+              Você pode limpar apenas os dados deste dispositivo ou excluir permanentemente sua conta e todos os registros salvos no servidor.
             </p>
-            <button
-              type="button"
-              className="btn-danger-outline"
-              onClick={() => setResetConfirmOpen(true)}
-            >
-              <Trash2 size={16} aria-hidden="true" />
-              <span>Resetar o aplicativo</span>
-            </button>
+            <div className="actions-row" style={{ marginTop: 0, gap: 10 }}>
+              {onResetApp && (
+                <button
+                  type="button"
+                  className="btn-danger-outline"
+                  onClick={() => setResetConfirmOpen(true)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                  <span>Resetar dados locais</span>
+                </button>
+              )}
+              {user && onDeleteAccount && (
+                <button
+                  type="button"
+                  className="btn-danger-solid"
+                  disabled={!isOnline}
+                  onClick={() => setDeleteConfirmOpen(true)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                  <span>{isOnline ? 'Excluir conta e dados do servidor' : 'Excluir conta (requer internet)'}</span>
+                </button>
+              )}
+            </div>
           </section>
         )}
       </div>
@@ -725,9 +743,9 @@ export default function AccountView({
         isOpen={resetConfirmOpen}
         danger
         busy={resetBusy}
-        title="Resetar o aplicativo?"
+        title="Resetar dados locais?"
         description="Tem certeza? Ao confirmar, o Lâmina voltará ao estado inicial neste dispositivo. Veja exatamente o que será excluído:"
-        confirmLabel="Sim, resetar tudo"
+        confirmLabel="Sim, resetar local"
         cancelLabel="Cancelar"
         onCancel={() => {
           if (!resetBusy) setResetConfirmOpen(false);
@@ -745,7 +763,7 @@ export default function AccountView({
         <ul className="reset-impact-list">
           <li>Preferências salvas (tema, cartas invertidas, som 8D e animações)</li>
           <li>Chave pessoal da IA (Gemini) guardada neste aparelho</li>
-          <li>Lâmina do Dia atual e tiragem em andamento</li>
+          <li>Lâmina do Dia atual, Mandala fixada e tiragem em andamento</li>
           <li>Progresso e histórico local de Estudos</li>
           <li>Cache offline do baralho, sons e aviso do guia inicial</li>
           {user && <li>Sessão Google desconectada neste dispositivo</li>}
@@ -754,6 +772,39 @@ export default function AccountView({
           {user
             ? 'Suas tiragens e dados já sincronizados na nuvem (conta Google) NÃO serão excluídos. Você pode entrar novamente quando quiser.'
             : 'Como você não está conectado a uma conta Google, os dados locais deste dispositivo serão apagados permanentemente.'}
+        </p>
+      </ConfirmDialogSheet>
+
+      <ConfirmDialogSheet
+        isOpen={deleteConfirmOpen}
+        danger
+        busy={deleteBusy}
+        title="Excluir conta e apagar tudo do servidor?"
+        description="Esta ação é irreversível. Todos os seus dados armazenados nos servidores do Lâmina e neste aparelho serão removidos permanentemente:"
+        confirmLabel="Excluir conta permanentemente"
+        cancelLabel="Cancelar"
+        onCancel={() => {
+          if (!deleteBusy) setDeleteConfirmOpen(false);
+        }}
+        onConfirm={async () => {
+          setDeleteBusy(true);
+          try {
+            const ok = await onDeleteAccount?.();
+            if (ok) setDeleteConfirmOpen(false);
+          } finally {
+            setDeleteBusy(false);
+          }
+        }}
+      >
+        <ul className="reset-impact-list">
+          <li>Todas as {readingsCount} tiragens do seu Diário na nuvem (Firestore)</li>
+          <li>Seu progresso de Estudos, ofensiva e níveis desbloqueados na nuvem</li>
+          <li>Sua chave Gemini e Lâmina do Dia salvas na nuvem</li>
+          <li>Seu cadastro de autenticação no Firebase Auth ({user?.email})</li>
+          <li>Todos os dados e caches locais deste dispositivo</li>
+        </ul>
+        <p className="reset-impact-note">
+          Por segurança do Google, pode ser solicitado confirmar seu login no popup antes da exclusão definitiva. Exporte seu backup JSON antes se quiser guardar uma cópia.
         </p>
       </ConfirmDialogSheet>
     </main>

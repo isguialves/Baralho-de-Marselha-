@@ -27,6 +27,7 @@ import {
   User,
   WifiOff,
   FileDown,
+  Pin,
   X,
 } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -35,6 +36,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   setDoc,
@@ -47,11 +49,17 @@ import {
   handleFirestoreError,
   signInWithGoogle,
   signOutUser,
+  deleteCurrentUserAccount,
   isEmbeddedPreview,
   getStandaloneUrl,
 } from './firebase.js';
 import { CARDS, SUITS } from './data/deckData.js';
 import { SPREADS, MANUAL_NOTES } from './data/spreads.js';
+import {
+  analyzeGazeDialogue,
+  evaluateYesNoReading,
+  getCardGaze,
+} from './utils/marselhaMeta.js';
 import MarkdownView from './components/MarkdownView.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import HoloCard from './components/HoloCard.jsx';
@@ -104,6 +112,21 @@ const WELCOME_SEEN_STORAGE = 'lamina_tarot_welcome_seen';
 const ACTIVE_SESSION_STORAGE = 'lamina_tarot_active_session_v1';
 const SPLASH_SEEN_SESSION = 'lamina_tarot_splash_seen_v1';
 const SPREAD_USAGE_STORAGE = 'lamina_tarot_spread_usage_v1';
+const PINNED_MANDALA_STORAGE = 'lamina_tarot_pinned_mandala_v1';
+
+function loadPinnedMandala() {
+  try {
+    const raw = window.localStorage.getItem(PINNED_MANDALA_STORAGE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.cards) && parsed.cards.length >= 13) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function loadSpreadUsage() {
   try {
@@ -220,6 +243,14 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
       '4) O Peso — quantos Arcanos Maiores e quais Naipes apareceram?',
       '5) O Detalhe — qual símbolo sutil das gravuras de Marselha revela a chave final?'
     );
+  } else if (spread.id === 'sim-ou-nao') {
+    lines.push(
+      '',
+      'Siga o método da Tiragem de Sim ou Não (1 carta para resposta rápida ou 3 cartas por maioria):',
+      '1) Indique a tendência principal (Sim, Não ou Talvez/Depende) considerando o significado no contexto da pergunta.',
+      '2) Traga também o atalho por naipe/energia (Copas = sim fluido, Ouros = sim com esforço, Paus = talvez/depende de ação, Espadas = não/resistência, Maiores = fatores fora do controle).',
+      '3) Feche com uma condição prática e um conselho claro.'
+    );
   }
   if (dominantSuit) {
     lines.push('', `Família predominante (${dominantSuit.pt}): ${dominantSuit.inReading}`);
@@ -238,6 +269,11 @@ export default function App() {
   const [mandalaMajorOnly, setMandalaMajorOnly] = useState(() =>
     typeof initialSession?.mandalaMajorOnly === 'boolean' ? initialSession.mandalaMajorOnly : true
   );
+  const [yesNoCardCount, setYesNoCardCount] = useState(() =>
+    initialSession?.yesNoCardCount === 3 ? 3 : 1
+  );
+  const [showGazeMode, setShowGazeMode] = useState(false);
+  const [pinnedMandala, setPinnedMandala] = useState(() => loadPinnedMandala());
 
   // Optional Reversed Cards (OFF by default for beginners)
   const [reversalsEnabled, setReversalsEnabled] = useState(() => {
@@ -402,8 +438,23 @@ export default function App() {
     [selectedSpreadId]
   );
 
+  const effectiveSpread = useMemo(() => {
+    if (selectedSpread.id === 'sim-ou-nao' && yesNoCardCount === 3) {
+      return {
+        ...selectedSpread,
+        cardCount: 3,
+        positions: [
+          { index: 1, title: 'Tendência 1', en: 'Primeiro sinal da pergunta' },
+          { index: 2, title: 'Confirmação 2', en: 'Segunda lâmina de equilíbrio' },
+          { index: 3, title: 'Desfecho 3', en: 'Terceira lâmina que decide a maioria' },
+        ],
+      };
+    }
+    return selectedSpread;
+  }, [selectedSpread, yesNoCardCount]);
+
   const isMajorOnlySession =
-    selectedSpread.defaultDeckScope === 'major' && mandalaMajorOnly;
+    effectiveSpread.defaultDeckScope === 'major' && mandalaMajorOnly;
 
   const activeDeck = useMemo(
     () => (isMajorOnlySession ? CARDS.filter((c) => c.suitId === 'major') : CARDS),
@@ -446,6 +497,7 @@ export default function App() {
 
   const sortedSpreads = useMemo(() => {
     const defaultOrder = [
+      'sim-ou-nao',
       'leitura-em-funil',
       'mandala-doze-meses',
       'passado-presente-futuro',
@@ -825,7 +877,7 @@ export default function App() {
     setStoryEverOpened(true);
     setStoryModal({
       open: true,
-      title: `Story · ${selectedSpread.pt}`,
+      title: `Story · ${effectiveSpread.pt}`,
       generating: true,
       imageResult: null,
       error: '',
@@ -833,7 +885,7 @@ export default function App() {
     try {
       const { generateReadingStory } = await import('./utils/storyExporter.js');
       const res = await generateReadingStory({
-        spread: selectedSpread,
+        spread: effectiveSpread,
         question,
         slots,
         dominantSuit,
@@ -841,7 +893,7 @@ export default function App() {
       });
       setStoryModal({
         open: true,
-        title: `Story · ${selectedSpread.pt}`,
+        title: `Story · ${effectiveSpread.pt}`,
         generating: false,
         imageResult: res,
         error: '',
@@ -849,7 +901,7 @@ export default function App() {
     } catch (err) {
       setStoryModal({
         open: true,
-        title: `Story · ${selectedSpread.pt}`,
+        title: `Story · ${effectiveSpread.pt}`,
         generating: false,
         imageResult: null,
         error: err?.message || 'Erro ao gerar a imagem do Story.',
@@ -866,7 +918,7 @@ export default function App() {
     try {
       const { exportSingleReadingPdf } = await import('./utils/readingPdfExporter.js');
       const result = await exportSingleReadingPdf({
-        spread: selectedSpread,
+        spread: effectiveSpread,
         question,
         slots,
         dominantSuit,
@@ -1101,13 +1153,43 @@ export default function App() {
     }
   };
 
-  const handleResetApp = async () => {
+  const handlePinMandala = useCallback(
+    (entry) => {
+      if (!entry || !Array.isArray(entry.cards) || entry.cards.length < 13) return;
+      const payload = {
+        id: entry.id || `local-${Date.now()}`,
+        createdAt: entry.createdAt || new Date().toISOString(),
+        question: entry.question || '',
+        cards: entry.cards.slice(0, 13).map((c) => ({
+          cardId: c.cardId || c.card?.id || '',
+          reversed: Boolean(c.reversed),
+        })),
+      };
+      setPinnedMandala(payload);
+      try {
+        window.localStorage.setItem(PINNED_MANDALA_STORAGE, JSON.stringify(payload));
+      } catch {
+        // Ignore storage restrictions
+      }
+      triggerImmersive('tap', immersiveEnabled);
+      showToast('Mandala fixada na tela inicial (Ritual do Dia 1º)!', 'success');
+    },
+    [immersiveEnabled, showToast]
+  );
+
+  const handleUnpinMandala = useCallback(() => {
+    setPinnedMandala(null);
+    try {
+      window.localStorage.removeItem(PINNED_MANDALA_STORAGE);
+    } catch {
+      // Ignore storage restrictions
+    }
+    showToast('Mandala desfixada da tela inicial.', 'info');
+  }, [showToast]);
+
+  const clearLocalAppState = async () => {
     stopAttuneAudio({ fadeMs: 0 });
     stopCardAmbient({ fadeMs: 0 });
-
-    if (auth.currentUser) {
-      await signOutUser().catch(() => {});
-    }
 
     try {
       const keysToRemove = [];
@@ -1148,6 +1230,9 @@ export default function App() {
     setApiKey('');
     setKeySyncedInCloud(false);
     setDailyCardState(null);
+    setPinnedMandala(null);
+    setShowGazeMode(false);
+    setYesNoCardCount(1);
     setStudyProgress(loadLocalStudyProgress());
     setStudyCloudSynced(false);
     setReadings([]);
@@ -1172,8 +1257,57 @@ export default function App() {
     setActiveTab('reading');
     setWelcomeEverOpened(true);
     setWelcomeOpen(true);
+  };
 
+  const handleResetApp = async () => {
+    if (auth.currentUser) {
+      await signOutUser().catch(() => {});
+    }
+    await clearLocalAppState();
     showToast('Aplicativo resetado com sucesso.', 'info');
+  };
+
+  const handleDeleteAccount = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      showToast('Você precisa estar conectado para excluir sua conta.', 'error');
+      return false;
+    }
+    if (!isOnline) {
+      showToast('Conecte-se à internet para apagar seus dados do servidor.', 'error');
+      return false;
+    }
+
+    try {
+      const uid = currentUser.uid;
+      const readingsSnap = await getDocs(
+        query(collection(db, 'tarotReadings'), where('ownerId', '==', uid))
+      );
+      await Promise.all(readingsSnap.docs.map((d) => deleteDoc(d.ref)));
+      await Promise.all([
+        deleteDoc(doc(db, 'tarotUserSettings', uid)).catch(() => {}),
+        deleteDoc(doc(db, 'tarotStudyProgress', uid)).catch(() => {}),
+      ]);
+      await deleteCurrentUserAccount();
+      await clearLocalAppState();
+      showToast('Conta e todos os dados do servidor excluídos permanentemente.', 'info');
+      return true;
+    } catch (err) {
+      const code = err?.code || '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/popup-blocked'
+      ) {
+        showToast(
+          'Reautenticação cancelada ou bloqueada. Permita o popup do Google para confirmar a exclusão.',
+          'error'
+        );
+      } else {
+        showToast('Não foi possível excluir a conta agora. Tente novamente.', 'error');
+      }
+      return false;
+    }
   };
 
   useEffect(() => {
@@ -1186,6 +1320,7 @@ export default function App() {
             mode,
             selectedSpreadId,
             mandalaMajorOnly,
+            yesNoCardCount,
             question,
             slots,
             aiAnalysis,
@@ -1199,7 +1334,18 @@ export default function App() {
     } catch {
       // Ignore storage quota/restrictions
     }
-  }, [stage, mode, selectedSpreadId, mandalaMajorOnly, question, slots, aiAnalysis, notes, savedId]);
+  }, [
+    stage,
+    mode,
+    selectedSpreadId,
+    mandalaMajorOnly,
+    yesNoCardCount,
+    question,
+    slots,
+    aiAnalysis,
+    notes,
+    savedId,
+  ]);
 
   const resetReading = (targetStep = 'hub') => {
     stopAttuneAudio({ fadeMs: 260 });
@@ -1210,6 +1356,7 @@ export default function App() {
     }
     setStage('setup');
     setSetupStep(targetStep);
+    setShowGazeMode(false);
     setQuestion('');
     setSlots([]);
     setShuffledDeck([]);
@@ -1230,7 +1377,8 @@ export default function App() {
 
   const startReading = (skipRitual = false) => {
     stopAttuneAudio({ fadeMs: 180 });
-    recordSpreadUsage(selectedSpread.id);
+    recordSpreadUsage(effectiveSpread.id);
+    setShowGazeMode(false);
     setAiAnalysis('');
     setAiError('');
     setSavedId(null);
@@ -1238,7 +1386,7 @@ export default function App() {
     setPickerSlotIdx(null);
 
     if (mode === 'physical') {
-      const initialSlots = selectedSpread.positions.map((p) => ({
+      const initialSlots = effectiveSpread.positions.map((p) => ({
         positionTitle: p.title,
         card: null,
         reversed: false,
@@ -1254,7 +1402,7 @@ export default function App() {
     triggerImmersive('shuffle', immersiveEnabled);
 
     if (skipRitual) {
-      const drawn = selectedSpread.positions.map((p, idx) => ({
+      const drawn = effectiveSpread.positions.map((p, idx) => ({
         positionTitle: p.title,
         card: deck[idx],
         reversed: rollReversed(reversalsEnabled),
@@ -1275,6 +1423,7 @@ export default function App() {
     const singleSpread = SPREADS[0];
     stopAttuneAudio({ fadeMs: 180 });
     recordSpreadUsage(singleSpread.id);
+    setShowGazeMode(false);
     setActiveTab('reading');
     setMode('virtual');
     setSelectedSpreadId(singleSpread.id);
@@ -1313,7 +1462,7 @@ export default function App() {
       ...piles[(pileIndex + 2) % 3],
     ];
     setShuffledDeck(reordered);
-    const drawn = selectedSpread.positions.map((p, idx) => ({
+    const drawn = effectiveSpread.positions.map((p, idx) => ({
       positionTitle: p.title,
       card: reordered[idx],
       reversed: rollReversed(reversalsEnabled),
@@ -1358,7 +1507,7 @@ export default function App() {
   const usedCardIds = useMemo(() => Object.keys(usedSlotMap), [usedSlotMap]);
 
   const addClarificationCard = () => {
-    if (selectedSpread.layout === 'mandala-clock' || slots.length >= 12) return;
+    if (effectiveSpread.layout === 'mandala-clock' || slots.length >= 12) return;
     const label = 'Lâmina de Clarificação';
     if (mode === 'physical') {
       const nextIndex = slots.length;
@@ -1415,10 +1564,10 @@ export default function App() {
         headers,
         body: JSON.stringify({
           spread: {
-            id: selectedSpread.id,
-            name: selectedSpread.name,
-            pt: selectedSpread.pt,
-            descriptionPt: selectedSpread.descriptionPt,
+            id: effectiveSpread.id,
+            name: effectiveSpread.name,
+            pt: effectiveSpread.pt,
+            descriptionPt: effectiveSpread.descriptionPt,
           },
           question,
           mode,
@@ -1452,7 +1601,7 @@ export default function App() {
 
   const handleCopyPrompt = async () => {
     const txt = buildCopyPrompt(
-      selectedSpread,
+      effectiveSpread,
       question,
       slots,
       suitsById,
@@ -1488,8 +1637,8 @@ export default function App() {
       const payload = {
         ownerId: currentUser.uid,
         mode,
-        spreadId: selectedSpread.id,
-        spreadName: selectedSpread.pt,
+        spreadId: effectiveSpread.id,
+        spreadName: effectiveSpread.pt,
         question: question.trim().slice(0, 600),
         cards: slots.map((s) => ({
           positionTitle: s.positionTitle.slice(0, 120),
@@ -1522,6 +1671,9 @@ export default function App() {
     if (!auth.currentUser) return;
     try {
       await deleteDoc(doc(db, 'tarotReadings', readingId));
+      if (pinnedMandala?.id === readingId) {
+        handleUnpinMandala();
+      }
       showToast('Tiragem removida do Diário.', 'info');
     } catch (err) {
       showToast('Não foi possível excluir a tiragem agora.', 'error');
@@ -1689,15 +1841,15 @@ export default function App() {
                       {mode === 'physical' ? 'MODO // BARALHO FÍSICO' : 'MODO // TIRAGEM VIRTUAL'}
                     </span>
                     <span className="mono-tag mono-muted">
-                      {String(selectedSpread.cardCount).padStart(2, '0')}{' '}
-                      {selectedSpread.cardCount === 1 ? 'LÂMINA' : 'LÂMINAS'}
+                      {String(effectiveSpread.cardCount).padStart(2, '0')}{' '}
+                      {effectiveSpread.cardCount === 1 ? 'LÂMINA' : 'LÂMINAS'}
                       {reversalsEnabled ? ' · INVERTIDAS ATIVAS' : ''}
                     </span>
                   </div>
 
                   <div className="ed-hero-sub-row" style={{ marginTop: 0 }}>
                     <div>
-                      <h1 className="ed-hero-title">{selectedSpread.pt}</h1>
+                      <h1 className="ed-hero-title">{effectiveSpread.pt}</h1>
                       {question.trim() && (
                         <p className="ed-hero-lead" style={{ marginTop: 8, fontStyle: 'italic' }}>
                           “{question.trim()}”
@@ -1706,6 +1858,60 @@ export default function App() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {stage === 'board' &&
+                        allReady &&
+                        slots.length >= 2 &&
+                        effectiveSpread.layout !== 'mandala-clock' && (
+                          <button
+                            type="button"
+                            className={`gyro-pill-btn ${showGazeMode ? 'is-active' : ''}`}
+                            onClick={() => {
+                              triggerImmersive('tap', immersiveEnabled);
+                              setShowGazeMode((v) => !v);
+                            }}
+                          >
+                            <Eye size={15} />
+                            {showGazeMode ? 'Olhares ativos' : 'Diálogo dos Olhares'}
+                          </button>
+                        )}
+                      {stage === 'board' &&
+                        allReady &&
+                        effectiveSpread.id === 'mandala-doze-meses' &&
+                        slots.length >= 13 && (() => {
+                          const currentSig = slots
+                            .slice(0, 13)
+                            .map((s) => `${s.card?.id || ''}:${s.reversed ? '1' : '0'}`)
+                            .join(',');
+                          const pinnedSig = (pinnedMandala?.cards || [])
+                            .slice(0, 13)
+                            .map((c) => `${c.cardId || ''}:${c.reversed ? '1' : '0'}`)
+                            .join(',');
+                          const isPinnedNow = Boolean(pinnedMandala && pinnedSig === currentSig);
+                          return (
+                            <button
+                              type="button"
+                              className={`gyro-pill-btn ${isPinnedNow ? 'is-active' : ''}`}
+                              onClick={() => {
+                                if (isPinnedNow) {
+                                  handleUnpinMandala();
+                                } else {
+                                  handlePinMandala({
+                                    id: savedId || `board-${Date.now()}`,
+                                    createdAt: new Date().toISOString(),
+                                    question: question.trim(),
+                                    cards: slots.slice(0, 13).map((s) => ({
+                                      cardId: s.card?.id || '',
+                                      reversed: Boolean(s.reversed),
+                                    })),
+                                  });
+                                }
+                              }}
+                            >
+                              <Pin size={15} />
+                              {isPinnedNow ? 'Fixada na Home' : 'Fixar na Home (Dia 1º)'}
+                            </button>
+                          );
+                        })()}
                       {stage === 'board' && gyroSupported && (gyroNeedsPermission || gyroActive) && (
                         <button
                           type="button"
@@ -1781,9 +1987,10 @@ export default function App() {
                   >
                     <ReadingHub
                       cards={CARDS}
+                      cardsById={cardsById}
                       spreads={sortedSpreads}
                       spreadUsageCounts={combinedSpreadUsage}
-                      selectedSpread={selectedSpread}
+                      selectedSpread={effectiveSpread}
                       selectedSpreadId={selectedSpreadId}
                       onSelectSpread={setSelectedSpreadId}
                       setupStep={setupStep}
@@ -1796,6 +2003,8 @@ export default function App() {
                       onToggleReversals={toggleReversals}
                       majorOnly={mandalaMajorOnly}
                       onToggleMajorOnly={() => setMandalaMajorOnly((v) => !v)}
+                      yesNoCardCount={yesNoCardCount}
+                      onChangeYesNoCardCount={setYesNoCardCount}
                       manualNote={MANUAL_NOTES.questionTip}
                       onStartReading={startReading}
                       dailyCard={dailyCard}
@@ -1811,6 +2020,17 @@ export default function App() {
                         });
                       }}
                       onShareDailyStory={handleShareDailyStory}
+                      pinnedMandala={pinnedMandala}
+                      onUnpinMandala={handleUnpinMandala}
+                      onInspectPinnedCard={(card, isRev, label) => {
+                        startCardAmbient(card.id, immersiveEnabled);
+                        triggerImmersive('modal', immersiveEnabled);
+                        setInspectItem({
+                          card,
+                          reversed: Boolean(isRev),
+                          positionTitle: `✦ Mandala do Ano · ${label}`,
+                        });
+                      }}
                       onInspectCardFromSearch={(card) => {
                         startCardAmbient(card.id, immersiveEnabled);
                         triggerImmersive('modal', immersiveEnabled);
@@ -1920,7 +2140,7 @@ export default function App() {
                       </span>
                     </div>
 
-                    {selectedSpread.layout === 'mandala-clock' ? (
+                    {effectiveSpread.layout === 'mandala-clock' ? (
                       <MandalaClockBoard
                         slots={slots}
                         mode={mode}
@@ -1940,11 +2160,12 @@ export default function App() {
                         }}
                         onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
                       />
-                    ) : selectedSpread.layout === 'funnel' ? (
+                    ) : effectiveSpread.layout === 'funnel' ? (
                       <FunnelSpreadBoard
                         slots={slots}
                         mode={mode}
                         allReady={allReady}
+                        showGazeMode={showGazeMode}
                         onRevealCard={revealCard}
                         onOpenPicker={(idx) => setPickerSlotIdx(idx)}
                         onInspectSlot={(idx) => {
@@ -2055,6 +2276,24 @@ export default function App() {
                                   <RotateCw size={10} /> Inv.
                                 </span>
                               )}
+                              {showGazeMode && (() => {
+                                const gaze = getCardGaze(slot.card, Boolean(slot.reversed));
+                                return (
+                                  <span
+                                    className={`gaze-pill is-${gaze.dir}`}
+                                    title={gaze.label}
+                                  >
+                                    {gaze.arrow}{' '}
+                                    {gaze.dir === 'left'
+                                      ? 'Passado'
+                                      : gaze.dir === 'right'
+                                      ? 'Futuro'
+                                      : gaze.dir === 'front'
+                                      ? 'Frente'
+                                      : 'Símbolo'}
+                                  </span>
+                                );
+                              })()}
                               {mode === 'physical' && (
                                 <m.button
                                   type="button"
@@ -2074,7 +2313,7 @@ export default function App() {
                     )}
 
                     <div className="actions-row" style={{ justifyContent: 'center', marginBottom: 22 }}>
-                      {allReady && selectedSpread.layout !== 'mandala-clock' && slots.length < 12 && (
+                      {allReady && effectiveSpread.layout !== 'mandala-clock' && slots.length < 12 && (
                         <KineticButton
                           variant="secondary"
                           size="sm"
@@ -2092,6 +2331,80 @@ export default function App() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3 }}
                       >
+                        {effectiveSpread.id === 'sim-ou-nao' && (() => {
+                          const yn = evaluateYesNoReading(slots);
+                          if (!yn) return null;
+                          return (
+                            <section
+                              className={`yesno-verdict-panel is-${yn.tone}`}
+                              aria-label="Tendência Sim ou Não"
+                            >
+                              <div className="yesno-verdict-head">
+                                <span className={`yesno-verdict-badge is-${yn.tone}`}>
+                                  {yn.title}
+                                </span>
+                                <span className="mono-tag mono-muted">
+                                  {slots.length === 1 ? 'RESPOSTA RÁPIDA (1 CARTA)' : 'MAIORIA (3 CARTAS)'}
+                                </span>
+                              </div>
+                              <p className="yesno-verdict-summary">{yn.summary}</p>
+                              <div className="yesno-shortcuts-list">
+                                {yn.perCard.map((item, idx) => (
+                                  <div key={`${item.card.id}-${idx}`} className="yesno-shortcut-row">
+                                    <strong>
+                                      {item.card.pt}
+                                      {item.reversed ? ' (Inv.)' : ''}:
+                                    </strong>{' '}
+                                    <span>{item.suitShortcut.label}</span>
+                                    <span className="yesno-shortcut-detail">
+                                      {' '}— {item.suitShortcut.detail}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                              <p className="yesno-bias-note">
+                                <strong>Evite enviesar:</strong> não existe tabela rígida — leia sempre no contexto da sua pergunta e evite repetir a tiragem logo em seguida por ansiedade.
+                              </p>
+                            </section>
+                          );
+                        })()}
+
+                        {showGazeMode &&
+                          slots.length >= 2 &&
+                          effectiveSpread.layout !== 'mandala-clock' && (() => {
+                            const pairs = analyzeGazeDialogue(slots);
+                            return (
+                              <section
+                                className="gaze-dialogue-panel"
+                                aria-label="Diálogo dos Olhares de Marselha"
+                              >
+                                <span className="section-eyebrow" style={{ marginBottom: 4 }}>
+                                  ESCOLA DE MARSELHA · DIÁLOGO DOS OLHARES
+                                </span>
+                                <h3 className="section-heading" style={{ marginBottom: 6 }}>
+                                  Para onde as figuras olham na mesa
+                                </h3>
+                                <p className="breakdown-text" style={{ margin: '0 0 12px' }}>
+                                  Na tradição clássica de Marselha, olhar à <strong>esquerda (←)</strong> volta-se para o passado ou raízes; à <strong>direita (→)</strong> aponta para o futuro; e de <strong>frente (●)</strong> encara você no presente.
+                                </p>
+                                {pairs.length > 0 ? (
+                                  <div className="gaze-dialogue-list">
+                                    {pairs.map((p, idx) => (
+                                      <div key={idx} className="gaze-dialogue-item">
+                                        <strong>{p.title}</strong>
+                                        <p>{p.text}</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <p className="breakdown-text" style={{ margin: 0 }}>
+                                    As cartas adjacentes nesta mesa são majoritariamente numéricas/simbólicas (sem figuras olhando entre si). Observe a progressão dos números e naipes.
+                                  </p>
+                                )}
+                              </section>
+                            );
+                          })()}
+
                         {dominantSuit && (
                           <div
                             className="dominant-banner"
@@ -2487,6 +2800,9 @@ export default function App() {
                     resetReading('hub');
                     setActiveTab('reading');
                   }}
+                  pinnedMandalaId={pinnedMandala?.id || null}
+                  onPinMandala={handlePinMandala}
+                  onUnpinMandala={handleUnpinMandala}
                   immersiveEnabled={immersiveEnabled}
                   onToggleImmersive={toggleImmersive}
                   cardsById={cardsById}
@@ -2564,6 +2880,7 @@ export default function App() {
                   onOpenWelcomeGuide={openWelcomeGuide}
                   onOpenSpreadsGuide={openSpreadsGuide}
                   onResetApp={handleResetApp}
+                  onDeleteAccount={handleDeleteAccount}
                   onNotify={showToast}
                 />
               </Suspense>

@@ -296,6 +296,38 @@ export const SPREADS = [
       { index: 3, title: 'Desfecho da cena', en: 'Para onde a história caminha e o que se revela' },
     ],
   },
+  {
+    id: 'sim-ou-nao',
+    name: 'Oui ou Non',
+    pt: 'Sim ou Não',
+    cardCount: 1,
+    layout: 'yes-no',
+    supportsYesNoCount: true,
+    allowExtraOptions: false,
+    accentHex: '#22577A',
+    badgePt: '1 ou 3 cartas · Direta',
+    badgeTone: 'popular',
+    whenToUsePt: 'Pergunta fechada e afirmativa',
+    idealForPt:
+      'Formule uma pergunta direta no positivo e tire 1 carta (rápida) ou 3 cartas (confirmação por maioria).',
+    descriptionPt:
+      'Leitura objetiva para perguntas fechadas: avalia a tendência de Sim, Talvez ou Não pelo significado, contexto e energia do naipe.',
+    fullGuidePt:
+      'Formule uma pergunta fechada e afirmativa (ex.: "Devo aceitar esta proposta?"). Evite negações duplas, alternativas ("fico ou vou?") ou prazos vagos. Retire 1 carta para resposta rápida ou 3 cartas para confirmar a tendência por maioria. Não existe uma tabela rígida: cartas de abertura e movimento tendem a Sim; bloqueio ou ruptura tendem a Não; pausa ou reflexão pedem Talvez. Como atalho rápido por naipe: Copas sugere sim fluido, Ouros sim condicionado a esforço, Paus talvez (depende de ação), Espadas não ou resistência, e Arcanos Maiores apontam fatores fora do seu controle. Na variação clássica com baralho físico, também se usa a Contagem de Ases (4 pilhas de até 13 cartas: 4 Ases = sim, 3 = talvez/sim, 2 = difícil, 0–1 = não). Evite repetir a tiragem logo em seguida por ansiedade.',
+    ritualTipPt:
+      'Escreva sua pergunta no positivo ("Devo...", "Vale a pena...") e evite repetir a mesma tiragem logo em seguida se o resultado não agradar.',
+    diagram: {
+      aspectHeight: 155,
+      cards: [
+        { index: 1, x: 26, y: 50 },
+        { index: 2, x: 50, y: 50, dashed: true },
+        { index: 3, x: 74, y: 50, dashed: true },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Resposta direta', en: 'Tendência principal para a sua pergunta fechada' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {

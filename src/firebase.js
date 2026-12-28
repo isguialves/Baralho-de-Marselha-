@@ -1,7 +1,9 @@
 import { initializeApp } from 'firebase/app';
 import {
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
@@ -93,4 +95,20 @@ export async function signInWithGoogle() {
 
 export async function signOutUser() {
   await firebaseSignOut(auth);
+}
+
+export async function deleteCurrentUserAccount() {
+  const current = auth.currentUser;
+  if (!current) return;
+  try {
+    await deleteUser(current);
+  } catch (err) {
+    if (err?.code === 'auth/requires-recent-login') {
+      const provider = new GoogleAuthProvider();
+      await reauthenticateWithPopup(current, provider);
+      await deleteUser(current);
+    } else {
+      throw err;
+    }
+  }
 }

@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   LogIn,
+  Pin,
   RefreshCw,
   RotateCw,
   Sparkles,
@@ -65,6 +66,9 @@ export default function JournalView({
   onExportPdf,
   onImportJson,
   onStartReading,
+  pinnedMandalaId = null,
+  onPinMandala,
+  onUnpinMandala,
   immersiveEnabled = true,
   onToggleImmersive,
   cardsById,
@@ -73,7 +77,7 @@ export default function JournalView({
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [inspectItem, setInspectItem] = useState(null);
-  const [podiumScope, setPodiumScope] = useState('all');
+  const [podiumScope, setPodiumScope] = useState('all'); // '30d' | 'year' | 'all'
   const [exportBusy, setExportBusy] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const importInputRef = useRef(null);
@@ -133,30 +137,61 @@ export default function JournalView({
     }
   };
 
-  // Top 3 most drawn Marseille families (Major Arcana + 4 Suits)
-  const suitStats = useMemo(() => {
-    const source = podiumScope === 'recent' ? readings.slice(0, 7) : readings;
-    const counts = {};
+  // Espelho do Diário: Cartas Perseguidoras (Top 3) + Balanço dos 5 Elementos/Famílias
+  const mirrorStats = useMemo(() => {
+    const now = Date.now();
+    const currentYear = new Date().getFullYear();
+    const source = readings.filter((entry) => {
+      if (podiumScope === 'all') return true;
+      const ts = entry?.createdAt ? new Date(entry.createdAt).getTime() : 0;
+      if (!ts || Number.isNaN(ts)) return false;
+      if (podiumScope === '30d') return now - ts <= 30 * 24 * 60 * 60 * 1000;
+      if (podiumScope === 'year') return new Date(ts).getFullYear() === currentYear;
+      return true;
+    });
+
+    const suitCounts = { major: 0, wands: 0, cups: 0, swords: 0, coins: 0 };
+    const cardCounts = {};
     let totalCards = 0;
+
     for (const entry of source) {
       for (const item of entry.cards || []) {
-        const sid = item.suitId || cardsById[item.cardId]?.suitId;
-        if (sid && suitsById[sid]) {
-          counts[sid] = (counts[sid] || 0) + 1;
+        const card = item?.cardId ? cardsById[item.cardId] : null;
+        const sid = item?.suitId || card?.suitId;
+        if (sid && sid in suitCounts) {
+          suitCounts[sid] += 1;
           totalCards += 1;
+        }
+        if (card) {
+          cardCounts[card.id] = (cardCounts[card.id] || 0) + 1;
         }
       }
     }
-    if (totalCards === 0) return [];
-    return Object.entries(counts)
+
+    const stalkerCards = Object.entries(cardCounts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([suitId, count], idx) => ({
-        rank: idx + 1,
+      .map(([cardId, count]) => ({
+        card: cardsById[cardId],
+        count,
+      }))
+      .filter((x) => x.card);
+
+    const elementalBalance = Object.entries(suitCounts)
+      .map(([suitId, count]) => ({
         suit: suitsById[suitId],
         count,
-        pct: Math.round((count / totalCards) * 100),
-      }));
+        pct: totalCards > 0 ? Math.round((count / totalCards) * 100) : 0,
+      }))
+      .filter((x) => x.suit)
+      .sort((a, b) => b.count - a.count);
+
+    return {
+      readingCount: source.length,
+      totalCards,
+      stalkerCards,
+      elementalBalance,
+    };
   }, [readings, podiumScope, cardsById, suitsById]);
 
   return (
@@ -193,39 +228,30 @@ export default function JournalView({
 
           {user && readings.length > 0 && (
             <div className="journal-header-actions">
-              <div className="ed-segmented" style={{ maxWidth: 260 }} role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={podiumScope === 'all'}
-                  className={`ed-segmented-btn ${podiumScope === 'all' ? 'active' : ''}`}
-                  onClick={() => setPodiumScope('all')}
-                >
-                  {podiumScope === 'all' && (
-                    <m.span
-                      layoutId="journal-scope-pill"
-                      className="ed-segmented-thumb"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    />
-                  )}
-                  Geral
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={podiumScope === 'recent'}
-                  className={`ed-segmented-btn ${podiumScope === 'recent' ? 'active' : ''}`}
-                  onClick={() => setPodiumScope('recent')}
-                >
-                  {podiumScope === 'recent' && (
-                    <m.span
-                      layoutId="journal-scope-pill"
-                      className="ed-segmented-thumb"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    />
-                  )}
-                  Recentes
-                </button>
+              <div className="ed-segmented" style={{ maxWidth: 300 }} role="tablist" aria-label="Período do Espelho do Diário">
+                {[
+                  { id: '30d', label: '30 dias' },
+                  { id: 'year', label: 'Este ano' },
+                  { id: 'all', label: 'Tudo' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={podiumScope === tab.id}
+                    className={`ed-segmented-btn ${podiumScope === tab.id ? 'active' : ''}`}
+                    onClick={() => setPodiumScope(tab.id)}
+                  >
+                    {podiumScope === tab.id && (
+                      <m.span
+                        layoutId="journal-scope-pill"
+                        className="ed-segmented-thumb"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      />
+                    )}
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
               {(onExportJson || onExportPdf || onImportJson) && (
@@ -272,53 +298,81 @@ export default function JournalView({
           )}
         </div>
 
-        {user && suitStats.length > 0 && (
-          <div className="podium-list" aria-label="Arcanos e naipes mais frequentes no seu diário">
-            {suitStats.map((stat, idx) => {
-              const pal = SUIT_BAR_PALETTE[stat.suit.id] || {
-                bg: stat.suit.hex,
-                ink: '#FFFFFF',
-                pillBg: 'rgba(255,255,255,0.2)',
-                border: 'transparent',
-              };
-              const barWidth = `${Math.max(44, Math.min(76, 36 + stat.pct))}%`;
-              return (
-                <m.div
-                  key={stat.suit.id}
-                  className="podium-row"
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.06, duration: 0.25 }}
-                >
-                  <m.div
-                    className="podium-fill"
-                    initial={{ width: '40%' }}
-                    animate={{ width: barWidth }}
-                    transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-                    style={{
-                      background: pal.bg,
-                      color: pal.ink,
-                      border: `1.5px solid ${pal.border}`,
+        {user && mirrorStats.totalCards > 0 && (
+          <div className="journal-mirror-grid" aria-label="Espelho do Diário">
+            {/* Cartas Perseguidoras (Top 3 mais recorrentes) */}
+            <div className="journal-mirror-card">
+              <div className="journal-mirror-head">
+                <span className="mono-tag">ESPELHO · CARTAS RECORRENTES</span>
+                <span className="mono-tag mono-muted">
+                  {mirrorStats.readingCount} {mirrorStats.readingCount === 1 ? 'tiragem' : 'tiragens'}
+                </span>
+              </div>
+              <div className="stalker-cards-row">
+                {mirrorStats.stalkerCards.map((item, idx) => (
+                  <button
+                    key={item.card.id}
+                    type="button"
+                    className="stalker-card-btn"
+                    onClick={() => {
+                      startCardAmbient(item.card.id, immersiveEnabled);
+                      triggerImmersive('modal', immersiveEnabled);
+                      setInspectItem({
+                        card: item.card,
+                        reversed: false,
+                        positionTitle: `Carta Recorrente #${idx + 1} · ${item.count}×`,
+                      });
                     }}
                   >
-                    <span className="podium-rank" style={{ background: pal.pillBg }}>
-                      <Trophy size={11} style={{ display: 'inline', marginRight: 3, verticalAlign: '-1px' }} />
-                      0{stat.rank}
-                    </span>
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {stat.suit.pt}
-                    </span>
-                  </m.div>
+                    <div className="stalker-card-thumb">
+                      <HoloCard card={item.card} compact />
+                    </div>
+                    <span className="stalker-card-badge">{item.count}×</span>
+                    <strong className="stalker-card-name">{item.card.pt}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                  <div className="podium-right">
-                    <span className="podium-count-pill">
-                      {stat.count} {stat.count === 1 ? 'lâmina' : 'lâminas'}
-                    </span>
-                    <span className="podium-pct-badge">{stat.pct}%</span>
-                  </div>
-                </m.div>
-              );
-            })}
+            {/* Balanço dos 5 Elementos / Famílias */}
+            <div className="journal-mirror-card">
+              <div className="journal-mirror-head">
+                <span className="mono-tag">BALANÇO DOS 5 ELEMENTOS</span>
+                <span className="mono-tag mono-muted">{mirrorStats.totalCards} lâminas</span>
+              </div>
+              <div className="elemental-balance-list">
+                {mirrorStats.elementalBalance.map((stat) => {
+                  const pal = SUIT_BAR_PALETTE[stat.suit.id] || { bg: stat.suit.hex };
+                  return (
+                    <div key={stat.suit.id} className="elemental-balance-row">
+                      <div className="elemental-balance-meta">
+                        <span className="elemental-balance-name">
+                          <span
+                            className="color-dot"
+                            style={{ background: pal.bg }}
+                            aria-hidden="true"
+                          />
+                          <strong>{stat.suit.pt}</strong>
+                          <small>{stat.suit.element.split('·')[0].trim()}</small>
+                        </span>
+                        <span className="elemental-balance-pct">
+                          {stat.count} · {stat.pct}%
+                        </span>
+                      </div>
+                      <div className="elemental-balance-track">
+                        <div
+                          className="elemental-balance-fill"
+                          style={{
+                            width: `${Math.max(stat.pct, stat.count > 0 ? 4 : 0)}%`,
+                            background: pal.bg,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
       </section>
@@ -365,7 +419,7 @@ export default function JournalView({
                   className="btn-secondary"
                   style={{ textDecoration: 'none', width: '100%' }}
                 >
-                  Open in Browser to Sign In <ExternalLink size={15} />
+                  Abrir no navegador para entrar <ExternalLink size={15} />
                 </a>
               )}
             </div>
@@ -391,6 +445,9 @@ export default function JournalView({
               {readings.map((entry) => {
                 const isExpanded = expandedId === entry.id;
                 const domSuit = entry.dominantSuitId ? suitsById[entry.dominantSuitId] : null;
+                const isMandalaEntry =
+                  entry.spreadId === 'mandala-doze-meses' && (entry.cards?.length || 0) >= 13;
+                const isPinned = isMandalaEntry && pinnedMandalaId === entry.id;
                 return (
                   <m.article
                     key={entry.id}
@@ -424,6 +481,28 @@ export default function JournalView({
                           <p className="breakdown-text" style={{ margin: '4px 0 0', fontStyle: 'italic' }}>
                             “{entry.question}”
                           </p>
+                        )}
+                        {isMandalaEntry && (onPinMandala || onUnpinMandala) && (
+                          <button
+                            type="button"
+                            className={`btn-ghost journal-pin-btn ${isPinned ? 'is-pinned' : ''}`}
+                            onClick={() => {
+                              triggerImmersive('tap', immersiveEnabled);
+                              if (isPinned) {
+                                onUnpinMandala?.();
+                              } else {
+                                onPinMandala?.({
+                                  id: entry.id,
+                                  createdAt: entry.createdAt,
+                                  question: entry.question || '',
+                                  cards: entry.cards,
+                                });
+                              }
+                            }}
+                          >
+                            <Pin size={13} />
+                            <span>{isPinned ? 'Fixada na Home (Dia 1º)' : 'Fixar na Home (Dia 1º)'}</span>
+                          </button>
                         )}
                       </div>
 
