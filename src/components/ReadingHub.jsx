@@ -63,6 +63,7 @@ const FEATURED_SPREAD_IDS = [
 export default function ReadingHub({
   cards,
   spreads,
+  spreadUsageCounts = {},
   selectedSpread,
   selectedSpreadId,
   onSelectSpread,
@@ -89,16 +90,18 @@ export default function ReadingHub({
 }) {
   const [showAllSpreads, setShowAllSpreads] = useState(false);
 
-  const featuredSpreads = FEATURED_SPREAD_IDS
-    .map((id) => spreads.find((s) => s.id === id))
-    .filter(Boolean);
+  // Os 3 primeiros métodos já chegam ordenados por uso (mais usados primeiro)
+  const featuredSpreads = spreads.slice(0, 3);
 
   const trimmedQ = (question || '').trim();
   const countLabel = (sp) =>
     `${sp.cardCount} ${sp.cardCount === 1 ? 'carta' : 'cartas'}`;
 
-  const handlePickSpread = (spreadId) => {
+  const handlePickSpread = (spreadId, { keepQuestion = false } = {}) => {
     onTapFeedback?.();
+    if (!keepQuestion && spreadId !== selectedSpreadId) {
+      onChangeQuestion?.('');
+    }
     onSelectSpread?.(spreadId);
     onChangeSetupStep?.('configure');
   };
@@ -216,6 +219,11 @@ export default function ReadingHub({
                           aria-hidden="true"
                         />
                         {countLabel(sp)}
+                        {(spreadUsageCounts[sp.id] || 0) > 0 && (
+                          <span style={{ opacity: 0.72 }}>
+                            · {spreadUsageCounts[sp.id]}×
+                          </span>
+                        )}
                       </span>
                       <ArrowUpRight size={16} className="hub-spread-arrow" aria-hidden="true" />
                     </div>
@@ -319,7 +327,7 @@ export default function ReadingHub({
                   `Leitura da fase ${lunar.namePt}: ${lunar.guidancePt}`
                 );
               }
-              handlePickSpread(found ? found.id : 'cruz-simples');
+              handlePickSpread(found ? found.id : 'cruz-simples', { keepQuestion: true });
             }}
           />
         </m.div>
@@ -393,6 +401,7 @@ export default function ReadingHub({
                 id="reading-question"
                 className="field-textarea"
                 rows={3}
+                autoComplete="off"
                 placeholder="Ex: O que preciso enxergar sobre este ciclo? (opcional)"
                 value={question}
                 maxLength={600}

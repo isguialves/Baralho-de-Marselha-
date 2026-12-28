@@ -8149,13 +8149,31 @@ a:focus-visible,
 
 .mandala-clock-node {
   position: absolute;
-  width: 12.6%;
+  width: 11.4%;
   z-index: 2;
 }
 
 .mandala-clock-node.is-center-node {
-  width: 24.5%;
+  width: 22.5%;
   z-index: 4;
+}
+
+.mandala-labels-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.mandala-pill-float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.22s ease, background-color 0.22s ease;
+}
+
+.mandala-pill-float.is-dimmed {
+  opacity: 0.38;
 }
 
 .mandala-slot-inner {
@@ -8183,18 +8201,19 @@ a:focus-visible,
 
 .mandala-flip-scene {
   width: 100%;
-  aspect-ratio: 1 / 1.72;
+  aspect-ratio: 1 / 1.62;
   perspective: 900px;
   cursor: pointer;
   border-radius: 7px;
-  min-width: 44px;
-  min-height: 68px;
+  min-width: 38px;
+  min-height: 60px;
 }
 
 .mandala-flip-scene.is-center {
   border-radius: 12px;
-  min-width: 82px;
-  min-height: 140px;
+  aspect-ratio: 1 / 1.62;
+  min-width: 78px;
+  min-height: 126px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(226, 189, 106, 0.24);
 }
 

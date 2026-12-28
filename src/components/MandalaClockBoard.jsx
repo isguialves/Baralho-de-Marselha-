@@ -46,7 +46,7 @@ const MONTH_FULL = [
 const LIGHT_CARD_IDS = new Set(['m09', 'm17', 'm18', 'm19']);
 const TURNING_CARD_IDS = new Set(['m12', 'm13', 'm15', 'm16', 'm20']);
 
-function getClockCoords(monthIdx, radiusPct = 40.5) {
+function getClockCoords(monthIdx, radiusPct = 41.5) {
   // 1h = JAN (-60 deg), 3h = MAR (0 deg), 6h = JUN (90 deg), 12h = DEZ (-90 deg)
   const hour = monthIdx + 1;
   const angleDeg = hour * 30 - 90;
@@ -181,23 +181,13 @@ export default function MandalaClockBoard({
                     card={slot.card}
                     reversed={Boolean(slot.reversed)}
                     interactive={isCenter}
-                    compact={!isCenter}
-                    hideLabel
+                    compact
                   />
                 )}
               </div>
             </div>
           </div>
         )}
-
-        <span
-          className={`mandala-month-pill ${isCenter ? 'is-center' : ''} ${
-            isTriadCurrent ? 'is-active' : ''
-          }`}
-        >
-          {isCenter ? (slot?.revealed ? 'ANO' : '1º · ANO') : shortLabel}
-          {slot?.revealed && slot?.reversed ? ' ↓' : ''}
-        </span>
       </div>
     );
   };
@@ -207,8 +197,8 @@ export default function MandalaClockBoard({
     const rays = [];
     for (let i = 0; i < 24; i += 1) {
       const a = (i * 15 * Math.PI) / 180;
-      const inner = 23;
-      const outer = i % 2 === 0 ? 31.5 : 27.5;
+      const inner = 22;
+      const outer = i % 2 === 0 ? 30.5 : 26.5;
       rays.push({
         x1: 50 + inner * Math.cos(a),
         y1: 50 + inner * Math.sin(a),
@@ -248,7 +238,7 @@ export default function MandalaClockBoard({
           <circle
             cx="50"
             cy="50"
-            r="40.5"
+            r="41.5"
             fill="none"
             stroke="var(--mandala-ring-stroke)"
             strokeWidth="0.35"
@@ -258,7 +248,7 @@ export default function MandalaClockBoard({
           <circle
             cx="50"
             cy="50"
-            r="23"
+            r="22"
             fill="none"
             stroke="var(--mandala-gold-stroke)"
             strokeWidth="0.35"
@@ -266,7 +256,7 @@ export default function MandalaClockBoard({
           <circle
             cx="50"
             cy="50"
-            r="21.2"
+            r="20.2"
             fill="none"
             stroke="var(--mandala-ring-stroke)"
             strokeWidth="0.22"
@@ -353,6 +343,38 @@ export default function MandalaClockBoard({
             {renderSlotCard(centerSlot, 12, true)}
           </m.div>
         )}
+
+        {/* Camada superior de rótulos dos meses + ANO (sempre acima de todas as cartas) */}
+        <div className="mandala-labels-overlay" aria-hidden="true">
+          {monthSlots.map((slot, idx) => {
+            const { x, y } = getClockCoords(idx);
+            const isDimmed = highlightedSet && !highlightedSet.has(idx);
+            const isTriadCurrent = typeof focusTarget === 'number' && focusTarget === idx;
+            return (
+              <span
+                key={`mandala-pill-${idx}`}
+                className={`mandala-month-pill mandala-pill-float ${
+                  isTriadCurrent ? 'is-active' : ''
+                } ${isDimmed ? 'is-dimmed' : ''}`}
+                style={{ left: `${x}%`, top: `calc(${y}% + 8.4%)` }}
+              >
+                {MONTH_SHORT[idx]}
+                {slot?.revealed && slot?.reversed ? ' ↓' : ''}
+              </span>
+            );
+          })}
+          {centerSlot && (
+            <span
+              className="mandala-month-pill is-center mandala-pill-float"
+              style={{ left: '50%', top: 'calc(50% + 17.6%)' }}
+            >
+              {centerRevealed && centerSlot?.card
+                ? `ANO · ${centerSlot.card.pt}`
+                : '1º · ANO'}
+              {centerRevealed && centerSlot?.reversed ? ' ↓' : ''}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Explorador Interativo de Tríades (Cartas Vizinhas) */}

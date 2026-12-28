@@ -103,6 +103,18 @@ const REDUCED_MOTION_STORAGE = 'lamina_tarot_reduced_motion';
 const WELCOME_SEEN_STORAGE = 'lamina_tarot_welcome_seen';
 const ACTIVE_SESSION_STORAGE = 'lamina_tarot_active_session_v1';
 const SPLASH_SEEN_SESSION = 'lamina_tarot_splash_seen_v1';
+const SPREAD_USAGE_STORAGE = 'lamina_tarot_spread_usage_v1';
+
+function loadSpreadUsage() {
+  try {
+    const raw = window.localStorage.getItem(SPREAD_USAGE_STORAGE);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 function loadSavedSession() {
   try {
@@ -402,6 +414,57 @@ export default function App() {
     () => (isMajorOnlySession ? SUITS.filter((s) => s.id === 'major') : SUITS),
     [isMajorOnlySession]
   );
+
+  const [spreadUsage, setSpreadUsage] = useState(() => loadSpreadUsage());
+
+  const recordSpreadUsage = useCallback((spreadId) => {
+    if (!spreadId) return;
+    setSpreadUsage((prev) => {
+      const next = { ...prev, [spreadId]: (Number(prev[spreadId]) || 0) + 1 };
+      try {
+        window.localStorage.setItem(SPREAD_USAGE_STORAGE, JSON.stringify(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }, []);
+
+  const combinedSpreadUsage = useMemo(() => {
+    const cloudCounts = {};
+    readings.forEach((r) => {
+      if (r?.spreadId) {
+        cloudCounts[r.spreadId] = (cloudCounts[r.spreadId] || 0) + 1;
+      }
+    });
+    const merged = { ...spreadUsage };
+    Object.entries(cloudCounts).forEach(([id, count]) => {
+      merged[id] = Math.max(Number(merged[id]) || 0, count);
+    });
+    return merged;
+  }, [spreadUsage, readings]);
+
+  const sortedSpreads = useMemo(() => {
+    const defaultOrder = [
+      'leitura-em-funil',
+      'mandala-doze-meses',
+      'passado-presente-futuro',
+      'carta-do-dia',
+      'conselho-rapido',
+      'decisao-a-b',
+      'cruz-simples',
+      'cruz-celta',
+    ];
+    const orderRank = (id) => {
+      const idx = defaultOrder.indexOf(id);
+      return idx === -1 ? 999 : idx;
+    };
+    return [...SPREADS].sort((a, b) => {
+      const diff = (combinedSpreadUsage[b.id] || 0) - (combinedSpreadUsage[a.id] || 0);
+      if (diff !== 0) return diff;
+      return orderRank(a.id) - orderRank(b.id);
+    });
+  }, [combinedSpreadUsage]);
 
   const [setupStep, setSetupStep] = useState('hub');
 
@@ -1088,6 +1151,7 @@ export default function App() {
     setStudyProgress(loadLocalStudyProgress());
     setStudyCloudSynced(false);
     setReadings([]);
+    setSpreadUsage({});
     setQuestion('');
     setNotes('');
     setSlots([]);
@@ -1146,6 +1210,7 @@ export default function App() {
     }
     setStage('setup');
     setSetupStep(targetStep);
+    setQuestion('');
     setSlots([]);
     setShuffledDeck([]);
     setPickerSlotIdx(null);
@@ -1165,6 +1230,7 @@ export default function App() {
 
   const startReading = (skipRitual = false) => {
     stopAttuneAudio({ fadeMs: 180 });
+    recordSpreadUsage(selectedSpread.id);
     setAiAnalysis('');
     setAiError('');
     setSavedId(null);
@@ -1208,9 +1274,11 @@ export default function App() {
   const startQuickSingleCard = () => {
     const singleSpread = SPREADS[0];
     stopAttuneAudio({ fadeMs: 180 });
+    recordSpreadUsage(singleSpread.id);
     setActiveTab('reading');
     setMode('virtual');
     setSelectedSpreadId(singleSpread.id);
+    setQuestion('');
     setAiAnalysis('');
     setAiError('');
     setSavedId(null);
@@ -1713,7 +1781,8 @@ export default function App() {
                   >
                     <ReadingHub
                       cards={CARDS}
-                      spreads={SPREADS}
+                      spreads={sortedSpreads}
+                      spreadUsageCounts={combinedSpreadUsage}
                       selectedSpread={selectedSpread}
                       selectedSpreadId={selectedSpreadId}
                       onSelectSpread={setSelectedSpreadId}
