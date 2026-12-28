@@ -33,6 +33,7 @@ import {
   stopCardAmbient,
   triggerImmersive,
 } from '../utils/immersive.js';
+import { resolveCardForDeck } from '../data/liliferData.js';
 
 const SUIT_BAR_PALETTE = {
   major:  { bg: '#C99B3B', ink: '#17120A', pillBg: 'rgba(23,18,10,0.14)', border: 'transparent' },
@@ -533,7 +534,9 @@ export default function JournalView({
 
                     <div className="journal-mini-cards">
                       {(entry.cards || []).map((item, idx) => {
-                        const c = cardsById[item.cardId];
+                        const c =
+                          resolveCardForDeck(item.cardId, entry.deckId || 'marselha') ||
+                          cardsById[item.cardId];
                         if (!c) return null;
                         return (
                           <m.button
@@ -585,7 +588,9 @@ export default function JournalView({
                         >
                           <div className="breakdown-list" style={{ marginTop: 0 }}>
                             {(entry.cards || []).map((item, idx) => {
-                              const c = cardsById[item.cardId];
+                              const c =
+                                resolveCardForDeck(item.cardId, entry.deckId || 'marselha') ||
+                                cardsById[item.cardId];
                               if (!c) return null;
                               const isRev = Boolean(item.reversed);
                               return (

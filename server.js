@@ -122,11 +122,24 @@ Estruture a resposta em seções limpas com títulos em Markdown (###):
 2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões com a iconografia de Marselha quando enriquecer a compreensão.
 3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
 
-    const prompt = `Você é um estudioso sensível, claro e acolhedor da tradição clássica do Tarot de Marselha (baralho restaurado CBD de Yoav Ben-Dov, baseado em Nicolas Conver 1760), escrevendo para o aplicativo "Lâmina".
+    const isLilifer = req.body?.deckId === 'lilifer';
+    const deckLabel =
+      req.body?.deckName ||
+      (isLilifer
+        ? 'The Lilifer Tarot (Marion Costentin · 80 cartas, incluindo Lilith e Lúcifer)'
+        : 'Tarot de Marselha (CBD de Yoav Ben-Dov · Nicolas Conver 1760)');
+
+    const prompt = `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
+${
+  isLilifer
+    ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo astrológico, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas).'
+    : 'Nesta sessão o consulente está usando a tradição clássica do Tarot de Marselha.'
+}
 Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").
 
 DADOS DA TIRAGEM:
-- Método clássico: ${spread.pt} (${spread.name})
+- Baralho ativo: ${deckLabel}
+- Método: ${spread.pt} (${spread.name})
 - Descrição do método: ${spread.descriptionPt}
 - Modo: ${mode === 'physical' ? 'Baralho físico registrado no app' : 'Tiragem virtual'}
 - Cartas invertidas na sessão: ${reversalsEnabled ? 'Ativadas' : 'Desativadas (todas na posição normal)'}

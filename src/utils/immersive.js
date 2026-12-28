@@ -791,7 +791,18 @@ function startCardBufferNow(ctx, cardId, loopBuf, token) {
   }
 }
 
-export function preloadCardAmbient(cardId) {
+const AUDIO_CARD_FALLBACK = {
+  m22: 'm17', // Lilith -> A Estrela
+  m23: 'm19', // Lúcifer -> O Sol
+};
+
+function resolveAudioCardId(cardId) {
+  if (!cardId) return null;
+  return AUDIO_CARD_FALLBACK[cardId] || cardId;
+}
+
+export function preloadCardAmbient(rawCardId) {
+  const cardId = resolveAudioCardId(rawCardId);
   if (!cardId || !CARD_AUDIO_LOOP_SEC[cardId]) return;
   if (cardBufferCache.has(cardId)) return;
   const ctx = getAudioCtx();
@@ -805,7 +816,8 @@ export function preloadCardAmbient(cardId) {
  * Never schedules a dead source on a suspended/interrupted iOS AudioContext — queues
  * cleanly and starts the instant ctx.state transitions to 'running'.
  */
-export function startCardAmbient(cardId, enabled) {
+export function startCardAmbient(rawCardId, enabled) {
+  const cardId = resolveAudioCardId(rawCardId);
   if (!enabled || !cardId) return;
   const ctx = unlockWebAudio();
   if (!ctx) return;

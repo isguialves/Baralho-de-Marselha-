@@ -383,6 +383,228 @@ export const SPREADS = [
       { index: 13, shortLabel: 'XIII', isCenter: true, title: 'Síntese da Mandala (Centro)', en: 'Eixo central que integra todas as 12 Casas do ciclo' },
     ],
   },
+  {
+    id: 'lilifer-do-or-dont',
+    name: "Do or Don't",
+    pt: 'Fazer ou Não Fazer',
+    cardCount: 2,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#8A5AD6',
+    badgePt: 'Lilifer · 2 cartas',
+    badgeTone: 'popular',
+    whenToUsePt: 'Decisão rápida e leve do dia a dia',
+    idealForPt:
+      'Tiragem rápida do manual Lilifer: coloca lado a lado o que tende a acontecer se você fizer vs. se não fizer.',
+    descriptionPt:
+      'Duas lâminas diretas para comparar com leveza e discernimento os desdobramentos de agir ou não agir.',
+    fullGuidePt:
+      'Criada no manual do The Lilifer Tarot para decisões rápidas com espírito de curiosidade e discernimento. A carta 1 mostra o cenário provável se você seguir adiante e fizer; a carta 2 revela o que tende a acontecer se você recuar ou não fizer.',
+    ritualTipPt:
+      'Use com leveza e clareza: defina exatamente qual ação está avaliando antes de virar as duas cartas.',
+    diagram: {
+      aspectHeight: 150,
+      cards: [
+        { index: 1, x: 34, y: 50 },
+        { index: 2, x: 66, y: 50 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Se eu fizer', en: 'O que tende a acontecer se você agir' },
+      { index: 2, title: 'Se eu não fizer', en: 'O que tende a acontecer se você não agir' },
+    ],
+  },
+  {
+    id: 'lilifer-inner-witch',
+    name: 'Inner Witch Spread',
+    pt: 'Bruxa Interior',
+    cardCount: 4,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#B8332A',
+    badgePt: 'Lilifer · 4 cartas',
+    badgeTone: 'recommended',
+    whenToUsePt: 'Reconectar com seu fogo e propósito interior',
+    idealForPt:
+      'Mapa de 4 cartas do manual Lilifer para despertar sua força única: Paixão, Visão, Expressão e Missão.',
+    descriptionPt:
+      'Quatro lâminas em losango para manter o centro e iluminar o fogo criativo e espiritual que anima você.',
+    fullGuidePt:
+      'No manual do The Lilifer Tarot, a palavra "bruxa" representa o fogo interior que anima sua autenticidade. Em 4 posições, a tiragem revela o traço que torna você único (Paixão), como assumir sua sensibilidade como poder (Visão), como expressar sua individualidade no mundo (Expressão) e o seu chamado interior (Missão).',
+    ritualTipPt:
+      'Leia a Paixão (topo) e a Missão (base) juntas como um eixo vertical de propósito.',
+    diagram: {
+      aspectHeight: 205,
+      cards: [
+        { index: 1, x: 50, y: 20 },
+        { index: 2, x: 24, y: 50 },
+        { index: 3, x: 76, y: 50 },
+        { index: 4, x: 50, y: 80 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Paixão', en: 'O que torna você único; a força ou traço que diferencia você' },
+      { index: 2, title: 'Visão', en: 'Como assumir seu poder como ser sensível' },
+      { index: 3, title: 'Expressão', en: 'Como expressar sua individualidade no mundo' },
+      { index: 4, title: 'Missão', en: 'Seu propósito espiritual e chamado interior' },
+    ],
+  },
+  {
+    id: 'lilifer-ancestors',
+    name: 'Light of the Ancestors',
+    pt: 'Luz dos Ancestrais',
+    cardCount: 5,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#C99B3B',
+    badgePt: 'Lilifer · 5 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'Curar padrões herdados e honrar dons familiares',
+    idealForPt:
+      'Tiragem de 5 cartas do Lilifer sobre raízes: ilumina dores herdadas, como curá-las e os talentos que vieram antes de você.',
+    descriptionPt:
+      'Cinco lâminas em cálice que conectam fardos herdados, cura, talentos de linhagem e uma mensagem sábia ancestral.',
+    fullGuidePt:
+      'Inspirada na linhagem que veio antes de nós, esta tiragem do Lilifer Tarot separa o Fardo Herdado (cartas 1 e 2: o padrão/dor trazido pela família e como curá-lo) do Dom Herdado (cartas 3 e 4: o talento recebido de berço e como canalizá-lo em ação significativa), fechando com a carta 5 como mensagem sábia de quem veio antes.',
+    ritualTipPt:
+      'Compare a carta 2 (cura) com a carta 4 (ação): muitas vezes o talento herdado é a chave para transformar a dor antiga.',
+    diagram: {
+      aspectHeight: 210,
+      cards: [
+        { index: 1, x: 18, y: 26 },
+        { index: 2, x: 38, y: 40 },
+        { index: 3, x: 82, y: 26 },
+        { index: 4, x: 62, y: 40 },
+        { index: 5, x: 50, y: 78 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Fardo herdado', en: 'Qual dor ou padrão familiar foi transmitido até você' },
+      { index: 2, title: 'Cura no sangue', en: 'Como curar e ressignificar essa dor herdada' },
+      { index: 3, title: 'Dom herdado', en: 'Qual talento ou força você recebeu da sua linhagem' },
+      { index: 4, title: 'Canalizar o dom', en: 'Como transformar esse dom em ação significativa' },
+      { index: 5, title: 'Mensagem ancestral', en: 'Um conselho sábio daqueles que vieram antes' },
+    ],
+  },
+  {
+    id: 'lilifer-guardians',
+    name: 'Channelling the Guardians',
+    pt: 'Canalizando os Guardiões',
+    cardCount: 5,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#2B6E4F',
+    badgePt: 'Lilifer · 5 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'Ouvir sua intuição superior e proteção',
+    idealForPt:
+      'Ritual seguro de 5 cartas do Lilifer: Aterramento, Escudo, Chamado, Escuta e Gratidão.',
+    descriptionPt:
+      'Cinco lâminas em arco para se aterrar, reconhecer sua proteção ativa e receber uma orientação clara.',
+    fullGuidePt:
+      'No manual do Lilifer Tarot, esta tiragem funciona como um ritual seguro para dialogar com seu eu superior, guias ou intuição profunda. Ela começa pelo seu estado presente (Aterramento), mapeia sua proteção (Escudo), esclarece o pedido (Chamado), traz a mensagem central (Escuta) e mostra como honrar essa orientação na prática (Gratidão).',
+    ritualTipPt:
+      'Respire fundo antes de virar a carta 4 (Escuta) e leve a carta 5 (Gratidão) como um gesto concreto para o seu dia.',
+    diagram: {
+      aspectHeight: 205,
+      cards: [
+        { index: 1, x: 50, y: 22 },
+        { index: 2, x: 24, y: 44 },
+        { index: 3, x: 76, y: 44 },
+        { index: 4, x: 35, y: 78 },
+        { index: 5, x: 65, y: 78 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Aterramento', en: 'Como você está se sentindo exatamente agora' },
+      { index: 2, title: 'Escudo', en: 'Energias protetoras ativas em você neste momento' },
+      { index: 3, title: 'Chamado', en: 'Sua verdadeira intenção ao pedir orientação' },
+      { index: 4, title: 'Escuta', en: 'A mensagem central que você precisa ouvir agora' },
+      { index: 5, title: 'Gratidão', en: 'A melhor forma de aplicar e honrar esta mensagem' },
+    ],
+  },
+  {
+    id: 'lilifer-halloween',
+    name: 'Halloween Year’s End',
+    pt: 'Fim de Ciclo (Halloween)',
+    cardCount: 7,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#8E443D',
+    badgePt: 'Lilifer · 7 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'Encerramento de fase, ano ou equinócio',
+    idealForPt:
+      'Tiragem de 7 cartas do Lilifer para revisar o que termina, o que ainda assombra e o novo caminho que você está tecendo.',
+    descriptionPt:
+      'Sete arquétipos simbólicos (Morte, Travessura, Gostosura, Gato, Fantasma, Aranha e Morcego) para encerrar um ciclo.',
+    fullGuidePt:
+      'Criada no espírito do Halloween, mas perfeita para o fim de qualquer ciclo de vida ou virada de estação. As 7 posições mapeiam o que se encerra (Morte), o que atrapalha (Travessura), as bênçãos disfarçadas (Gostosura), sua maior lição do ano (Gato), os pensamentos insistentes (Fantasma), o futuro que você tece (Aranha) e o medo que resta superar (Morcego).',
+    ritualTipPt:
+      'Observe especialmente a carta 4 (Gato — sua maior sabedoria do ciclo) como âncora para soltar a carta 5 (Fantasma).',
+    diagram: {
+      aspectHeight: 235,
+      cards: [
+        { index: 1, x: 50, y: 18 },
+        { index: 2, x: 26, y: 34 },
+        { index: 3, x: 74, y: 34 },
+        { index: 4, x: 50, y: 50 },
+        { index: 5, x: 26, y: 66 },
+        { index: 6, x: 74, y: 66 },
+        { index: 7, x: 50, y: 84 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Morte', en: 'O que está chegando ao fim; um aspecto que não combina mais com você' },
+      { index: 2, title: 'Travessura', en: 'Influências negativas que continuam atravessando seu caminho' },
+      { index: 3, title: 'Gostosura', en: 'Influências positivas e bênçãos disfarçadas' },
+      { index: 4, title: 'Gato', en: 'Sua sabedoria interior e a maior lição aprendida neste ciclo' },
+      { index: 5, title: 'Fantasma', en: 'O que ainda assombra ou volta em pensamentos insistentes' },
+      { index: 6, title: 'Aranha', en: 'O caminho à frente e a vida que você está tecendo' },
+      { index: 7, title: 'Morcego', en: 'O medo que ainda permanece e pede luz' },
+    ],
+  },
+  {
+    id: 'lilifer-fem-masc',
+    name: 'Feminine & Masculine Self',
+    pt: 'Feminino & Masculino',
+    cardCount: 7,
+    deckTag: 'lilifer',
+    allowExtraOptions: false,
+    accentHex: '#4A6278',
+    badgePt: 'Lilifer · 7 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'Restaurar equilíbrio interno (receptividade e ação)',
+    idealForPt:
+      'Tiragem assinatura do Lilifer (7 cartas) para integrar suas polaridades internas — o que flui e o que está escondido.',
+    descriptionPt:
+      'Sete lâminas que colocam à mesa suas forças receptivas e ativas para restaurar o equilíbrio interior.',
+    fullGuidePt:
+      'O próprio nome Lilifer (união de Lilith e Lúcifer) convida ao equilíbrio entre polaridades. A primeira linha (1 a 3) investiga seu lado feminino/receptivo (expresso, oculto e o reflexo desse desequilíbrio); a segunda linha (4 a 6) investiga seu lado masculino/ativo; e a carta 7 mostra qual área da vida mais se beneficia ao abraçar essas partes ocultas.',
+    ritualTipPt:
+      'Leia a linha 1–3 e a linha 4–6 em paralelo, e veja como a carta 7 integra os dois polos.',
+    diagram: {
+      aspectHeight: 235,
+      cards: [
+        { index: 1, x: 24, y: 22 },
+        { index: 2, x: 50, y: 22 },
+        { index: 3, x: 76, y: 22 },
+        { index: 4, x: 24, y: 52 },
+        { index: 5, x: 50, y: 52 },
+        { index: 6, x: 76, y: 52 },
+        { index: 7, x: 50, y: 84 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Feminino expresso', en: 'Qual parte do seu lado feminino você expressa com facilidade' },
+      { index: 2, title: 'Feminino oculto', en: 'Qual parte do seu lado feminino você tem escondido' },
+      { index: 3, title: 'Reflexo (Feminino)', en: 'Como esse desequilíbrio aparece na sua vida' },
+      { index: 4, title: 'Masculino expresso', en: 'Qual parte do seu lado masculino você expressa com facilidade' },
+      { index: 5, title: 'Masculino oculto', en: 'Qual parte do seu lado masculino você tem escondido' },
+      { index: 6, title: 'Reflexo (Masculino)', en: 'Como esse desequilíbrio aparece na sua vida' },
+      { index: 7, title: 'Área beneficiada', en: 'Qual área da sua vida mais ganha ao acolher suas partes ocultas' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {

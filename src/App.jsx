@@ -54,6 +54,11 @@ import {
   getStandaloneUrl,
 } from './firebase.js';
 import { CARDS, SUITS } from './data/deckData.js';
+import {
+  ALL_CARDS_BY_ID,
+  buildDeckCards,
+  getDeckMeta,
+} from './data/liliferData.js';
 import { SPREADS, MANUAL_NOTES } from './data/spreads.js';
 import {
   analyzeGazeDialogue,
@@ -115,6 +120,7 @@ const SPLASH_SEEN_SESSION = 'lamina_tarot_splash_seen_v1';
 const SPREAD_USAGE_STORAGE = 'lamina_tarot_spread_usage_v1';
 const PINNED_MANDALA_STORAGE = 'lamina_tarot_pinned_mandala_v1';
 const NEW_YEAR_PROMPT_STORAGE = 'lamina_tarot_new_year_prompt_seen_year';
+const ACTIVE_DECK_STORAGE = 'lamina_tarot_active_deck_v1';
 
 function isCircularMandala(layout) {
   return layout === 'mandala-clock' || layout === 'mandala-astro';
@@ -465,13 +471,50 @@ export default function App() {
   const todayLabel = useMemo(() => formatTodayPt(), []);
   const firstName = useMemo(() => getFirstName(user), [user]);
 
+  const [activeDeckId, setActiveDeckId] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_DECK_STORAGE);
+      return saved === 'lilifer' ? 'lilifer' : 'marselha';
+    } catch {
+      return 'marselha';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-deck', activeDeckId);
+    try {
+      window.localStorage.setItem(ACTIVE_DECK_STORAGE, activeDeckId);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [activeDeckId]);
+
+  const activeDeckMeta = useMemo(() => getDeckMeta(activeDeckId), [activeDeckId]);
+  const deckCards = useMemo(() => buildDeckCards(activeDeckId), [activeDeckId]);
+
+  const handleChangeDeckId = useCallback(
+    (nextId) => {
+      const normalized = nextId === 'lilifer' ? 'lilifer' : 'marselha';
+      if (normalized === activeDeckId) return;
+      triggerImmersive('tap', immersiveEnabled);
+      setActiveDeckId(normalized);
+      showToast(
+        normalized === 'lilifer'
+          ? 'Baralho alterado: The Lilifer Tarot (80 lâminas)'
+          : 'Baralho alterado: Tarot de Marselha (78 lâminas)',
+        'info'
+      );
+    },
+    [activeDeckId, immersiveEnabled, showToast]
+  );
+
   const suitsById = useMemo(
     () => Object.fromEntries(SUITS.map((s) => [s.id, s])),
     []
   );
   const cardsById = useMemo(
-    () => Object.fromEntries(CARDS.map((c) => [c.id, c])),
-    []
+    () => Object.fromEntries([...Object.entries(ALL_CARDS_BY_ID), ...deckCards.map((c) => [c.id, c])]),
+    [deckCards]
   );
   const dailyCard = useMemo(
     () => (dailyCardState?.cardId ? cardsById[dailyCardState.cardId] || null : null),
@@ -511,8 +554,8 @@ export default function App() {
     effectiveSpread.defaultDeckScope === 'major' && mandalaMajorOnly;
 
   const activeDeck = useMemo(
-    () => (isMajorOnlySession ? CARDS.filter((c) => c.suitId === 'major') : CARDS),
-    [isMajorOnlySession]
+    () => (isMajorOnlySession ? deckCards.filter((c) => c.suitId === 'major') : deckCards),
+    [isMajorOnlySession, deckCards]
   );
 
   const activeSuits = useMemo(
@@ -550,18 +593,44 @@ export default function App() {
   }, [spreadUsage, readings]);
 
   const sortedSpreads = useMemo(() => {
-    const defaultOrder = [
-      'sim-ou-nao',
-      'leitura-em-funil',
-      'mandala-doze-meses',
-      'mandala-astrologica',
-      'passado-presente-futuro',
-      'carta-do-dia',
-      'conselho-rapido',
-      'decisao-a-b',
-      'cruz-simples',
-      'cruz-celta',
-    ];
+    const defaultOrder =
+      activeDeckId === 'lilifer'
+        ? [
+            'lilifer-inner-witch',
+            'lilifer-do-or-dont',
+            'lilifer-fem-masc',
+            'lilifer-ancestors',
+            'lilifer-guardians',
+            'lilifer-halloween',
+            'sim-ou-nao',
+            'leitura-em-funil',
+            'mandala-doze-meses',
+            'mandala-astrologica',
+            'passado-presente-futuro',
+            'carta-do-dia',
+            'conselho-rapido',
+            'decisao-a-b',
+            'cruz-simples',
+            'cruz-celta',
+          ]
+        : [
+            'sim-ou-nao',
+            'leitura-em-funil',
+            'mandala-doze-meses',
+            'mandala-astrologica',
+            'passado-presente-futuro',
+            'carta-do-dia',
+            'conselho-rapido',
+            'decisao-a-b',
+            'cruz-simples',
+            'cruz-celta',
+            'lilifer-inner-witch',
+            'lilifer-do-or-dont',
+            'lilifer-ancestors',
+            'lilifer-guardians',
+            'lilifer-halloween',
+            'lilifer-fem-masc',
+          ];
     const orderRank = (id) => {
       const idx = defaultOrder.indexOf(id);
       return idx === -1 ? 999 : idx;
@@ -571,7 +640,7 @@ export default function App() {
       if (diff !== 0) return diff;
       return orderRank(a.id) - orderRank(b.id);
     });
-  }, [combinedSpreadUsage]);
+  }, [combinedSpreadUsage, activeDeckId]);
 
   const [setupStep, setSetupStep] = useState('hub');
 
@@ -751,7 +820,7 @@ export default function App() {
   };
 
   const handleDrawDailyCard = () => {
-    const picked = cryptoPick(CARDS);
+    const picked = cryptoPick(deckCards);
     if (!picked) return;
     const isRev = rollReversed(reversalsEnabled);
     const dateKey = getTodayDateKey();
@@ -1488,7 +1557,7 @@ export default function App() {
     setSavedId(null);
     setSaveError('');
     setPickerSlotIdx(null);
-    const deck = cryptoShuffle(CARDS);
+    const deck = cryptoShuffle(deckCards);
     setShuffledDeck(deck);
     triggerImmersive('shuffle', immersiveEnabled);
     setSlots(
@@ -1624,6 +1693,8 @@ export default function App() {
             pt: effectiveSpread.pt,
             descriptionPt: effectiveSpread.descriptionPt,
           },
+          deckId: activeDeckId,
+          deckName: activeDeckMeta.name,
           question,
           mode,
           reversalsEnabled,
@@ -1691,6 +1762,7 @@ export default function App() {
     try {
       const payload = {
         ownerId: currentUser.uid,
+        deckId: activeDeckId,
         mode,
         spreadId: effectiveSpread.id,
         spreadName: effectiveSpread.pt,
@@ -1815,7 +1887,7 @@ export default function App() {
                 {firstName ? `Olá, ${firstName}` : 'Lâmina'}
               </div>
               <div className="ed-brand-date">
-                Marselha · {todayLabel}
+                {activeDeckMeta.shortName} · {todayLabel}
               </div>
             </div>
           </div>
@@ -1823,7 +1895,7 @@ export default function App() {
           <nav className="ed-desktop-nav" aria-label="Navegação principal">
             {[
               { id: 'reading', idx: '01', label: 'Leitura' },
-              { id: 'deck', idx: '02', label: 'Baralho (78)' },
+              { id: 'deck', idx: '02', label: `Baralho (${deckCards.length})` },
               {
                 id: 'journal',
                 idx: '03',
@@ -2041,8 +2113,10 @@ export default function App() {
                     transition={{ duration: 0.2 }}
                   >
                     <ReadingHub
-                      cards={CARDS}
+                      cards={deckCards}
                       cardsById={cardsById}
+                      activeDeckId={activeDeckId}
+                      onChangeDeckId={handleChangeDeckId}
                       spreads={sortedSpreads}
                       spreadUsageCounts={combinedSpreadUsage}
                       selectedSpread={effectiveSpread}
@@ -2113,8 +2187,8 @@ export default function App() {
                     <span className="stage-pill stage-pill-dark">PASSO 01 DE 03</span>
                     <h2 className="screen-heading">
                       {isMajorOnlySession
-                        ? 'Embaralhando os 22 Arcanos Maiores...'
-                        : 'Embaralhando as 78 lâminas...'}
+                        ? `Embaralhando os ${activeDeck.length} Arcanos Maiores...`
+                        : `Embaralhando as ${activeDeck.length} lâminas...`}
                     </h2>
                     <p className="screen-sub" style={{ maxWidth: 460 }}>
                       Respire fundo e mantenha sua pergunta em mente enquanto o baralho de Marselha é embaralhado.
@@ -2797,9 +2871,11 @@ export default function App() {
             >
               <Suspense fallback={lazyFallback}>
                 <DeckExplorer
-                  cards={CARDS}
+                  cards={deckCards}
                   suits={SUITS}
                   spreads={SPREADS}
+                  activeDeckId={activeDeckId}
+                  onChangeDeckId={handleChangeDeckId}
                   immersiveEnabled={immersiveEnabled}
                   onToggleImmersive={toggleImmersive}
                   resetSignal={tabResetSignals.deck}
@@ -2902,6 +2978,8 @@ export default function App() {
                   onSignOut={handleSignOut}
                   theme={theme}
                   onToggleTheme={toggleTheme}
+                  activeDeckId={activeDeckId}
+                  onChangeDeckId={handleChangeDeckId}
                   reversalsEnabled={reversalsEnabled}
                   onToggleReversals={toggleReversals}
                   immersiveEnabled={immersiveEnabled}

@@ -106,6 +106,8 @@ const ASTRO_MANDALA_QUESTION_PRESETS = [
 export default function ReadingHub({
   cards,
   cardsById = {},
+  activeDeckId = 'marselha',
+  onChangeDeckId,
   spreads,
   spreadUsageCounts = {},
   selectedSpread,
@@ -284,6 +286,41 @@ export default function ReadingHub({
 
           {/* 3. Tiragens Rápidas (Hub) */}
           <section className="hub-spreads-section" aria-label="Escolher tiragem">
+            {onChangeDeckId && (
+              <div className="hub-deck-bar">
+                <div className="hub-deck-bar-text">
+                  <span className="mono-tag">BARALHO ATIVO</span>
+                  <strong>
+                    {activeDeckId === 'lilifer'
+                      ? 'The Lilifer Tarot (80 lâminas)'
+                      : 'Tarot de Marselha (78 lâminas)'}
+                  </strong>
+                </div>
+                <div className="ed-segmented hub-deck-switch" role="tablist" aria-label="Escolher baralho">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeDeckId === 'marselha'}
+                    className={`ed-segmented-btn ${activeDeckId === 'marselha' ? 'active' : ''}`}
+                    onClick={() => onChangeDeckId('marselha')}
+                  >
+                    {activeDeckId === 'marselha' && <span className="ed-segmented-thumb" />}
+                    Marselha · 78
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeDeckId === 'lilifer'}
+                    className={`ed-segmented-btn ${activeDeckId === 'lilifer' ? 'active' : ''}`}
+                    onClick={() => onChangeDeckId('lilifer')}
+                  >
+                    {activeDeckId === 'lilifer' && <span className="ed-segmented-thumb" />}
+                    Lilifer · 80
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="hub-section-head">
               <div>
                 <span className="section-eyebrow" style={{ marginBottom: 4 }}>
@@ -629,16 +666,24 @@ export default function ReadingHub({
                   <div className="reversal-inline-text">
                     <span className="reversal-inline-title">
                       <Sparkles size={14} />
-                      Apenas os 22 Arcanos Maiores
+                      {activeDeckId === 'lilifer'
+                        ? 'Apenas os 24 Arcanos Maiores (+ Lilith & Lúcifer)'
+                        : 'Apenas os 22 Arcanos Maiores'}
                     </span>
                     <span className="reversal-inline-sub">
                       {majorOnly
-                        ? 'Tradicional da Mandala: sorteia 13 dos 22 Arcanos Maiores'
-                        : 'Baralho completo: inclui Arcanos Maiores e Menores (78 cartas)'}
+                        ? activeDeckId === 'lilifer'
+                          ? 'Sorteia 13 dos 24 Arcanos Maiores e Princípios do Lilifer'
+                          : 'Tradicional da Mandala: sorteia 13 dos 22 Arcanos Maiores'
+                        : `Baralho completo: inclui Arcanos Maiores e Menores (${cards.length} cartas)`}
                     </span>
                   </div>
                   <span className={`settings-toggle-pill ${majorOnly ? 'is-on' : ''}`}>
-                    {majorOnly ? '22 Maiores' : '78 Cartas'}
+                    {majorOnly
+                      ? activeDeckId === 'lilifer'
+                        ? '24 Maiores'
+                        : '22 Maiores'
+                      : `${cards.length} Cartas`}
                   </span>
                 </button>
               )}

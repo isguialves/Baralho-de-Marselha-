@@ -55,6 +55,8 @@ export default function DeckExplorer({
   cards,
   suits,
   spreads = [],
+  activeDeckId = 'marselha',
+  onChangeDeckId,
   immersiveEnabled = true,
   onToggleImmersive,
   onSelectSpread,
@@ -98,7 +100,7 @@ export default function DeckExplorer({
         card.name.toLowerCase().includes(q) ||
         card.suitPt.toLowerCase().includes(q) ||
         card.element.toLowerCase().includes(q) ||
-        card.numeral.toLowerCase().includes(q) ||
+        (card.numeral || '').toLowerCase().includes(q) ||
         (card.keywords || []).some((k) => k.toLowerCase().includes(q)) ||
         card.meaning.toLowerCase().includes(q)
       );
@@ -114,13 +116,52 @@ export default function DeckExplorer({
       <section aria-label="Galeria do Baralho">
         <div className="ed-hero-block">
           <div className="ed-hero-meta-row">
-            <span className="mono-tag">02 // CBD TAROT · NICOLAS CONVER 1760 (YOAV BEN-DOV)</span>
+            <span className="mono-tag">
+              {activeDeckId === 'lilifer'
+                ? '02 // THE LILIFER TAROT · MARION COSTENTIN (80 LÂMINAS)'
+                : '02 // CBD TAROT · NICOLAS CONVER 1760 (YOAV BEN-DOV)'}
+            </span>
             <span className="mono-tag mono-muted">
               {String(filteredCards.length).padStart(2, '0')} / {String(cards.length).padStart(2, '0')} EXIBIDAS
             </span>
           </div>
+
+          {onChangeDeckId && (
+            <div className="hub-deck-bar" style={{ marginTop: 10 }}>
+              <div className="ed-segmented" style={{ maxWidth: 320 }} role="tablist" aria-label="Escolher baralho">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDeckId === 'marselha'}
+                  className={`ed-segmented-btn ${activeDeckId === 'marselha' ? 'active' : ''}`}
+                  onClick={() => onChangeDeckId('marselha')}
+                >
+                  {activeDeckId === 'marselha' && <span className="ed-segmented-thumb" />}
+                  Marselha (78)
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDeckId === 'lilifer'}
+                  className={`ed-segmented-btn ${activeDeckId === 'lilifer' ? 'active' : ''}`}
+                  onClick={() => onChangeDeckId('lilifer')}
+                >
+                  {activeDeckId === 'lilifer' && <span className="ed-segmented-thumb" />}
+                  Lilifer (80)
+                </button>
+              </div>
+            </div>
+          )}
           <h1 className="ed-hero-title">
-            Baralho <span className="display-muted">de Marselha</span>
+            {activeDeckId === 'lilifer' ? (
+              <>
+                The Lilifer <span className="display-muted">Tarot</span>
+              </>
+            ) : (
+              <>
+                Baralho <span className="display-muted">de Marselha</span>
+              </>
+            )}
           </h1>
           <div className="ed-hero-sub-row">
             <p className="ed-hero-lead">

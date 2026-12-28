@@ -42,6 +42,8 @@ export default function AccountView({
   onSignOut,
   theme = 'dark',
   onToggleTheme,
+  activeDeckId = 'marselha',
+  onChangeDeckId,
   reversalsEnabled = false,
   onToggleReversals,
   immersiveEnabled = true,
@@ -305,6 +307,33 @@ export default function AccountView({
           </div>
 
           <div className="settings-pref-grid">
+            {onChangeDeckId && (
+              <button
+                type="button"
+                className="settings-pref-row"
+                onClick={() => onChangeDeckId(activeDeckId === 'lilifer' ? 'marselha' : 'lilifer')}
+              >
+                <span className="settings-pref-icon">
+                  <Sparkles size={18} />
+                </span>
+                <div className="settings-pref-text">
+                  <div className="settings-pref-title">
+                    {activeDeckId === 'lilifer'
+                      ? 'The Lilifer Tarot (80 cartas)'
+                      : 'Tarot de Marselha (78 cartas)'}
+                  </div>
+                  <div className="settings-pref-sub">
+                    {activeDeckId === 'lilifer'
+                      ? 'Aquarela autoral com Lilith, Lúcifer, afirmações e 6 tiragens exclusivas'
+                      : 'Clássico histórico CBD Conver 1760 (toque para alternar para Lilifer)'}
+                  </div>
+                </div>
+                <span className={`settings-toggle-pill ${activeDeckId === 'lilifer' ? 'is-on' : ''}`}>
+                  {activeDeckId === 'lilifer' ? 'Lilifer · 80' : 'Marselha · 78'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               className="settings-pref-row"
@@ -442,8 +471,11 @@ export default function AccountView({
               <span>Atribuição Histórica &amp; Privacidade</span>
             </div>
             <p>
-              <strong>Baralho:</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
+              <strong>Baralho 1 (Marselha):</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
               <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>.
+            </p>
+            <p>
+              <strong>Baralho 2 (Lilifer · uso pessoal):</strong> <em>The Lilifer Tarot</em> © 2023 Marion Costentin / Little Darkness (80 lâminas autorais, incluindo Lilith &amp; Lúcifer e 6 tiragens do manual).
             </p>
             <p>
               <strong>Verso das cartas:</strong> Xilogravura xadrez vermelha original de Nicolas Conver (1760), acervo BnF / Gallica (Domínio Público).

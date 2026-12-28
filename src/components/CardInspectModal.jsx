@@ -300,7 +300,9 @@ export default function CardInspectModal({
                     fontSize: 'var(--text-caption)',
                   }}
                 >
-                  {card.name} · CBD Tarot (Yoav Ben-Dov · Conver 1760 · CC BY 3.0)
+                  {card.deckId === 'lilifer' || card.isLiliferExclusive
+                    ? `${card.name} · The Lilifer Tarot (Marion Costentin)`
+                    : `${card.name} · CBD Tarot (Yoav Ben-Dov · Conver 1760 · CC BY 3.0)`}
                 </div>
               </div>
 
@@ -311,6 +313,34 @@ export default function CardInspectModal({
                       {kw}
                     </span>
                   ))}
+                </div>
+              )}
+
+              {(card.affirmation || card.planet || card.stones || card.herbs) && (
+                <div className="lilifer-meta-box">
+                  <span className="section-eyebrow" style={{ marginBottom: 6 }}>
+                    MANUAL LILIFER · AFIRMAÇÃO &amp; CORRESPONDÊNCIAS
+                  </span>
+                  {card.affirmation && (
+                    <p className="lilifer-affirmation">“{card.affirmation}”</p>
+                  )}
+                  <div className="lilifer-corresp-grid">
+                    {card.liliferElement && (
+                      <span><strong>Elemento:</strong> {card.liliferElement}</span>
+                    )}
+                    {card.planet && (
+                      <span><strong>Planeta:</strong> {card.planet}</span>
+                    )}
+                    {card.zodiac && (
+                      <span><strong>Signo:</strong> {card.zodiac}</span>
+                    )}
+                    {card.stones && (
+                      <span><strong>Pedras:</strong> {card.stones}</span>
+                    )}
+                    {card.herbs && (
+                      <span><strong>Ervas:</strong> {card.herbs}</span>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -338,7 +368,9 @@ export default function CardInspectModal({
                     }`}
                   >
                     <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-                      Leitura Invertida (Opcional)
+                      {card.noReversalEnergy
+                        ? 'Energia Inalterada (Direita ou Invertida)'
+                        : 'Leitura Invertida (Opcional)'}
                     </span>
                     <p className="breakdown-text" style={{ margin: 0 }}>
                       {card.reversedMeaning}
@@ -358,7 +390,12 @@ export default function CardInspectModal({
 
               {card.symbolism && (
                 <p className="tarot-symbolism-note">
-                  <strong>Xilogravura de Marselha:</strong> {card.symbolism}
+                  <strong>
+                    {card.deckId === 'lilifer' || card.isLiliferExclusive
+                      ? 'Simbolismo da lâmina:'
+                      : 'Xilogravura de Marselha:'}
+                  </strong>{' '}
+                  {card.symbolism}
                 </p>
               )}
 
