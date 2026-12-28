@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'motion/react';
 export default function SplashScreen({ open, reducedMotion = false, onFinish }) {
   useEffect(() => {
     if (!open) return undefined;
-    const durationMs = reducedMotion ? 1000 : 5000;
+    const durationMs = reducedMotion ? 1000 : 3000;
     const timer = window.setTimeout(() => {
       onFinish?.();
     }, durationMs);
@@ -17,7 +17,7 @@ export default function SplashScreen({ open, reducedMotion = false, onFinish }) 
         <m.div
           className="app-splash-screen"
           role="presentation"
-          aria-label="Abertura do Lâmina — Tarot de Marselha"
+          aria-label="Abertura do Lâmina"
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -40,13 +40,8 @@ export default function SplashScreen({ open, reducedMotion = false, onFinish }) 
               <img src="/icon.svg" alt="" className="app-splash-icon" />
             </div>
 
-            <div className="app-splash-eyebrow">TAROT DE MARSELHA · 1760</div>
             <h1 className="app-splash-title">Lâmina</h1>
-            <div className="app-splash-rule" aria-hidden="true" />
-            <p className="app-splash-sub">78 xilogravuras históricas em suas mãos</p>
           </m.div>
-
-          <span className="app-splash-skip-hint">Toque para continuar</span>
         </m.div>
       )}
     </AnimatePresence>
