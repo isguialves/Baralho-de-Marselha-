@@ -171,7 +171,7 @@ export const LILIFER_META_BY_ID = {
   },
 };
 
-export const LILIFER_IMAGE_VERSION = 'lil3';
+export const LILIFER_IMAGE_VERSION = 'lil5';
 
 // As 2 cartas exclusivas do The Lilifer Tarot (mantêm a mesma energia direita ou invertida)
 export const LILIFER_EXTRA_CARDS = [
