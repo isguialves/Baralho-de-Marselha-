@@ -123,40 +123,63 @@ ${dominantBlock}
 ${analysisInstructions}`;
 
     const modelsToTry = [
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
-      'gemini-flash-latest',
-      'gemini-flash-lite-latest',
+      { id: 'gemini-2.5-flash', supportsThinkingConfig: true, timeoutMs: 18000 },
+      { id: 'gemini-2.5-flash-lite', supportsThinkingConfig: true, timeoutMs: 12000 },
+      { id: 'gemini-flash-latest', supportsThinkingConfig: false, timeoutMs: 15000 },
+      { id: 'gemini-flash-lite-latest', supportsThinkingConfig: false, timeoutMs: 12000 },
     ];
     let lastErr = 'Não foi possível conectar ao Gemini.';
+    const startedAt = Date.now();
 
     for (const model of modelsToTry) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.72,
-            maxOutputTokens: isMandala || cards.length >= 10 ? 4096 : 2400,
-          },
-        }),
-      });
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig = {
+        temperature: 0.72,
+        maxOutputTokens: isMandala || cards.length >= 10 ? 3200 : 1800,
+      };
+      if (model.supportsThinkingConfig) {
+        // Desativa tokens internos de raciocínio (thinking) para reduzir drasticamente a latência
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(model.timeoutMs),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig,
+          }),
+        });
+      } catch (fetchErr) {
+        const isTimeout = fetchErr?.name === 'TimeoutError' || fetchErr?.name === 'AbortError';
+        lastErr = isTimeout
+          ? `Tempo esgotado ao consultar ${model.id}.`
+          : fetchErr?.message || 'Falha de rede ao consultar Gemini.';
+        console.warn(`[analyze] ${model.id} failed after ${Date.now() - startedAt}ms: ${lastErr}`);
+        continue;
+      }
 
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         const text = data?.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text || '')
+          ?.filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
           .join('')
           .trim();
         if (text) {
-          return res.json({ analysis: text, model });
+          console.log(
+            `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}`
+          );
+          return res.json({ analysis: text, model: model.id });
         }
         lastErr = 'O modelo retornou uma resposta vazia.';
       } else {
         const msg = data?.error?.message || `HTTP ${response.status}`;
         lastErr = msg;
+        console.warn(`[analyze] ${model.id} HTTP ${response.status}: ${msg}`);
         if (response.status === 401 || response.status === 403 || (response.status === 400 && /API key/i.test(msg))) {
           return res.status(response.status).json({
             error: `Erro de autenticação na Gemini API: ${msg}`,
