@@ -33,7 +33,7 @@ import {
   stopCardAmbient,
   triggerImmersive,
 } from '../utils/immersive.js';
-import { resolveCardForDeck } from '../data/liliferData.js';
+import { resolveCardForDeck } from '../data/decks/index.js';
 
 const SUIT_BAR_PALETTE = {
   major:  { bg: '#C99B3B', ink: '#17120A', pillBg: 'rgba(23,18,10,0.14)', border: 'transparent' },

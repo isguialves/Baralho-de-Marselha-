@@ -58,7 +58,7 @@ import {
   ALL_CARDS_BY_ID,
   buildDeckCards,
   getDeckMeta,
-} from './data/liliferData.js';
+} from './data/decks/index.js';
 import { SPREADS, MANUAL_NOTES } from './data/spreads.js';
 import {
   analyzeGazeDialogue,

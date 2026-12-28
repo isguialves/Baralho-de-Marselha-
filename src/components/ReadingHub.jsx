@@ -22,7 +22,8 @@ import QuickSearchBar from './QuickSearchBar.jsx';
 import LiveSpreadPreview from './LiveSpreadPreview.jsx';
 import KineticButton from './KineticButton.jsx';
 import HoloCard from './HoloCard.jsx';
-import { getDeckMeta } from '../data/liliferData.js';
+import DeckPickerSheet from './DeckPickerSheet.jsx';
+import { getDeckMeta } from '../data/decks/index.js';
 
 const MONTH_FULL = [
   'Janeiro',
@@ -141,6 +142,8 @@ export default function ReadingHub({
   onTapFeedback,
 }) {
   const [showAllSpreads, setShowAllSpreads] = useState(false);
+  const [deckPickerOpen, setDeckPickerOpen] = useState(false);
+  const activeDeckMeta = getDeckMeta(activeDeckId);
 
   // Os 3 primeiros métodos já chegam ordenados por uso (mais usados primeiro)
   const featuredSpreads = spreads.slice(0, 3);
@@ -187,6 +190,7 @@ export default function ReadingHub({
   })();
 
   return (
+    <>
     <AnimatePresence mode="wait">
       {setupStep === 'hub' ? (
         <m.div
@@ -288,38 +292,30 @@ export default function ReadingHub({
           {/* 3. Tiragens Rápidas (Hub) */}
           <section className="hub-spreads-section" aria-label="Escolher tiragem">
             {onChangeDeckId && (
-              <div className="hub-deck-bar">
-                <div className="hub-deck-bar-text">
+              <button
+                type="button"
+                className="hub-deck-bar deck-picker-trigger"
+                onClick={() => {
+                  onTapFeedback?.();
+                  setDeckPickerOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={deckPickerOpen}
+              >
+                <div className="deck-picker-trigger-thumb" aria-hidden="true">
+                  <img src={activeDeckMeta.backImage} alt="" />
+                </div>
+                <div className="hub-deck-bar-text" style={{ flex: 1, textAlign: 'left' }}>
                   <span className="mono-tag">BARALHO ATIVO</span>
                   <strong>
-                    {activeDeckId === 'lilifer'
-                      ? 'The Lilifer Tarot (80 lâminas)'
-                      : 'Tarot de Marselha (78 lâminas)'}
+                    {activeDeckMeta.name} · {activeDeckMeta.cardCount} lâminas
                   </strong>
                 </div>
-                <div className="ed-segmented hub-deck-switch" role="tablist" aria-label="Escolher baralho">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeDeckId === 'marselha'}
-                    className={`ed-segmented-btn ${activeDeckId === 'marselha' ? 'active' : ''}`}
-                    onClick={() => onChangeDeckId('marselha')}
-                  >
-                    {activeDeckId === 'marselha' && <span className="ed-segmented-thumb" />}
-                    Marselha · 78
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeDeckId === 'lilifer'}
-                    className={`ed-segmented-btn ${activeDeckId === 'lilifer' ? 'active' : ''}`}
-                    onClick={() => onChangeDeckId('lilifer')}
-                  >
-                    {activeDeckId === 'lilifer' && <span className="ed-segmented-thumb" />}
-                    Lilifer · 80
-                  </button>
-                </div>
-              </div>
+                <span className="deck-picker-trigger-cta">
+                  Trocar
+                  <ChevronDown size={14} aria-hidden="true" />
+                </span>
+              </button>
             )}
 
             <div className="hub-section-head">
@@ -809,5 +805,12 @@ export default function ReadingHub({
         </m.section>
       )}
     </AnimatePresence>
+    <DeckPickerSheet
+      open={deckPickerOpen}
+      activeDeckId={activeDeckId}
+      onSelectDeck={onChangeDeckId}
+      onClose={() => setDeckPickerOpen(false)}
+    />
+    </>
   );
 }
