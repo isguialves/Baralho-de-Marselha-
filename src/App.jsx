@@ -3172,6 +3172,10 @@ export default function App() {
             card={inspectItem?.card || null}
             suit={inspectItem?.card ? suitsById[inspectItem.card.suitId] : null}
             reversed={Boolean(inspectItem?.reversed)}
+            allowFlipPreview={
+              inspectItem?.positionTitle === '✦ Lâmina do Dia' ||
+              inspectItem?.positionTitle === '✦ Consulta Rápida'
+            }
             positionTitle={inspectItem?.positionTitle}
             immersiveEnabled={immersiveEnabled}
             onToggleImmersive={toggleImmersive}

@@ -3063,9 +3063,9 @@ a:focus-visible,
 
 .inspect-3d-card-wrap {
   width: 100%;
-  max-width: 248px;
+  max-width: 236px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 236px;
 }
 
 .inspect-card-nav-row.has-arrows .inspect-3d-card-wrap {
