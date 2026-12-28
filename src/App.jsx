@@ -2405,7 +2405,7 @@ export default function App() {
                                 className="btn-secondary"
                                 style={{ textDecoration: 'none' }}
                               >
-                                Open in Browser to Sign In <ExternalLink size={15} />
+                                Abrir no navegador para entrar <ExternalLink size={15} />
                               </a>
                             )}
 

@@ -22,16 +22,16 @@
   --accent-indigo: #22577a;
   --accent-verdigris: #2b6e4f;
 
-  /* Structural Hairlines */
-  --line-hairline: rgba(214, 174, 82, 0.18);
-  --line-strong: rgba(214, 174, 82, 0.42);
+  /* Structural Hairlines — neutral per Apple HIG so gold stays purposeful */
+  --line-hairline: rgba(244, 239, 228, 0.11);
+  --line-strong: rgba(214, 174, 82, 0.38);
   --line-focus: #e6c675;
 
   /* Legacy alias bridge so modals & subcomponents stay 100% cohesive */
   --bg-cream: var(--bg-base);
   --bg-cream-alt: #141c2e;
   --bg-surface: var(--bg-elevated-solid);
-  --atmo-sand: rgba(214, 174, 82, 0.065);
+  --atmo-sand: rgba(244, 239, 228, 0.045);
   --border-hairline: var(--line-hairline);
   --border-strong: var(--line-strong);
   --accent-danger-bg: rgba(184, 51, 42, 0.2);
@@ -51,27 +51,28 @@
   --text-caption: 0.8125rem;
   --text-micro: 0.72rem;
 
-  /* Architectural Radii */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  /* Architectural Concentric Radii (Apple HIG) */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
   /* Shadows */
-  --shadow-xs: 0 2px 10px rgba(0, 0, 0, 0.36);
-  --shadow-sm: 0 10px 30px rgba(0, 0, 0, 0.48);
-  --shadow-md: 0 20px 56px rgba(0, 0, 0, 0.66);
-  --shadow-card: 0 18px 38px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.38);
+  --shadow-xs: 0 2px 10px rgba(0, 0, 0, 0.34);
+  --shadow-sm: 0 10px 30px rgba(0, 0, 0, 0.44);
+  --shadow-md: 0 18px 48px rgba(0, 0, 0, 0.58);
+  --shadow-card: 0 18px 38px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.34);
 }
 
 /* Claro Pergaminho — Papel Envelhecido, Tinta Sépia, Índigo e Vermelho-Laca */
 :root[data-theme='light'] {
   --bg-base: #f4ede0;
-  --bg-elevated: rgba(251, 248, 241, 0.92);
+  --bg-elevated: rgba(251, 248, 241, 0.94);
   --bg-elevated-solid: #fbf8f1;
-  --bg-subtle: rgba(29, 24, 19, 0.05);
-  --bg-subtle-hover: rgba(29, 24, 19, 0.09);
+  --bg-subtle: rgba(29, 24, 19, 0.045);
+  --bg-subtle-hover: rgba(29, 24, 19, 0.085);
   --ink-primary: #1d1813;
   --ink-secondary: #43392e;
   --ink-muted: #5f5344;
@@ -82,8 +83,8 @@
   --accent-indigo: #1b4662;
   --accent-verdigris: #1f543b;
 
-  --line-hairline: rgba(89, 68, 38, 0.18);
-  --line-strong: rgba(89, 68, 38, 0.38);
+  --line-hairline: rgba(29, 24, 19, 0.11);
+  --line-strong: rgba(127, 88, 16, 0.36);
   --line-focus: #1d1813;
 
   --bg-cream: var(--bg-base);
@@ -8957,8 +8958,156 @@ a:focus-visible,
 }
 
 .funnel-layer-nav .btn-ghost {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 0.78rem;
 }
+
+/* ============================================================================
+   APPLE HIG POLISH LAYER — Liquid Glass, 44pt Touch Targets, Typography & A11y
+   ============================================================================ */
+
+/* 1. Liquid Glass strictly on floating navigation chrome */
+.ed-topbar {
+  background: rgba(9, 13, 22, 0.76);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-theme='light'] .ed-topbar {
+  background: rgba(244, 237, 224, 0.80);
+  border-bottom: 1px solid rgba(29, 24, 19, 0.09);
+  box-shadow: 0 8px 20px rgba(29, 24, 19, 0.06);
+}
+
+.mobile-nav {
+  background: rgba(15, 20, 34, 0.78);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-radius: var(--radius-xl);
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 36px rgba(0, 0, 0, 0.52);
+}
+
+:root[data-theme='light'] .mobile-nav {
+  background: rgba(251, 248, 241, 0.82);
+  border: 1px solid rgba(29, 24, 19, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 12px 30px rgba(29, 24, 19, 0.14);
+}
+
+.mobile-nav-item {
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem; /* 11px Apple HIG minimum */
+  letter-spacing: 0.01em;
+  transition: color 0.18s ease;
+}
+
+.mobile-nav-item.active {
+  color: var(--accent-gold);
+}
+
+.mobile-nav-pill-bg {
+  border-radius: var(--radius-pill);
+  background: rgba(214, 174, 82, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+:root[data-theme='light'] .mobile-nav-pill-bg {
+  background: rgba(127, 88, 16, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* 2. Remove unnecessary blur from content-layer cards (HIG: controls float, content stays crisp) */
+.mandala-triad-explorer,
+.funnel-diagram-card,
+.deck-summary-card,
+.hub-spread-tile,
+.configure-flow-card,
+.ai-panel,
+.panel,
+.breakdown-item {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.mandala-triad-explorer,
+.funnel-diagram-card {
+  background: var(--bg-elevated-solid);
+}
+
+/* 3. Tabular numerals & 11px minimum typography floor */
+.mono-tag,
+.ed-spread-num,
+.hub-spread-count-pill,
+.mandala-month-pill,
+.funnel-band-num,
+.slot-index {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-tag,
+.section-eyebrow,
+.mandala-triad-role,
+.hub-spread-count-pill,
+.ed-spread-badge,
+.stage-pill {
+  font-size: max(0.6875rem, 11px);
+}
+
+/* 4. Minimum 44x44pt hit targets for mobile ergonomics */
+.mandala-chip,
+.mandala-clear-focus,
+.mandala-focus-open-btn,
+.mandala-radar-pill,
+.funnel-blur-toggle,
+.question-preset-chip,
+.alert-retry-btn,
+.ai-copy-subtle-btn {
+  min-height: 44px;
+}
+
+.mandala-chip,
+.mandala-radar-pill {
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 5. Apple HIG System Accessibility: Reduce Transparency */
+@media (prefers-reduced-transparency: reduce) {
+  .ed-topbar,
+  .mobile-nav,
+  .modal-sheet,
+  .toast-notice,
+  .pwa-update-toast {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-elevated-solid) !important;
+  }
+}
+
+/* 6. Apple HIG System Accessibility: Increase Contrast */
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'] {
+    --line-hairline: rgba(244, 239, 228, 0.34);
+    --line-strong: rgba(230, 198, 117, 0.72);
+    --ink-muted: #d6ceb8;
+  }
+
+  :root[data-theme='light'] {
+    --line-hairline: rgba(29, 24, 19, 0.32);
+    --line-strong: rgba(29, 24, 19, 0.62);
+    --ink-muted: #3b3228;
+  }
+}
+
 
 
