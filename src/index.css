@@ -8170,12 +8170,12 @@ a:focus-visible,
 
 .mandala-clock-node {
   position: absolute;
-  width: 11.4%;
+  width: 10.6%;
   z-index: 2;
 }
 
 .mandala-clock-node.is-center-node {
-  width: 22.5%;
+  width: 20.5%;
   z-index: 4;
 }
 
@@ -8222,20 +8222,52 @@ a:focus-visible,
 
 .mandala-flip-scene {
   width: 100%;
-  aspect-ratio: 1 / 1.62;
+  aspect-ratio: 10 / 19.3;
   perspective: 900px;
   cursor: pointer;
-  border-radius: 7px;
-  min-width: 38px;
-  min-height: 60px;
+  border-radius: 3px;
+  min-width: 36px;
 }
 
 .mandala-flip-scene.is-center {
-  border-radius: 12px;
-  aspect-ratio: 1 / 1.62;
-  min-width: 78px;
-  min-height: 126px;
+  border-radius: 4px;
+  aspect-ratio: 10 / 19.3;
+  min-width: 72px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(226, 189, 106, 0.24);
+}
+
+/* Remove heavy chamfer/rounding on both back and front faces inside circular mandalas */
+.mandala-flip-scene .flip-face {
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mandala-flip-scene.is-center .flip-face {
+  border-radius: 4px;
+}
+
+.mandala-flip-scene .holo-card {
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 3px;
+  background: #ffffff;
+}
+
+.mandala-flip-scene.is-center .holo-card {
+  border-radius: 4px;
+}
+
+.mandala-flip-scene .holo-card.is-compact .holo-tarot-inner-frame,
+.mandala-flip-scene .holo-tarot-inner-frame {
+  inset: 0;
+  border-radius: 3px;
+  border: none;
+  background: #ffffff;
+}
+
+.mandala-flip-scene.is-center .holo-card.is-compact .holo-tarot-inner-frame,
+.mandala-flip-scene.is-center .holo-tarot-inner-frame {
+  border-radius: 4px;
 }
 
 .mandala-slot-inner.is-center-pulse .mandala-flip-scene.is-center {
@@ -8263,11 +8295,21 @@ a:focus-visible,
 }
 
 .mandala-card-back {
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  border: 1px solid rgba(214, 174, 82, 0.72);
+  background-size: 100% 100%;
+  box-shadow: none;
+}
+
+.mandala-card-back::after {
+  display: none;
 }
 
 .mandala-flip-scene.is-center .mandala-card-back {
-  border-radius: 11px;
+  border-radius: 4px;
 }
 
 .mandala-back-tag {

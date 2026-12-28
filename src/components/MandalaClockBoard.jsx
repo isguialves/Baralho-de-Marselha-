@@ -438,7 +438,7 @@ export default function MandalaClockBoard({
                 className={`mandala-month-pill mandala-pill-float ${
                   isTriadCurrent ? 'is-active' : ''
                 } ${isDimmed ? 'is-dimmed' : ''}`}
-                style={{ left: `${x}%`, top: `calc(${y}% + 8.4%)` }}
+                style={{ left: `${x}%`, top: `calc(${y}% + 10.6%)` }}
               >
                 {shortLabels[idx]}
                 {slot?.revealed && slot?.reversed ? ' ↓' : ''}
@@ -448,7 +448,7 @@ export default function MandalaClockBoard({
           {centerSlot && (
             <span
               className="mandala-month-pill is-center mandala-pill-float"
-              style={{ left: '50%', top: 'calc(50% + 17.6%)' }}
+              style={{ left: '50%', top: 'calc(50% + 20.6%)' }}
             >
               {centerRevealed && centerSlot?.card
                 ? `${centerTag} · ${centerSlot.card.pt}`
