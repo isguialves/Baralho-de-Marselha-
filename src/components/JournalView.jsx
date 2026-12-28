@@ -33,7 +33,7 @@ import {
   stopCardAmbient,
   triggerImmersive,
 } from '../utils/immersive.js';
-import { resolveCardForDeck } from '../data/decks/index.js';
+import { getDeckMeta, resolveCardForDeck } from '../data/decks/index.js';
 
 const SUIT_BAR_PALETTE = {
   major:  { bg: '#C99B3B', ink: '#17120A', pillBg: 'rgba(23,18,10,0.14)', border: 'transparent' },
@@ -461,6 +461,9 @@ export default function JournalView({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                           <span className="stage-pill stage-pill-dark">
                             {entry.mode === 'physical' ? 'Baralho físico' : 'Virtual'}
+                          </span>
+                          <span className="stage-pill stage-pill-soft journal-deck-tag">
+                            {getDeckMeta(entry.deckId || 'marselha').shortName}
                           </span>
                           <span
                             className="mono-tag mono-muted"
