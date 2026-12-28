@@ -710,6 +710,7 @@ export default function ReadingHub({
                 </button>
               )}
 
+              {getDeckMeta(activeDeckId).supportsReversals !== false && (
               <button
                 type="button"
                 className={`reversal-inline-row ${reversalsEnabled ? 'is-active' : ''}`}
@@ -731,6 +732,7 @@ export default function ReadingHub({
                   {reversalsEnabled ? 'Ativo' : 'Desativado'}
                 </span>
               </button>
+              )}
 
               {manualNote && (
                 <p className="configure-manual-note">{manualNote}</p>

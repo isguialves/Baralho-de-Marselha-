@@ -22,6 +22,43 @@ import {
   stopCardAmbient,
   triggerImmersive,
 } from '../utils/immersive.js';
+import { DECK_LIST, getDeckMeta } from '../data/decks/index.js';
+
+const LENORMAND_FILTER_GROUPS = [
+  {
+    id: 'positiva',
+    pt: 'Positivas',
+    shortPt: 'Positivas',
+    element: 'Abertura · Fluidez',
+    hex: '#2B6E4F',
+    shortArchetype: 'Cartas favoráveis e expansivas',
+    meaning:
+      'Cartas de energia aberta, benéfica ou solucionadora no Petit Lenormand. Costumam suavizar cartas difíceis próximas e acelerar resultados favoráveis.',
+    inReading: 'Quando predominam, apontam caminhos livres, apoio e boa fluidez prática.',
+  },
+  {
+    id: 'neutra',
+    pt: 'Neutras',
+    shortPt: 'Neutras',
+    element: 'Contexto · Tema',
+    hex: '#22577A',
+    shortArchetype: 'Assunto e contexto da leitura',
+    meaning:
+      'Cartas descritivas que indicam pessoas, áreas da vida ou fatos que assumem o tom das cartas vizinhas.',
+    inReading: 'Servem como âncoras: leia sempre em par com a carta ao lado para ver o direcionamento.',
+  },
+  {
+    id: 'desafio',
+    pt: 'Desafios',
+    shortPt: 'Desafios',
+    element: 'Alerta · Corte',
+    hex: '#B8332A',
+    shortArchetype: 'Obstáculos, cautela e encerramentos',
+    meaning:
+      'Cartas de alerta, desgaste, corte ou atraso. No Baralho Cigano não são sentenças — mostram exatamente onde agir com prudência.',
+    inReading: 'Observe se há cartas positivas logo depois indicando superação rápida.',
+  },
+];
 
 function Deck3DCard({ card, suspendGyro }) {
   const ref = useRef(null);
@@ -85,9 +122,20 @@ export default function DeckExplorer({
     disableGyro,
   } = useGyro();
 
+  const isLenormand = activeDeckId === 'lenormand';
+  const activeDeckMeta = useMemo(() => getDeckMeta(activeDeckId), [activeDeckId]);
+  const effectiveSuits = useMemo(
+    () => (isLenormand ? LENORMAND_FILTER_GROUPS : suits),
+    [isLenormand, suits]
+  );
+
+  useEffect(() => {
+    setSelectedSuit('all');
+  }, [activeDeckId]);
+
   const activeSuitObj = useMemo(
-    () => suits.find((s) => s.id === selectedSuit) || null,
-    [suits, selectedSuit]
+    () => effectiveSuits.find((s) => s.id === selectedSuit) || null,
+    [effectiveSuits, selectedSuit]
   );
 
   const filteredCards = useMemo(() => {
@@ -108,7 +156,7 @@ export default function DeckExplorer({
   }, [cards, selectedSuit, search]);
 
   const activeCardSuit = activeCard
-    ? suits.find((s) => s.id === activeCard.suitId)
+    ? effectiveSuits.find((s) => s.id === activeCard.suitId)
     : null;
 
   return (
@@ -117,7 +165,9 @@ export default function DeckExplorer({
         <div className="ed-hero-block">
           <div className="ed-hero-meta-row">
             <span className="mono-tag">
-              {activeDeckId === 'lilifer'
+              {isLenormand
+                ? '02 // PETIT LENORMAND · BARALHO CIGANO (BnF · 36 CARTAS)'
+                : activeDeckId === 'lilifer'
                 ? '02 // THE LILIFER TAROT · MARION COSTENTIN (80 LÂMINAS)'
                 : '02 // CBD TAROT · NICOLAS CONVER 1760 (YOAV BEN-DOV)'}
             </span>
@@ -128,32 +178,29 @@ export default function DeckExplorer({
 
           {onChangeDeckId && (
             <div className="hub-deck-bar" style={{ marginTop: 10 }}>
-              <div className="ed-segmented" style={{ maxWidth: 320 }} role="tablist" aria-label="Escolher baralho">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeDeckId === 'marselha'}
-                  className={`ed-segmented-btn ${activeDeckId === 'marselha' ? 'active' : ''}`}
-                  onClick={() => onChangeDeckId('marselha')}
-                >
-                  {activeDeckId === 'marselha' && <span className="ed-segmented-thumb" />}
-                  Marselha (78)
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeDeckId === 'lilifer'}
-                  className={`ed-segmented-btn ${activeDeckId === 'lilifer' ? 'active' : ''}`}
-                  onClick={() => onChangeDeckId('lilifer')}
-                >
-                  {activeDeckId === 'lilifer' && <span className="ed-segmented-thumb" />}
-                  Lilifer (80)
-                </button>
+              <div className="ed-segmented" style={{ maxWidth: 440 }} role="tablist" aria-label="Escolher baralho">
+                {DECK_LIST.map((deck) => (
+                  <button
+                    key={deck.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeDeckId === deck.id}
+                    className={`ed-segmented-btn ${activeDeckId === deck.id ? 'active' : ''}`}
+                    onClick={() => onChangeDeckId(deck.id)}
+                  >
+                    {activeDeckId === deck.id && <span className="ed-segmented-thumb" />}
+                    {deck.shortName} ({deck.cardCount})
+                  </button>
+                ))}
               </div>
             </div>
           )}
           <h1 className="ed-hero-title">
-            {activeDeckId === 'lilifer' ? (
+            {isLenormand ? (
+              <>
+                Baralho <span className="display-muted">Cigano · Lenormand</span>
+              </>
+            ) : activeDeckId === 'lilifer' ? (
               <>
                 The Lilifer <span className="display-muted">Tarot</span>
               </>
@@ -165,7 +212,11 @@ export default function DeckExplorer({
           </h1>
           <div className="ed-hero-sub-row">
             <p className="ed-hero-lead">
-              Explore as 78 xilogravuras em domínio público (22 Arcanos Maiores e 56 Menores). Toque em qualquer lâmina para girar em 3D, estudar seus significados e ouvir o som 8D.
+              {isLenormand
+                ? 'Explore as 36 cartas restauradas do Petit Lenormand (domínio público · BnF). Toque em qualquer carta para girar em 3D e estudar palavras-chave, polaridades e correspondências.'
+                : activeDeckId === 'lilifer'
+                ? 'Explore as 80 lâminas em aquarela do The Lilifer Tarot (24 Maiores com Lilith e Lúcifer + 56 Menores). Toque em qualquer lâmina para girar em 3D e consultar o manual.'
+                : 'Explore as 78 xilogravuras em domínio público (22 Arcanos Maiores e 56 Menores). Toque em qualquer lâmina para girar em 3D, estudar seus significados e ouvir o som 8D.'}
             </p>
             {gyroSupported && (gyroNeedsPermission || gyroActive) && (
               <button
@@ -190,7 +241,7 @@ export default function DeckExplorer({
                 <span className="deck-summary-num">{cards.length}</span>
                 <span className="deck-summary-title">Lâminas 3D</span>
               </div>
-              <div className="deck-summary-desc">22 Maiores + 56 Menores (PD)</div>
+              <div className="deck-summary-desc">{activeDeckMeta.subtitle}</div>
             </div>
           </div>
 
@@ -200,10 +251,12 @@ export default function DeckExplorer({
             </span>
             <div className="deck-summary-text">
               <div className="deck-summary-top">
-                <span className="deck-summary-num">0{suits.length}</span>
-                <span className="deck-summary-title">Arcanos &amp; Naipes</span>
+                <span className="deck-summary-num">0{effectiveSuits.length}</span>
+                <span className="deck-summary-title">{isLenormand ? 'Polaridades' : 'Arcanos & Naipes'}</span>
               </div>
-              <div className="deck-summary-desc">Maiores, Paus, Copas, Espadas, Ouros</div>
+              <div className="deck-summary-desc">
+                {isLenormand ? 'Positivas, Neutras e Desafios' : 'Maiores, Paus, Copas, Espadas, Ouros'}
+              </div>
             </div>
           </div>
 
@@ -266,7 +319,7 @@ export default function DeckExplorer({
             )}
             Todas ({cards.length})
           </button>
-          {suits.map((suit) => (
+          {effectiveSuits.map((suit) => (
             <button
               key={suit.id}
               type="button"

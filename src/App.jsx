@@ -56,6 +56,7 @@ import {
 import { CARDS, SUITS } from './data/deckData.js';
 import {
   ALL_CARDS_BY_ID,
+  DECK_CATALOG,
   buildDeckCards,
   getDeckMeta,
 } from './data/decks/index.js';
@@ -474,7 +475,7 @@ export default function App() {
   const [activeDeckId, setActiveDeckId] = useState(() => {
     try {
       const saved = window.localStorage.getItem(ACTIVE_DECK_STORAGE);
-      return saved === 'lilifer' ? 'lilifer' : 'marselha';
+      return saved && DECK_CATALOG[saved] ? saved : 'marselha';
     } catch {
       return 'marselha';
     }
@@ -491,26 +492,27 @@ export default function App() {
 
   const activeDeckMeta = useMemo(() => getDeckMeta(activeDeckId), [activeDeckId]);
   const deckCards = useMemo(() => buildDeckCards(activeDeckId), [activeDeckId]);
+  const deckAllowsReversals = activeDeckMeta.supportsReversals !== false;
 
   const handleChangeDeckId = useCallback(
     (nextId) => {
-      const normalized = nextId === 'lilifer' ? 'lilifer' : 'marselha';
+      const normalized = nextId && DECK_CATALOG[nextId] ? nextId : 'marselha';
       if (normalized === activeDeckId) return;
       triggerImmersive('tap', immersiveEnabled);
-      if (!getDeckMeta(normalized).hasCardAudio) {
+      const nextMeta = getDeckMeta(normalized);
+      if (!nextMeta.hasCardAudio) {
         stopCardAmbient({ fadeMs: 180 });
       }
       setActiveDeckId(normalized);
-      const currentSp = SPREADS.find((s) => s.id === selectedSpreadId);
-      if (currentSp?.deckTag && currentSp.deckTag !== normalized) {
-        const fallbackSpread = SPREADS.find((s) => !s.deckTag || s.deckTag === normalized);
-        if (fallbackSpread) setSelectedSpreadId(fallbackSpread.id);
+      const nextSpreads = nextMeta.exclusiveSpreadsOnly
+        ? SPREADS.filter((s) => s.deckTag === normalized)
+        : SPREADS.filter((s) => !s.deckTag || s.deckTag === normalized);
+      if (!nextSpreads.some((s) => s.id === selectedSpreadId)) {
+        if (nextSpreads[0]) setSelectedSpreadId(nextSpreads[0].id);
         setSetupStep('hub');
       }
       showToast(
-        normalized === 'lilifer'
-          ? 'Baralho alterado: The Lilifer Tarot (80 lâminas)'
-          : 'Baralho alterado: Tarot de Marselha (78 lâminas)',
+        `Baralho alterado: ${nextMeta.name} (${nextMeta.cardCount} cartas)`,
         'info'
       );
     },
@@ -529,12 +531,14 @@ export default function App() {
     () => (dailyCardState?.cardId ? cardsById[dailyCardState.cardId] || null : null),
     [dailyCardState, cardsById]
   );
-  const dailyCardReversed = Boolean(dailyCardState?.reversed);
+  const dailyCardReversed = deckAllowsReversals && Boolean(dailyCardState?.reversed);
 
-  const availableSpreads = useMemo(
-    () => SPREADS.filter((s) => !s.deckTag || s.deckTag === activeDeckId),
-    [activeDeckId]
-  );
+  const availableSpreads = useMemo(() => {
+    if (activeDeckMeta.exclusiveSpreadsOnly) {
+      return SPREADS.filter((s) => s.deckTag === activeDeckId);
+    }
+    return SPREADS.filter((s) => !s.deckTag || s.deckTag === activeDeckId);
+  }, [activeDeckId, activeDeckMeta.exclusiveSpreadsOnly]);
 
   const selectedSpread = useMemo(
     () => availableSpreads.find((s) => s.id === selectedSpreadId) || availableSpreads[0] || SPREADS[0],
@@ -830,7 +834,7 @@ export default function App() {
   const handleDrawDailyCard = () => {
     const picked = cryptoPick(deckCards);
     if (!picked) return;
-    const isRev = rollReversed(reversalsEnabled);
+    const isRev = rollReversed(reversalsEnabled && deckAllowsReversals);
     const dateKey = getTodayDateKey();
     setDailyCardState({ cardId: picked.id, reversed: isRev });
     triggerImmersive('daily', immersiveEnabled);
@@ -1537,7 +1541,7 @@ export default function App() {
       const drawn = effectiveSpread.positions.map((p, idx) => ({
         positionTitle: p.title,
         card: deck[idx],
-        reversed: rollReversed(reversalsEnabled),
+        reversed: rollReversed(reversalsEnabled && deckAllowsReversals),
         revealed: false,
       }));
       setSlots(drawn);
@@ -1572,7 +1576,7 @@ export default function App() {
       singleSpread.positions.map((p, idx) => ({
         positionTitle: p.title,
         card: deck[idx],
-        reversed: rollReversed(reversalsEnabled),
+        reversed: rollReversed(reversalsEnabled && deckAllowsReversals),
         revealed: false,
       }))
     );
@@ -1597,7 +1601,7 @@ export default function App() {
     const drawn = effectiveSpread.positions.map((p, idx) => ({
       positionTitle: p.title,
       card: reordered[idx],
-      reversed: rollReversed(reversalsEnabled),
+      reversed: rollReversed(reversalsEnabled && deckAllowsReversals),
       revealed: false,
     }));
     setSlots(drawn);
@@ -1661,7 +1665,7 @@ export default function App() {
       {
         positionTitle: label,
         card: picked,
-        reversed: rollReversed(reversalsEnabled),
+        reversed: rollReversed(reversalsEnabled && deckAllowsReversals),
         revealed: true,
       },
     ]);
@@ -2321,52 +2325,70 @@ export default function App() {
                         }}
                         onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
                       />
-                    ) : (
-                    <div className={`spread-board ${slots.length === 1 ? 'is-single' : ''}`}>
-                      {slots.map((slot, idx) => (
-                        <m.div
-                          key={idx}
-                          className="slot-wrapper"
-                          initial={{ opacity: 0, y: 14 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: idx * 0.045, duration: 0.28 }}
-                        >
-                          <div className="slot-meta">
-                            <div className="slot-index">POS {String(idx + 1).padStart(2, '0')}</div>
-                            <div className="slot-pos-title">{slot.positionTitle}</div>
-                          </div>
+                    ) : (() => {
+                      const baseCount = effectiveSpread.positions?.length || slots.length;
+                      const baseSlots = slots.slice(0, baseCount);
+                      const extraSlots = slots.slice(baseCount);
+                      const tableLayoutId = (() => {
+                        const id = effectiveSpread.id;
+                        if (baseSlots.length === 1) return 'single';
+                        if (baseSlots.length === 2) return 'pair';
+                        if (id === 'conselho-rapido') return 'triangle';
+                        if (id === 'decisao-a-b') return 'fork';
+                        if (id === 'cruz-simples' || id === 'lenormand-cruz-cigana') return 'cross';
+                        if (id === 'cruz-celta') return 'celtic';
+                        if (id === 'lilifer-inner-witch') return 'diamond';
+                        if (id === 'lilifer-ancestors') return 'ancestors';
+                        if (id === 'lilifer-guardians') return 'star-5';
+                        if (id === 'lenormand-linha-5') return 'line-5';
+                        if (id === 'lilifer-halloween') return 'hexagram';
+                        if (id === 'lilifer-fem-masc') return 'pyramid-7';
+                        if (id === 'lenormand-bloco-9' || effectiveSpread.layout === 'grid-3x3') return 'grid-3x3';
+                        if (baseSlots.length === 3) return 'line-3';
+                        return 'default';
+                      })();
 
-                          {mode === 'physical' && !slot.card ? (
-                            <m.button
-                              type="button"
-                              whileTap={{ scale: 0.96 }}
-                              className="physical-slot-empty"
-                              onClick={() => setPickerSlotIdx(idx)}
-                            >
-                              <Plus size={22} />
-                              <span>Selecionar lâmina {idx + 1}</span>
-                            </m.button>
-                          ) : (
-                            <div
-                              className="flip-scene"
-                              onClick={() => {
-                                if (!slot.revealed) {
-                                  revealCard(idx);
-                                } else if (slot.card) {
-                                  startCardAmbient(slot.card.id, immersiveEnabled);
-                                  triggerImmersive('modal', immersiveEnabled);
-                                  setInspectItem({
-                                    card: slot.card,
-                                    reversed: Boolean(slot.reversed),
-                                    positionTitle: `Posição ${idx + 1} · ${slot.positionTitle}`,
-                                  });
-                                }
-                              }}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
+                      const centerHighlightPos =
+                        tableLayoutId === 'cross' || tableLayoutId === 'grid-3x3'
+                          ? 5
+                          : tableLayoutId === 'line-5'
+                          ? 3
+                          : tableLayoutId === 'hexagram'
+                          ? 4
+                          : null;
+
+                      const renderSlotCard = (slot, idx, isExtra = false) => {
+                        const posNum = idx + 1;
+                        const isCenterAxis = !isExtra && centerHighlightPos === posNum;
+                        return (
+                          <m.div
+                            key={idx}
+                            className={`slot-wrapper ${!isExtra ? `slot-pos-${posNum}` : 'slot-pos-extra'} ${
+                              isCenterAxis ? 'is-table-center' : ''
+                            }`}
+                            initial={{ opacity: 0, y: 14 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: idx * 0.045, duration: 0.28 }}
+                          >
+                            <div className="slot-meta">
+                              <div className="slot-index">POS {String(posNum).padStart(2, '0')}</div>
+                              <div className="slot-pos-title">{slot.positionTitle}</div>
+                            </div>
+
+                            {mode === 'physical' && !slot.card ? (
+                              <m.button
+                                type="button"
+                                whileTap={{ scale: 0.96 }}
+                                className="physical-slot-empty"
+                                onClick={() => setPickerSlotIdx(idx)}
+                              >
+                                <Plus size={22} />
+                                <span>Selecionar lâmina {posNum}</span>
+                              </m.button>
+                            ) : (
+                              <div
+                                className="flip-scene"
+                                onClick={() => {
                                   if (!slot.revealed) {
                                     revealCard(idx);
                                   } else if (slot.card) {
@@ -2375,82 +2397,120 @@ export default function App() {
                                     setInspectItem({
                                       card: slot.card,
                                       reversed: Boolean(slot.reversed),
-                                      positionTitle: `Posição ${idx + 1} · ${slot.positionTitle}`,
+                                      positionTitle: `Posição ${posNum} · ${slot.positionTitle}`,
                                     });
                                   }
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    if (!slot.revealed) {
+                                      revealCard(idx);
+                                    } else if (slot.card) {
+                                      startCardAmbient(slot.card.id, immersiveEnabled);
+                                      triggerImmersive('modal', immersiveEnabled);
+                                      setInspectItem({
+                                        card: slot.card,
+                                        reversed: Boolean(slot.reversed),
+                                        positionTitle: `Posição ${posNum} · ${slot.positionTitle}`,
+                                      });
+                                    }
+                                  }
+                                }}
+                                aria-label={
+                                  slot.revealed && slot.card
+                                    ? `Abrir ${slot.card.pt} em 3D`
+                                    : `Revelar lâmina da posição ${posNum}`
                                 }
-                              }}
-                              aria-label={
-                                slot.revealed && slot.card
-                                  ? `Abrir ${slot.card.pt} em 3D`
-                                  : `Revelar lâmina da posição ${idx + 1}`
-                              }
-                            >
-                              <div className={`flip-card ${slot.revealed && slot.card ? 'is-flipped' : ''}`}>
-                                <div className="flip-face flip-face-back">
-                                  <div className="prism-card-back">
-                                    <span className="prism-card-back-number">{idx + 1}</span>
+                              >
+                                <div className={`flip-card ${slot.revealed && slot.card ? 'is-flipped' : ''}`}>
+                                  <div className="flip-face flip-face-back">
+                                    <div className="prism-card-back">
+                                      <span className="prism-card-back-number">{posNum}</span>
+                                    </div>
+                                  </div>
+                                  <div className="flip-face flip-face-front">
+                                    {slot.card && (
+                                      <HoloCard
+                                        card={slot.card}
+                                        reversed={Boolean(slot.reversed)}
+                                        interactive
+                                      />
+                                    )}
                                   </div>
                                 </div>
-                                <div className="flip-face flip-face-front">
-                                  {slot.card && (
-                                    <HoloCard
-                                      card={slot.card}
-                                      reversed={Boolean(slot.reversed)}
-                                      interactive
-                                    />
-                                  )}
-                                </div>
+                              </div>
+                            )}
+
+                            {slot.revealed && slot.card && (
+                              <div className="slot-card-chips">
+                                <span className="color-chip">
+                                  <span className="color-dot" style={{ background: slot.card.hex }} />
+                                  {slot.card.pt}
+                                </span>
+                                {slot.reversed && (
+                                  <span className="reversed-pill">
+                                    <RotateCw size={10} /> Inv.
+                                  </span>
+                                )}
+                                {showGazeMode && (() => {
+                                  const gaze = getCardGaze(slot.card, Boolean(slot.reversed));
+                                  return (
+                                    <span
+                                      className={`gaze-pill is-${gaze.dir}`}
+                                      title={gaze.label}
+                                    >
+                                      {gaze.arrow}{' '}
+                                      {gaze.dir === 'left'
+                                        ? 'Passado'
+                                        : gaze.dir === 'right'
+                                        ? 'Futuro'
+                                        : gaze.dir === 'front'
+                                        ? 'Frente'
+                                        : 'Símbolo'}
+                                    </span>
+                                  );
+                                })()}
+                                {mode === 'physical' && (
+                                  <m.button
+                                    type="button"
+                                    whileTap={{ scale: 0.94 }}
+                                    className="btn-ghost"
+                                    style={{ padding: '4px 10px', minHeight: 34, fontSize: '0.76rem' }}
+                                    onClick={() => setPickerSlotIdx(idx)}
+                                  >
+                                    <RefreshCw size={12} /> Trocar
+                                  </m.button>
+                                )}
+                              </div>
+                            )}
+                          </m.div>
+                        );
+                      };
+
+                      return (
+                        <div className="spread-table-shell">
+                          <div
+                            className={`spread-board spread-board-table ${baseSlots.length === 1 ? 'is-single' : ''}`}
+                            data-table-layout={tableLayoutId}
+                          >
+                            {baseSlots.map((slot, idx) => renderSlotCard(slot, idx, false))}
+                          </div>
+                          {extraSlots.length > 0 && (
+                            <div className="spread-extras-section">
+                              <div className="spread-extras-label">
+                                Cartas extras de clarificação
+                              </div>
+                              <div className="spread-extras-row">
+                                {extraSlots.map((slot, i) => renderSlotCard(slot, baseCount + i, true))}
                               </div>
                             </div>
                           )}
-
-                          {slot.revealed && slot.card && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-                              <span className="color-chip">
-                                <span className="color-dot" style={{ background: slot.card.hex }} />
-                                {slot.card.pt}
-                              </span>
-                              {slot.reversed && (
-                                <span className="reversed-pill">
-                                  <RotateCw size={10} /> Inv.
-                                </span>
-                              )}
-                              {showGazeMode && (() => {
-                                const gaze = getCardGaze(slot.card, Boolean(slot.reversed));
-                                return (
-                                  <span
-                                    className={`gaze-pill is-${gaze.dir}`}
-                                    title={gaze.label}
-                                  >
-                                    {gaze.arrow}{' '}
-                                    {gaze.dir === 'left'
-                                      ? 'Passado'
-                                      : gaze.dir === 'right'
-                                      ? 'Futuro'
-                                      : gaze.dir === 'front'
-                                      ? 'Frente'
-                                      : 'Símbolo'}
-                                  </span>
-                                );
-                              })()}
-                              {mode === 'physical' && (
-                                <m.button
-                                  type="button"
-                                  whileTap={{ scale: 0.94 }}
-                                  className="btn-ghost"
-                                  style={{ padding: '4px 10px', minHeight: 34, fontSize: '0.76rem' }}
-                                  onClick={() => setPickerSlotIdx(idx)}
-                                >
-                                  <RefreshCw size={12} /> Trocar
-                                </m.button>
-                              )}
-                            </div>
-                          )}
-                        </m.div>
-                      ))}
-                    </div>
-                    )}
+                        </div>
+                      );
+                    })()}
 
                     <div className="actions-row" style={{ justifyContent: 'center', marginBottom: 22 }}>
                       {allReady && !isCircularMandala(effectiveSpread.layout) && slots.length < 12 && (

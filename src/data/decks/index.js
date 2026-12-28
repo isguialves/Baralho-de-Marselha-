@@ -3,8 +3,9 @@
 import { CARDS } from '../deckData.js';
 import { MARSELHA_DECK } from './marselha.js';
 import { LILIFER_DECK, LILIFER_EXTRA_CARDS, LILIFER_META_BY_ID, LILIFER_IMAGE_VERSION } from './lilifer.js';
+import { LENORMAND_DECK, LENORMAND_CARDS } from './lenormand.js';
 
-export const DECK_LIST = [MARSELHA_DECK, LILIFER_DECK];
+export const DECK_LIST = [MARSELHA_DECK, LILIFER_DECK, LENORMAND_DECK];
 
 export const DECK_CATALOG = Object.fromEntries(DECK_LIST.map((deck) => [deck.id, deck]));
 
@@ -24,11 +25,15 @@ export function buildDeckCards(deckId = 'marselha') {
 export const ALL_CARDS_BY_ID = Object.fromEntries([
   ...CARDS.map((c) => [c.id, c]),
   ...LILIFER_EXTRA_CARDS.map((c) => [c.id, c]),
+  ...LENORMAND_CARDS.map((c) => [c.id, c]),
 ]);
 
 export function resolveCardForDeck(cardId, deckId = 'marselha') {
   const base = ALL_CARDS_BY_ID[cardId];
   if (!base) return null;
+  if (deckId === 'lenormand' || base.deckId === 'lenormand') {
+    return base;
+  }
   if (deckId === 'lilifer' || base.isLiliferExclusive) {
     const meta = LILIFER_META_BY_ID[cardId] || {};
     const imgVer = base.arcana === 'major' ? LILIFER_IMAGE_VERSION : 'lil1';
@@ -42,4 +47,4 @@ export function resolveCardForDeck(cardId, deckId = 'marselha') {
   return base;
 }
 
-export { LILIFER_META_BY_ID, LILIFER_EXTRA_CARDS };
+export { LILIFER_META_BY_ID, LILIFER_EXTRA_CARDS, LENORMAND_CARDS };

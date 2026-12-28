@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'motion/react';
+import { DECK_LIST, getDeckMeta } from '../data/decks/index.js';
 import {
   BookOpen,
   Check,
@@ -307,32 +308,33 @@ export default function AccountView({
           </div>
 
           <div className="settings-pref-grid">
-            {onChangeDeckId && (
-              <button
-                type="button"
-                className="settings-pref-row"
-                onClick={() => onChangeDeckId(activeDeckId === 'lilifer' ? 'marselha' : 'lilifer')}
-              >
-                <span className="settings-pref-icon">
-                  <Sparkles size={18} />
-                </span>
-                <div className="settings-pref-text">
-                  <div className="settings-pref-title">
-                    {activeDeckId === 'lilifer'
-                      ? 'The Lilifer Tarot (80 cartas)'
-                      : 'Tarot de Marselha (78 cartas)'}
+            {onChangeDeckId && (() => {
+              const currentMeta = getDeckMeta(activeDeckId);
+              const idx = DECK_LIST.findIndex((d) => d.id === currentMeta.id);
+              const nextDeck = DECK_LIST[(idx + 1) % DECK_LIST.length] || DECK_LIST[0];
+              return (
+                <button
+                  type="button"
+                  className="settings-pref-row"
+                  onClick={() => onChangeDeckId(nextDeck.id)}
+                >
+                  <span className="settings-pref-icon">
+                    <Sparkles size={18} />
+                  </span>
+                  <div className="settings-pref-text">
+                    <div className="settings-pref-title">
+                      {currentMeta.name} ({currentMeta.cardCount} cartas)
+                    </div>
+                    <div className="settings-pref-sub">
+                      {currentMeta.subtitle} · toque para alternar para {nextDeck.shortName}
+                    </div>
                   </div>
-                  <div className="settings-pref-sub">
-                    {activeDeckId === 'lilifer'
-                      ? 'Aquarela autoral com Lilith, Lúcifer, afirmações e 6 tiragens exclusivas'
-                      : 'Clássico histórico CBD Conver 1760 (toque para alternar para Lilifer)'}
-                  </div>
-                </div>
-                <span className={`settings-toggle-pill ${activeDeckId === 'lilifer' ? 'is-on' : ''}`}>
-                  {activeDeckId === 'lilifer' ? 'Lilifer · 80' : 'Marselha · 78'}
-                </span>
-              </button>
-            )}
+                  <span className={`settings-toggle-pill ${activeDeckId !== 'marselha' ? 'is-on' : ''}`}>
+                    {currentMeta.shortName} · {currentMeta.cardCount}
+                  </span>
+                </button>
+              );
+            })()}
 
             <button
               type="button"

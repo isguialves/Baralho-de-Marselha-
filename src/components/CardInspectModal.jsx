@@ -12,6 +12,7 @@ import {
 import HoloCard from './HoloCard.jsx';
 import { useGyro } from '../context/GyroContext.jsx';
 import { startCardAmbient, stopCardAmbient } from '../utils/immersive.js';
+import { deckHasCardAudio } from '../data/decks/index.js';
 
 const SUIT_MODAL_BG = {
   major: '#221B0F',
@@ -19,6 +20,9 @@ const SUIT_MODAL_BG = {
   cups: '#122636',
   swords: '#1A2430',
   coins: '#12281E',
+  positiva: '#12281E',
+  neutra: '#122636',
+  desafio: '#2C1412',
 };
 
 export default function CardInspectModal({
@@ -50,9 +54,9 @@ export default function CardInspectModal({
     setPreviewReversed(Boolean(reversed));
   }, [card?.id, reversed]);
 
-  const isLiliferCard = Boolean(card && (card.deckId === 'lilifer' || card.isLiliferExclusive));
-  const cardHasAudio = Boolean(card) && !isLiliferCard;
-  const effectiveReversed = allowFlipPreview ? previewReversed : Boolean(reversed);
+  const isLenormandCard = Boolean(card && card.deckId === 'lenormand');
+  const cardHasAudio = Boolean(card) && deckHasCardAudio(card.deckId || (card.isLiliferExclusive ? 'lilifer' : 'marselha'));
+  const effectiveReversed = isLenormandCard ? false : allowFlipPreview ? previewReversed : Boolean(reversed);
   const modalBg = card ? SUIT_MODAL_BG[card.suitId] || '#141B2D' : '#141B2D';
   const hasNav = Boolean(onPrev || onNext);
 
@@ -304,7 +308,9 @@ export default function CardInspectModal({
                     fontSize: 'var(--text-caption)',
                   }}
                 >
-                  {card.deckId === 'lilifer' || card.isLiliferExclusive
+                  {card.deckId === 'lenormand'
+                    ? `${card.name} · Baralho Cigano · Petit Lenormand (BnF · Domínio Público)`
+                    : card.deckId === 'lilifer' || card.isLiliferExclusive
                     ? `${card.name} · The Lilifer Tarot (Marion Costentin)`
                     : `${card.name} · CBD Tarot (Yoav Ben-Dov · Conver 1760 · CC BY 3.0)`}
                 </div>
@@ -317,6 +323,26 @@ export default function CardInspectModal({
                       {kw}
                     </span>
                   ))}
+                </div>
+              )}
+
+              {card.deckId === 'lenormand' && (
+                <div className="lilifer-meta-box">
+                  <span className="section-eyebrow" style={{ marginBottom: 6 }}>
+                    PETIT LENORMAND · CORRESPONDÊNCIA &amp; POLARIDADE
+                  </span>
+                  <div className="lilifer-corresp-grid">
+                    <span><strong>Carta:</strong> Nº {String(card.number).padStart(2, '0')} de 36</span>
+                    {card.playingCard && (
+                      <span><strong>Baralho comum:</strong> {card.playingCardShort} · {card.playingCard}</span>
+                    )}
+                    {card.polarityLabel && (
+                      <span><strong>Polaridade:</strong> {card.polarityLabel}</span>
+                    )}
+                    {card.element && (
+                      <span><strong>Naipe:</strong> {card.element}</span>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -395,7 +421,9 @@ export default function CardInspectModal({
               {card.symbolism && (
                 <p className="tarot-symbolism-note">
                   <strong>
-                    {card.deckId === 'lilifer' || card.isLiliferExclusive
+                    {card.deckId === 'lenormand'
+                      ? 'Simbolismo Lenormand:'
+                      : card.deckId === 'lilifer' || card.isLiliferExclusive
                       ? 'Simbolismo da lâmina:'
                       : 'Xilogravura de Marselha:'}
                   </strong>{' '}

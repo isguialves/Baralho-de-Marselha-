@@ -10216,6 +10216,13 @@ a:focus-visible,
   background-position: center;
 }
 
+:root[data-deck='lenormand'] .prism-card-back {
+  background-color: #e8e6df;
+  background-image: url('/cards/lenormand/back.webp?v=len1');
+  background-size: cover;
+  background-position: center;
+}
+
 .hub-deck-bar {
   display: flex;
   align-items: center;
@@ -10522,4 +10529,370 @@ a:focus-visible,
   flex-shrink: 0;
   color: #c99b3b;
 }
+
+/* =========================================================
+   MESA DE TIRAGEM (TELA DE VIRAGEM COM LAYOUT REAL DE MESA)
+   ========================================================= */
+.spread-table-shell {
+  width: 100%;
+  margin: 18px 0 22px;
+}
+
+.spread-board-table {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 14px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(201, 155, 59, 0.07) 0%,
+    rgba(255, 255, 255, 0.015) 62%,
+    transparent 100%
+  );
+  justify-items: center;
+  align-items: start;
+}
+
+:root[data-theme='light'] .spread-board-table {
+  border-color: rgba(34, 24, 14, 0.1);
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(201, 155, 59, 0.1) 0%,
+    rgba(34, 24, 14, 0.02) 65%,
+    transparent 100%
+  );
+}
+
+.spread-board-table .slot-wrapper {
+  width: 100%;
+  max-width: var(--table-card-max, 176px);
+  gap: 8px;
+}
+
+.spread-board-table .flip-scene {
+  max-width: var(--table-card-max, 176px);
+}
+
+.spread-board-table .slot-pos-title {
+  font-size: 0.76rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.spread-board-table .slot-card-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.spread-board-table .slot-wrapper.is-table-center .slot-index {
+  background: #c99b3b;
+  color: #161108;
+}
+
+.spread-board-table .slot-wrapper.is-table-center .flip-face {
+  box-shadow: 0 0 0 1.5px rgba(201, 155, 59, 0.55), var(--shadow-card);
+}
+
+/* Grid area bindings */
+.spread-board-table .slot-pos-1 { grid-area: p1; }
+.spread-board-table .slot-pos-2 { grid-area: p2; }
+.spread-board-table .slot-pos-3 { grid-area: p3; }
+.spread-board-table .slot-pos-4 { grid-area: p4; }
+.spread-board-table .slot-pos-5 { grid-area: p5; }
+.spread-board-table .slot-pos-6 { grid-area: p6; }
+.spread-board-table .slot-pos-7 { grid-area: p7; }
+.spread-board-table .slot-pos-8 { grid-area: p8; }
+.spread-board-table .slot-pos-9 { grid-area: p9; }
+.spread-board-table .slot-pos-10 { grid-area: p10; }
+
+/* 1 carta */
+.spread-board-table[data-table-layout='single'] {
+  --table-card-max: 218px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'p1';
+  max-width: 340px;
+}
+
+/* 2 cartas (Par Cigano / Do or Don't) */
+.spread-board-table[data-table-layout='pair'] {
+  --table-card-max: 192px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'p1 p2';
+  max-width: 520px;
+  gap: 18px;
+}
+
+/* 3 cartas em linha */
+.spread-board-table[data-table-layout='line-3'] {
+  --table-card-max: 178px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: 'p1 p2 p3';
+  max-width: 680px;
+  gap: 16px;
+}
+
+/* 3 cartas em triângulo (Conselho Rápido) */
+.spread-board-table[data-table-layout='triangle'] {
+  --table-card-max: 174px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: 'p1 p2 p3';
+  max-width: 680px;
+  gap: 16px;
+  padding-top: 28px;
+}
+
+.spread-board-table[data-table-layout='triangle'] .slot-pos-1,
+.spread-board-table[data-table-layout='triangle'] .slot-pos-3 {
+  margin-top: 28px;
+}
+
+.spread-board-table[data-table-layout='triangle'] .slot-pos-2 {
+  transform: translateY(-8px);
+}
+
+/* 4 cartas em losango (Inner Witch) */
+.spread-board-table[data-table-layout='diamond'] {
+  --table-card-max: 160px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    '. p1 .'
+    'p2 . p3'
+    '. p4 .';
+  max-width: 640px;
+  gap: 14px 16px;
+}
+
+/* 5 cartas em forquilha A vs B */
+.spread-board-table[data-table-layout='fork'] {
+  --table-card-max: 172px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'p1 p1'
+    'p2 p4'
+    'p3 p5';
+  max-width: 560px;
+  gap: 18px 24px;
+}
+
+/* 5 cartas em cruz (Cruz Simples & Cruz Cigana) */
+.spread-board-table[data-table-layout='cross'] {
+  --table-card-max: 160px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    '. p3 .'
+    'p1 p5 p2'
+    '. p4 .';
+  max-width: 640px;
+  gap: 14px 16px;
+}
+
+/* 5 cartas em V (Ancestors) */
+.spread-board-table[data-table-layout='ancestors'] {
+  --table-card-max: 148px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    'p1 . . p3'
+    '. p2 p4 .'
+    '. p5 p5 .';
+  max-width: 720px;
+  gap: 12px 14px;
+}
+
+/* 5 cartas em estrela/pentagrama (Guardians) */
+.spread-board-table[data-table-layout='star-5'] {
+  --table-card-max: 154px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    '. . p1 p1 . .'
+    'p2 p2 . . p3 p3'
+    '. p4 p4 p5 p5 .';
+  max-width: 680px;
+  gap: 14px 12px;
+}
+
+/* 5 cartas em linha (Linha de 5 Lenormand) */
+.spread-board-table[data-table-layout='line-5'] {
+  --table-card-max: 148px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas: 'p1 p2 p3 p4 p5';
+  max-width: 840px;
+  gap: 12px;
+}
+
+/* 7 cartas em hexagrama/árvore (Halloween) */
+.spread-board-table[data-table-layout='hexagram'] {
+  --table-card-max: 154px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    '. p1 .'
+    'p2 . p3'
+    '. p4 .'
+    'p5 . p6'
+    '. p7 .';
+  max-width: 640px;
+  gap: 10px 14px;
+}
+
+/* 7 cartas em 3-3-1 (Feminino & Masculino) */
+.spread-board-table[data-table-layout='pyramid-7'] {
+  --table-card-max: 162px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'p1 p2 p3'
+    'p4 p5 p6'
+    '. p7 .';
+  max-width: 660px;
+  gap: 16px;
+}
+
+/* 9 cartas em quadrado 3×3 (Bloco de 9 Lenormand) */
+.spread-board-table[data-table-layout='grid-3x3'] {
+  --table-card-max: 158px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'p1 p2 p3'
+    'p4 p5 p6'
+    'p7 p8 p9';
+  max-width: 660px;
+  gap: 14px 16px;
+}
+
+/* 10 cartas — Cruz Celta (Cruz à esquerda + Bastão vertical à direita) */
+.spread-board-table[data-table-layout='celtic'] {
+  --table-card-max: 138px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr);
+  grid-template-areas:
+    '. p5 p5 . p10'
+    'p4 p1 p2 p6 p9'
+    '. p3 p3 . p8'
+    '. . . . p7';
+  max-width: 880px;
+  gap: 12px 12px;
+}
+
+.spread-board-table[data-table-layout='celtic'] .slot-pos-10,
+.spread-board-table[data-table-layout='celtic'] .slot-pos-9,
+.spread-board-table[data-table-layout='celtic'] .slot-pos-8,
+.spread-board-table[data-table-layout='celtic'] .slot-pos-7 {
+  padding-left: 10px;
+  border-left: 1px dashed rgba(201, 155, 59, 0.25);
+}
+
+/* Cartas extras de clarificação abaixo da mesa */
+.spread-extras-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.spread-extras-label {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+}
+
+.spread-extras-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.spread-extras-row .slot-wrapper {
+  width: 156px;
+}
+
+/* Responsividade mobile preservando o desenho da mesa */
+@media (max-width: 719px) {
+  .spread-board-table {
+    padding: 14px 8px 16px;
+    border-radius: 16px;
+  }
+
+  .spread-board-table .slot-index {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    margin-bottom: 3px;
+  }
+
+  .spread-board-table .slot-pos-title {
+    font-size: 0.66rem;
+  }
+
+  .spread-board-table .color-chip {
+    font-size: 0.68rem;
+    padding: 3px 7px;
+  }
+
+  .spread-board-table .flip-face {
+    border-radius: 10px;
+  }
+
+  .spread-board-table[data-table-layout='line-3'],
+  .spread-board-table[data-table-layout='triangle'],
+  .spread-board-table[data-table-layout='diamond'],
+  .spread-board-table[data-table-layout='cross'],
+  .spread-board-table[data-table-layout='hexagram'],
+  .spread-board-table[data-table-layout='pyramid-7'],
+  .spread-board-table[data-table-layout='grid-3x3'] {
+    gap: 10px 8px;
+  }
+
+  .spread-board-table[data-table-layout='triangle'] .slot-pos-1,
+  .spread-board-table[data-table-layout='triangle'] .slot-pos-3 {
+    margin-top: 16px;
+  }
+
+  .spread-board-table[data-table-layout='ancestors'] {
+    gap: 10px 6px;
+  }
+
+  .spread-board-table[data-table-layout='star-5'] {
+    gap: 10px 6px;
+  }
+
+  .spread-board-table[data-table-layout='line-5'] {
+    gap: 8px 5px;
+  }
+
+  .spread-board-table[data-table-layout='line-5'] .slot-pos-title {
+    font-size: 0.6rem;
+  }
+
+  /* Cruz Celta mobile: Cruz em 4 colunas + Bastão 7-10 em linha logo abaixo */
+  .spread-board-table[data-table-layout='celtic'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      '. p5 p5 .'
+      'p4 p1 p2 p6'
+      '. p3 p3 .'
+      'p7 p8 p9 p10';
+    gap: 10px 6px;
+  }
+
+  .spread-board-table[data-table-layout='celtic'] .slot-pos-10,
+  .spread-board-table[data-table-layout='celtic'] .slot-pos-9,
+  .spread-board-table[data-table-layout='celtic'] .slot-pos-8,
+  .spread-board-table[data-table-layout='celtic'] .slot-pos-7 {
+    padding-left: 0;
+    border-left: none;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(201, 155, 59, 0.25);
+  }
+}
+
 

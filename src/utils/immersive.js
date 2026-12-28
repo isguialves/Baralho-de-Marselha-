@@ -7,6 +7,7 @@
 // - Deferred pending playback resumes seamlessly once iOS AudioContext transitions to 'running'
 
 import { CARD_AUDIO_LOOP_SEC, CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
+import { deckHasCardAudio } from '../data/decks/index.js';
 
 const IMMERSIVE_STORAGE_KEY = 'lamina_tarot_immersive_enabled';
 
@@ -792,10 +793,12 @@ function startCardBufferNow(ctx, cardId, loopBuf, token) {
 }
 
 function isCardAudioDisabledForDeck(cardId) {
-  if (cardId === 'm22' || cardId === 'm23') return true;
+  if (!cardId || cardId === 'm22' || cardId === 'm23' || String(cardId).startsWith('len')) {
+    return true;
+  }
   if (typeof document !== 'undefined') {
-    const deck = document.documentElement?.getAttribute('data-deck');
-    if (deck === 'lilifer') return true;
+    const deck = document.documentElement?.getAttribute('data-deck') || 'marselha';
+    if (!deckHasCardAudio(deck)) return true;
   }
   return false;
 }

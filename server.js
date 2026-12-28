@@ -123,13 +123,39 @@ Estruture a resposta em seções limpas com títulos em Markdown (###):
 3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
 
     const isLilifer = req.body?.deckId === 'lilifer';
+    const isLenormand = req.body?.deckId === 'lenormand';
     const deckLabel =
       req.body?.deckName ||
-      (isLilifer
+      (isLenormand
+        ? 'Baralho Cigano · Petit Lenormand (36 cartas · BnF)'
+        : isLilifer
         ? 'The Lilifer Tarot (Marion Costentin · 80 cartas, incluindo Lilith e Lúcifer)'
         : 'Tarot de Marselha (CBD de Yoav Ben-Dov · Nicolas Conver 1760)');
 
-    const prompt = `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
+    const effectiveInstructions = isLenormand
+      ? `INSTRUÇÕES PARA A ANÁLISE (PETIT LENORMAND / BARALHO CIGANO):
+Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitura objetiva, concreta e combinatória (substantivo + qualificador em pares, linhas, colunas, diagonais, espelhamentos e carta central). NÃO use terminologia de Tarô (não fale em Arcanos Maiores, Menores ou cartas invertidas). Estruture em 3 seções claras em Markdown (###):
+1. **### 1. Panorama & Polaridade da Mesa** — aponte o clima geral entre cartas positivas, neutras e de desafio, destacando a carta central/eixo quando houver.
+2. **### 2. Combinações, Pares & Posições** — leia as cartas em diálogo direto (pares adjacentes, linhas/colunas/diagonais no Bloco de 9, ou eixos na Cruz Cigana), traduzindo os símbolos para fatos concretos do cotidiano diante da pergunta.
+3. **### 3. Síntese Direta & Conselho Prático** — resuma a resposta em linguagem clara e encerre com 2 a 3 passos práticos para o consulente.`
+      : analysisInstructions;
+
+    const prompt = isLenormand
+      ? `Você é um cartomante especialista em Baralho Cigano (Petit Lenormand tradicional de 36 cartas), escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
+Responda em Português do Brasil com clareza, objetividade e acolhimento — sem fatalismo, sem clichês místicos vazios e sem misturar simbolismo de Tarô.
+
+DADOS DA TIRAGEM:
+- Baralho ativo: ${deckLabel}
+- Método: ${spread.pt} (${spread.name})
+- Descrição do método: ${spread.descriptionPt}
+- Modo: ${mode === 'physical' ? 'Baralho físico registrado no app' : 'Tiragem virtual'}
+- Pergunta ou intenção do consulente: ${question && question.trim() ? question.trim() : 'Leitura aberta / orientação prática do momento'}
+
+CARTAS TIRADAS:
+${cardsBlock}
+
+${effectiveInstructions}`
+      : `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 ${
   isLilifer
     ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo astrológico, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas).'
@@ -149,7 +175,7 @@ LÂMINAS TIRADAS:
 ${cardsBlock}
 ${dominantBlock}
 
-${analysisInstructions}`;
+${effectiveInstructions}`;
 
     const modelsToTry = [
       { id: 'gemini-3.5-flash-lite', timeoutMs: 18000 },

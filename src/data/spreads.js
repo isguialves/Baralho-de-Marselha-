@@ -605,6 +605,212 @@ export const SPREADS = [
       { index: 7, title: 'Área beneficiada', en: 'Qual área da sua vida mais ganha ao acolher suas partes ocultas' },
     ],
   },
+  // ── Tiragens exclusivas do Baralho Cigano · Petit Lenormand ──
+  {
+    id: 'lenormand-carta-do-dia',
+    name: 'Carte du Jour · Lenormand',
+    pt: 'Carta do Dia Cigana',
+    cardCount: 1,
+    deckTag: 'lenormand',
+    allowExtraOptions: false,
+    accentHex: '#2B6E4F',
+    badgePt: 'Comece aqui · 1 carta',
+    badgeTone: 'recommended',
+    whenToUsePt: 'Foco prático e clima objetivo do dia',
+    idealForPt: 'Ideal para uma mensagem direta do Baralho Cigano sobre o evento ou tema central do dia.',
+    descriptionPt:
+      'Uma única carta do Petit Lenormand para apontar de forma literal e concreta a tônica do seu dia.',
+    fullGuidePt:
+      'Diferente do Tarô, o Baralho Cigano (Petit Lenormand) fala a língua dos fatos cotidianos: mensagens, encontros, decisões, trabalho e movimento. A Carta do Dia Cigana aponta o símbolo prático que merece sua atenção hoje.',
+    ritualTipPt:
+      'Observe tanto a imagem principal quanto a polaridade (Positiva, Neutra ou Desafio) para ler o recado sem rodeios.',
+    diagram: {
+      aspectHeight: 150,
+      cards: [{ index: 1, x: 50, y: 50 }],
+    },
+    positions: [
+      { index: 1, title: 'Tema concreto do dia', en: 'Evento, energia ou foco prático de hoje' },
+    ],
+  },
+  {
+    id: 'lenormand-par',
+    name: 'Paire Lenormand',
+    pt: 'Par Cigano · Combinação',
+    cardCount: 2,
+    deckTag: 'lenormand',
+    allowExtraOptions: false,
+    accentHex: '#22577A',
+    badgePt: 'Clássica · 2 cartas',
+    badgeTone: 'popular',
+    whenToUsePt: 'Pergunta objetiva em frase direta (Assunto + Qualificador)',
+    idealForPt: 'A base da gramática Lenormand: a 1ª carta é o substantivo (o quê) e a 2ª qualifica (como).',
+    descriptionPt:
+      'Duas cartas lidas juntas como uma frase curta: o tema principal e o detalhe que define o seu rumo.',
+    fullGuidePt:
+      'No Baralho Cigano, nenhuma carta costuma falar sozinha — o coração do método está nos pares. A primeira carta traz o tema (substantivo) e a segunda modifica ou descreve como ele se manifesta (adjetivo/verbo).',
+    ritualTipPt:
+      'Forme uma frase simples unindo as duas cartas da esquerda para a direita (ex.: Carta + Anel = contrato escrito).',
+    diagram: {
+      aspectHeight: 155,
+      cards: [
+        { index: 1, x: 34, y: 50 },
+        { index: 2, x: 66, y: 50 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Assunto (Substantivo)', en: 'O fato, tema ou pessoa central da pergunta' },
+      { index: 2, title: 'Qualificador (Como)', en: 'O que descreve, modifica ou conclui o assunto' },
+    ],
+  },
+  {
+    id: 'lenormand-linha-3',
+    name: 'Ligne de Trois',
+    pt: 'Linha de 3 Cartas',
+    cardCount: 3,
+    deckTag: 'lenormand',
+    allowExtraOptions: false,
+    accentHex: '#C99B3B',
+    badgePt: 'Mais popular · 3 cartas',
+    badgeTone: 'popular',
+    whenToUsePt: 'Narrativa curta, evolução de fatos ou resposta direta',
+    idealForPt: 'Ideal para ver o desenrolar objetivo de uma situação em três passos claros.',
+    descriptionPt:
+      'Três lâminas em linha horizontal lidas como frase contínua — passado recente, coração do tema e desdobramento.',
+    fullGuidePt:
+      'A Linha de 3 é a tiragem mais versátil do Petit Lenormand. Você pode lê-la tanto em ordem cronológica (antes, agora, depois) quanto como frase centrada na carta 2, observando como a carta 1 alimenta o centro e a carta 3 mostra o desfecho.',
+    ritualTipPt:
+      'Leia em pares encadeados (1+2 e 2+3) e confira se a carta 1 espelha a carta 3.',
+    diagram: {
+      aspectHeight: 155,
+      cards: [
+        { index: 1, x: 24, y: 50 },
+        { index: 2, x: 50, y: 50 },
+        { index: 3, x: 76, y: 50 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Origem / Movimento inicial', en: 'O que inicia ou impulsiona a questão' },
+      { index: 2, title: 'Coração da questão', en: 'O ponto focal e o tema central agora' },
+      { index: 3, title: 'Desdobramento', en: 'Para onde a situação caminha a seguir' },
+    ],
+  },
+  {
+    id: 'lenormand-linha-5',
+    name: 'Ligne de Cinq',
+    pt: 'Linha de 5 Cartas',
+    cardCount: 5,
+    deckTag: 'lenormand',
+    allowExtraOptions: false,
+    accentHex: '#4A6278',
+    badgePt: 'Narrativa · 5 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'História detalhada com espelhamentos e carta central',
+    idealForPt: 'Ideal para acompanhar o passo a passo de um projeto, conversa ou relação com mais nuance.',
+    descriptionPt:
+      'Cinco cartas em linha com foco na 3ª lâmina ao centro, permitindo leitura sequencial e espelhamento das pontas.',
+    fullGuidePt:
+      'Na Linha de 5 do Baralho Cigano, a carta 3 é o eixo central da resposta. Além da leitura linear (1→2→3→4→5), o método tradicional combina os espelhos (1+5 e 2+4) para revelar causas ocultas e confirmações.',
+    ritualTipPt:
+      'Comece pela carta 3 (centro), depois leia os pares 1+2 (o que vem antes), 4+5 (o que vem depois) e o espelho 1+5.',
+    diagram: {
+      aspectHeight: 155,
+      cards: [
+        { index: 1, x: 12, y: 50 },
+        { index: 2, x: 31, y: 50 },
+        { index: 3, x: 50, y: 50 },
+        { index: 4, x: 69, y: 50 },
+        { index: 5, x: 88, y: 50 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Contexto inicial', en: 'Base recente ou gatilho do assunto' },
+      { index: 2, title: 'Influência próxima', en: 'O que se aproxima e molda o centro' },
+      { index: 3, title: 'Carta Central (Eixo)', en: 'O núcleo principal da questão' },
+      { index: 4, title: 'Ação / Desenvolver', en: 'O passo imediato a partir do centro' },
+      { index: 5, title: 'Resultado / Fecho', en: 'Desfecho prático da sequência' },
+    ],
+  },
+  {
+    id: 'lenormand-cruz-cigana',
+    name: 'Croix Lenormand',
+    pt: 'Cruz Cigana',
+    cardCount: 5,
+    deckTag: 'lenormand',
+    allowExtraOptions: false,
+    accentHex: '#B8332A',
+    badgePt: 'Clássica · 5 cartas',
+    badgeTone: 'default',
+    whenToUsePt: 'Diagnóstico completo de uma situação em cinco eixos',
+    idealForPt: 'Cruza linha do tempo (esquerda-direita) com mente e realidade prática (topo-base) em torno do tema central.',
+    descriptionPt:
+      'Disposição em cruz tradicional: tema central cercado por passado, tendência futura, pensamentos e base concreta.',
+    fullGuidePt:
+      'A Cruz Cigana organiza 5 cartas em dois eixos que se cruzam no centro: o eixo horizontal mostra a linha do tempo (Passado à esquerda → Centro → Futuro à direita) e o eixo vertical mostra o que está na mente/acima (topo) e o que sustenta a realidade prática (base).',
+    ritualTipPt:
+      'Leia primeiro a carta 5 (Centro), depois a linha horizontal (1→5→2) e o eixo vertical (3→5→4).',
+    diagram: {
+      aspectHeight: 210,
+      cards: [
+        { index: 1, x: 22, y: 50 },
+        { index: 2, x: 78, y: 50 },
+        { index: 3, x: 50, y: 20 },
+        { index: 4, x: 50, y: 80 },
+        { index: 5, x: 50, y: 50 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Passado / Origem', en: 'Fatos recentes que conduziram ao momento atual' },
+      { index: 2, title: 'Futuro / Tendência', en: 'Desdobramento mais provável à frente' },
+      { index: 3, title: 'Mente / Conselho', en: 'Pensamentos, expectativas e clareza superior' },
+      { index: 4, title: 'Base concreta', en: 'O que sustenta ou influencia no plano prático' },
+      { index: 5, title: 'Tema central', en: 'O coração exato da situação consultada' },
+    ],
+  },
+  {
+    id: 'lenormand-bloco-9',
+    name: 'Carré de Neuf (3×3)',
+    pt: 'Bloco de 9 · Quadrado 3×3',
+    cardCount: 9,
+    deckTag: 'lenormand',
+    layout: 'grid-3x3',
+    allowExtraOptions: false,
+    accentHex: '#8E3B46',
+    badgePt: 'Completa · 3×3',
+    badgeTone: 'default',
+    whenToUsePt: 'Panorama aprofundado em linhas, colunas e diagonais',
+    idealForPt: 'O famoso quadrado 3×3 do Petit Lenormand: revela mente, presente, base, passado, futuro e síntese central.',
+    descriptionPt:
+      'Nove cartas dispostas em quadrado 3×3: a carta 5 ancora o tema central enquanto linhas, colunas e diagonais tecem o cenário completo.',
+    fullGuidePt:
+      'O Bloco de 9 (ou Retrato 3×3) é uma das leituras mais ricas do Baralho Cigano. A carta 5 no centro define o coração da pergunta; as 3 linhas horizontais mostram Mente/Pensamentos (1–3), Presente/Realidade (4–6) e Base/Subconsciente (7–9); as 3 colunas mostram Passado (1-4-7), Presente (2-5-8) e Futuro (3-6-9); e os cantos (1-3-7-9) enquadram a síntese.',
+    ritualTipPt:
+      'Comece pela carta 5 (centro), depois leia a coluna do futuro (3, 6, 9) e a linha do presente (4, 5, 6).',
+    diagram: {
+      aspectHeight: 225,
+      cards: [
+        { index: 1, x: 24, y: 20 },
+        { index: 2, x: 50, y: 20 },
+        { index: 3, x: 76, y: 20 },
+        { index: 4, x: 24, y: 50 },
+        { index: 5, x: 50, y: 50 },
+        { index: 6, x: 76, y: 50 },
+        { index: 7, x: 24, y: 80 },
+        { index: 8, x: 50, y: 80 },
+        { index: 9, x: 76, y: 80 },
+      ],
+    },
+    positions: [
+      { index: 1, title: 'Mente · Passado', en: 'Ideias ou memórias vindas de trás' },
+      { index: 2, title: 'Mente · Presente', en: 'O que domina seus pensamentos agora' },
+      { index: 3, title: 'Mente · Futuro', en: 'Planos e expectativas à frente' },
+      { index: 4, title: 'Realidade · Passado', en: 'Fatos recentes que moldam o agora' },
+      { index: 5, title: 'Centro (Coração)', en: 'O eixo principal e tema central da mesa' },
+      { index: 6, title: 'Realidade · Futuro', en: 'Acontecimentos que se aproximam' },
+      { index: 7, title: 'Base · Passado', en: 'Raízes profundas ou questões antigas' },
+      { index: 8, title: 'Base · Presente', en: 'O que sustenta ou corre nos bastidores' },
+      { index: 9, title: 'Base · Futuro', en: 'Resultado concreto e consolidação' },
+    ],
+  },
 ];
 
 export const MANUAL_NOTES = {
