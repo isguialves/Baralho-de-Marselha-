@@ -2,21 +2,22 @@
   "enabled": true,
   "mode": "auto-fix-commit-deploy",
   "trigger": "on-new-version",
-  "lastAuditedVersion": "1.6.2",
-  "lastCommit": "5b513b1",
-  "lastRevision": "tarot-marselha-00049-2nq",
+  "lastAuditedVersion": "1.6.3",
+  "lastCommit": "pending",
+  "lastRevision": "pending",
   "liveUrl": "https://tarot-marselha-235509306814.us-west2.run.app",
-  "updatedAt": "2026-12-29T15:12:00Z",
+  "updatedAt": "2026-12-29T15:15:00Z",
   "guidelines": [
     "WCAG 2.2 AA (contraste, aria-label, foco visível, teclado, reduced-motion)",
     "10 Heurísticas de Usabilidade de Nielsen",
     "iOS HIG / Material 3 (alvos de toque >= 44x44 px, safe areas, sem sobreposição com barra inferior)",
     "Qualidade técnica (build limpo, console sem erros, overflow horizontal zero, responsividade mobile 390x844 e desktop 1280x800)"
   ],
-  "completedItems": [],
-  "queue": [
+  "completedItems": [
     "Home / Leitura: Carta do Dia (Tarot, Cigano, Prism) e seletor de baralho",
-    "Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes",
+    "Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes"
+  ],
+  "queue": [
     "Modal 3D (CardInspectModal): contraste, fechamento acima da barra inferior, áudio 8D e mudo",
     "Análise com IA: login + consentimento (10/dia), resumo no topo, conclusão destacada e TTS feminino/masculino",
     "Exportação para Instagram Stories (Marselha, Lilifer, Lenormand, Prism + síntese IA)",
@@ -24,5 +25,20 @@
     "Diário (JournalView): tags de baralho, atualização com IA, exclusão e exportação",
     "Estudos (StudyView) e Conta (AccountView): arquivos offline, créditos dos 4 baralhos e reset do app"
   ],
-  "history": []
+  "history": [
+    {
+      "round": 1,
+      "date": "2026-12-29",
+      "version": "1.6.3",
+      "audited": [
+        "Home / Leitura: Carta do Dia e seletor de baralho",
+        "Controles de toque e foco WCAG 2.2 AA (switchers, TTS e Síntese IA)"
+      ],
+      "fixes": [
+        "Sincronizado cache-buster do verso do Baralho Cigano em DailyCardWidget.jsx (?v=len1 -> ?v=len3)",
+        "Aumentados alvos de toque em .daily-mode-switcher (40px), .deck-explorer-switcher (42px) e .tts-stop-btn (32px -> 40px)",
+        "Adicionado :focus-visible dourado em .tts-voice-btn, .tts-play-btn, .tts-stop-btn e .ai-synthesis-copy-btn (WCAG 2.2 AA)"
+      ]
+    }
+  ]
 }

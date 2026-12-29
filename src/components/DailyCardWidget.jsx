@@ -77,7 +77,7 @@ export default function DailyCardWidget({
                 : isLenormandMode
                 ? {
                     backgroundColor: '#e8e6df',
-                    backgroundImage: "url('/cards/lenormand/back.webp?v=len1')",
+                    backgroundImage: "url('/cards/lenormand/back.webp?v=len3')",
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                   }

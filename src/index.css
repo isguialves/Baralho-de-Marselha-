@@ -1144,6 +1144,7 @@ a:focus-visible,
 
 .daily-mode-switcher .ed-segmented-btn {
   width: 100%;
+  min-height: 40px;
   justify-content: center;
   padding: 8px 10px;
   font-size: 0.8rem;
@@ -1172,6 +1173,7 @@ a:focus-visible,
 
 .deck-explorer-switcher .ed-segmented-btn {
   width: 100%;
+  min-height: 42px;
   justify-content: center;
   padding: 9px 12px;
   font-size: 0.8rem;
@@ -11132,14 +11134,24 @@ html {
   background: rgba(201, 155, 59, 0.16);
 }
 
+.tts-voice-btn:focus-visible,
+.tts-play-btn:focus-visible,
+.tts-stop-btn:focus-visible,
+.ai-synthesis-copy-btn:focus-visible {
+  outline: 2px solid var(--accent-gold, #c99b3b);
+  outline-offset: 2px;
+}
+
 .tts-stop-btn {
   appearance: none;
   border: 1px solid var(--line-hairline);
   background: transparent;
   color: var(--ink-secondary);
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

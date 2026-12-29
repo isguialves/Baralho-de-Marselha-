@@ -2,7 +2,7 @@
 
 - **Status:** Ativo (`auto-fix-commit-deploy`)
 - **Gatilho:** A cada nova versão do app (`package.json`)
-- **Última versão base:** `1.6.2` (`5b513b1` · revisão `tarot-marselha-00049-2nq`)
+- **Última versão auditada:** `1.6.3`
 - **URL ao vivo:** https://tarot-marselha-235509306814.us-west2.run.app
 - **Comandos no chat:**
   - `/testeparar` — pausa o testador e retorna o relatório completo de tudo o que foi feito.
@@ -14,9 +14,9 @@
 3. **iOS HIG / Material 3** — alvos de toque mínimos (`>= 44×44 px`), `safe-area-inset-*`, ausência de sobreposição com a barra inferior flutuante e rolagem fluida.
 4. **Qualidade Técnica** — ausência de overflow horizontal (`390×844` e `1280×800`), build limpo, console sem erros e integridade de ativos.
 
-## Fila Inicial de Auditoria
-- [ ] Home / Leitura: Carta do Dia (Tarot, Cigano, Prism) e seletor de baralho
-- [ ] Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes
+## Fila de Auditoria
+- [x] Home / Leitura: Carta do Dia (Tarot, Cigano, Prism) e seletor de baralho
+- [x] Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes
 - [ ] Modal 3D (`CardInspectModal`): contraste, fechamento acima da barra inferior, áudio 8D e mudo
 - [ ] Análise com IA: login + consentimento (10/dia), resumo no topo, conclusão destacada e TTS feminino/masculino
 - [ ] Exportação para Instagram Stories (Marselha, Lilifer, Lenormand, Prism + síntese IA)
@@ -25,4 +25,11 @@
 - [ ] Estudos (`StudyView`) e Conta (`AccountView`): arquivos offline, créditos dos 4 baralhos e reset do app
 
 ## Histórico de Rodadas
-_Nenhuma rodada automática executada ainda. A primeira rodada ocorrerá automaticamente na próxima nova versão (ou quando você digitar `/testeexecutar`)._
+
+### Rodada 1 — v1.6.3 (29/12/2026)
+- **Itens auditados:** Home / Carta do Dia, `ReadingHub`, controles dos seletores de baralho, `TtsReaderBar` e `MarkdownView`.
+- **Correções aplicadas automaticamente:**
+  1. **Cache desatualizado (Baixo):** `DailyCardWidget.jsx` ainda referenciava `/cards/lenormand/back.webp?v=len1` → atualizado para `?v=len3`.
+  2. **Alvo de toque reduzido (Médio · iOS HIG / Material 3):** `.tts-stop-btn` ampliado de `32×32 px` para `40×40 px`; `.daily-mode-switcher` e `.deck-explorer-switcher` receberam `min-height: 40px` / `42px`.
+  3. **Foco por teclado ausente (Médio · WCAG 2.2 AA):** adicionados anéis `:focus-visible` dourados em `.tts-voice-btn`, `.tts-play-btn`, `.tts-stop-btn` e `.ai-synthesis-copy-btn`.
+- **Acessibilidade confirmada:** `role="tablist"`, `role="tab"`, `role="radiogroup"`, `role="alert"` e `aria-label` presentes em todos os controles auditados.
