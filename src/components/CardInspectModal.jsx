@@ -12,7 +12,7 @@ import {
 import HoloCard from './HoloCard.jsx';
 import { useGyro } from '../context/GyroContext.jsx';
 import { startCardAmbient, stopCardAmbient } from '../utils/immersive.js';
-import { deckHasCardAudio } from '../data/decks/index.js';
+import { deckHasCardAudio, PRISM_COLORS_BY_ID } from '../data/decks/index.js';
 
 const SUIT_MODAL_BG = {
   major: '#221B0F',
@@ -23,6 +23,15 @@ const SUIT_MODAL_BG = {
   positiva: '#12281E',
   neutra: '#122636',
   desafio: '#2C1412',
+  red: '#42100E',
+  orange: '#401D0A',
+  yellow: '#3A2B05',
+  green: '#0B2F18',
+  blue: '#0E2942',
+  purple: '#26143E',
+  pink: '#42112B',
+  white: '#2A2C34',
+  black: '#0D0E12',
 };
 
 export default function CardInspectModal({
@@ -55,8 +64,9 @@ export default function CardInspectModal({
   }, [card?.id, reversed]);
 
   const isLenormandCard = Boolean(card && card.deckId === 'lenormand');
+  const isPrismCard = Boolean(card && card.deckId === 'prism');
   const cardHasAudio = Boolean(card) && deckHasCardAudio(card.deckId || (card.isLiliferExclusive ? 'lilifer' : 'marselha'));
-  const effectiveReversed = isLenormandCard ? false : allowFlipPreview ? previewReversed : Boolean(reversed);
+  const effectiveReversed = isLenormandCard || isPrismCard ? false : allowFlipPreview ? previewReversed : Boolean(reversed);
   const modalBg = card ? SUIT_MODAL_BG[card.suitId] || '#141B2D' : '#141B2D';
   const hasNav = Boolean(onPrev || onNext);
 
@@ -159,7 +169,10 @@ export default function CardInspectModal({
                   className="stage-pill"
                   style={{
                     background: card.hex,
-                    color: card.suitId === 'major' ? '#17120A' : '#FFFFFF',
+                    color:
+                      card.suitId === 'major' || card.suitId === 'white' || card.suitId === 'yellow'
+                        ? '#17120A'
+                        : '#FFFFFF',
                   }}
                 >
                   {card.suitPt} · {card.element}
@@ -308,7 +321,9 @@ export default function CardInspectModal({
                     fontSize: 'var(--text-caption)',
                   }}
                 >
-                  {card.deckId === 'lenormand'
+                  {card.deckId === 'prism'
+                    ? `${card.name} · Prism Oracle (Nicole Pivirotto)`
+                    : card.deckId === 'lenormand'
                     ? `${card.name} · Baralho Cigano · Petit Lenormand (BnF · Domínio Público)`
                     : card.deckId === 'lilifer' || card.isLiliferExclusive
                     ? `${card.name} · The Lilifer Tarot (Marion Costentin)`
@@ -325,6 +340,26 @@ export default function CardInspectModal({
                   ))}
                 </div>
               )}
+
+              {card.deckId === 'prism' && (() => {
+                const colorObj = PRISM_COLORS_BY_ID[card.colorId] || suit;
+                if (!colorObj?.meaning) return null;
+                return (
+                  <div className="lilifer-meta-box">
+                    <span className="section-eyebrow" style={{ marginBottom: 6 }}>
+                      ENERGIA DA COR · {String(colorObj.pt || card.colorPt || '').toUpperCase()}
+                    </span>
+                    <p className="breakdown-color-note" style={{ margin: '0 0 8px' }}>
+                      {colorObj.meaning}
+                    </p>
+                    {colorObj.inReading && (
+                      <p className="breakdown-color-note" style={{ margin: 0, opacity: 0.92 }}>
+                        <strong>Na leitura:</strong> {colorObj.inReading}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
 
               {card.deckId === 'lenormand' && (
                 <div className="lilifer-meta-box">
@@ -346,10 +381,17 @@ export default function CardInspectModal({
                 </div>
               )}
 
-              {(card.affirmation || card.planet || card.stones || card.herbs) && (
+              {(card.affirmation ||
+                card.planet ||
+                card.stones ||
+                card.herbs ||
+                card.liliferAspect ||
+                (card.deckId === 'lilifer' && card.liliferElement)) && (
                 <div className="lilifer-meta-box">
                   <span className="section-eyebrow" style={{ marginBottom: 6 }}>
-                    MANUAL LILIFER · AFIRMAÇÃO &amp; CORRESPONDÊNCIAS
+                    {card.affirmation
+                      ? 'MANUAL LILIFER · AFIRMAÇÃO & CORRESPONDÊNCIAS'
+                      : 'MANUAL LILIFER · ELEMENTO & PRINCÍPIO'}
                   </span>
                   {card.affirmation && (
                     <p className="lilifer-affirmation">“{card.affirmation}”</p>
@@ -357,6 +399,9 @@ export default function CardInspectModal({
                   <div className="lilifer-corresp-grid">
                     {card.liliferElement && (
                       <span><strong>Elemento:</strong> {card.liliferElement}</span>
+                    )}
+                    {card.liliferAspect && (
+                      <span><strong>Aspecto:</strong> {card.liliferAspect}</span>
                     )}
                     {card.planet && (
                       <span><strong>Planeta:</strong> {card.planet}</span>
@@ -421,10 +466,12 @@ export default function CardInspectModal({
               {card.symbolism && (
                 <p className="tarot-symbolism-note">
                   <strong>
-                    {card.deckId === 'lenormand'
+                    {card.deckId === 'prism'
+                      ? 'Simbolismo da cor:'
+                      : card.deckId === 'lenormand'
                       ? 'Simbolismo Lenormand:'
                       : card.deckId === 'lilifer' || card.isLiliferExclusive
-                      ? 'Simbolismo da lâmina:'
+                      ? 'Simbolismo do manual Lilifer:'
                       : 'Xilogravura de Marselha:'}
                   </strong>{' '}
                   {card.symbolism}

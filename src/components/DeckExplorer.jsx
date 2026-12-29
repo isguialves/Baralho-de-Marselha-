@@ -22,7 +22,7 @@ import {
   stopCardAmbient,
   triggerImmersive,
 } from '../utils/immersive.js';
-import { DECK_LIST, getDeckMeta } from '../data/decks/index.js';
+import { DECK_LIST, PRISM_COLORS, getDeckMeta } from '../data/decks/index.js';
 
 const LENORMAND_FILTER_GROUPS = [
   {
@@ -123,10 +123,11 @@ export default function DeckExplorer({
   } = useGyro();
 
   const isLenormand = activeDeckId === 'lenormand';
+  const isPrism = activeDeckId === 'prism';
   const activeDeckMeta = useMemo(() => getDeckMeta(activeDeckId), [activeDeckId]);
   const effectiveSuits = useMemo(
-    () => (isLenormand ? LENORMAND_FILTER_GROUPS : suits),
-    [isLenormand, suits]
+    () => (isPrism ? PRISM_COLORS : isLenormand ? LENORMAND_FILTER_GROUPS : suits),
+    [isPrism, isLenormand, suits]
   );
 
   useEffect(() => {
@@ -165,7 +166,9 @@ export default function DeckExplorer({
         <div className="ed-hero-block">
           <div className="ed-hero-meta-row">
             <span className="mono-tag">
-              {isLenormand
+              {isPrism
+                ? '02 // PRISM ORACLE · 9 FAMÍLIAS DE CORES (45 CARTAS)'
+                : isLenormand
                 ? '02 // PETIT LENORMAND · BARALHO CIGANO (BnF · 36 CARTAS)'
                 : activeDeckId === 'lilifer'
                 ? '02 // THE LILIFER TAROT · MARION COSTENTIN (80 LÂMINAS)'
@@ -178,7 +181,12 @@ export default function DeckExplorer({
 
           {onChangeDeckId && (
             <div className="hub-deck-bar" style={{ marginTop: 10 }}>
-              <div className="ed-segmented" style={{ maxWidth: 440 }} role="tablist" aria-label="Escolher baralho">
+              <div
+                className="ed-segmented"
+                style={{ maxWidth: '100%', width: 'fit-content', overflowX: 'auto' }}
+                role="tablist"
+                aria-label="Escolher baralho"
+              >
                 {DECK_LIST.map((deck) => (
                   <button
                     key={deck.id}
@@ -186,6 +194,7 @@ export default function DeckExplorer({
                     role="tab"
                     aria-selected={activeDeckId === deck.id}
                     className={`ed-segmented-btn ${activeDeckId === deck.id ? 'active' : ''}`}
+                    style={{ whiteSpace: 'nowrap' }}
                     onClick={() => onChangeDeckId(deck.id)}
                   >
                     {activeDeckId === deck.id && <span className="ed-segmented-thumb" />}
@@ -196,7 +205,11 @@ export default function DeckExplorer({
             </div>
           )}
           <h1 className="ed-hero-title">
-            {isLenormand ? (
+            {isPrism ? (
+              <>
+                Prism <span className="display-muted">Oracle</span>
+              </>
+            ) : isLenormand ? (
               <>
                 Baralho <span className="display-muted">Cigano · Lenormand</span>
               </>
@@ -212,10 +225,12 @@ export default function DeckExplorer({
           </h1>
           <div className="ed-hero-sub-row">
             <p className="ed-hero-lead">
-              {isLenormand
+              {isPrism
+                ? 'Explore as 45 cartas cromáticas do Prism Oracle divididas em 9 famílias de cores. Toque em qualquer carta para girar em 3D holográfico, ler a energia da cor e ouvir o som 8D.'
+                : isLenormand
                 ? 'Explore as 36 cartas restauradas do Petit Lenormand (domínio público · BnF). Toque em qualquer carta para girar em 3D e estudar palavras-chave, polaridades e correspondências.'
                 : activeDeckId === 'lilifer'
-                ? 'Explore as 80 lâminas em aquarela do The Lilifer Tarot (24 Maiores com Lilith e Lúcifer + 56 Menores). Toque em qualquer lâmina para girar em 3D e consultar o manual.'
+                ? 'Explore as 80 lâminas em aquarela do The Lilifer Tarot (24 Maiores com Lilith e Lúcifer + 56 Menores). Toque em qualquer lâmina para girar em 3D e consultar o manual completo.'
                 : 'Explore as 78 xilogravuras em domínio público (22 Arcanos Maiores e 56 Menores). Toque em qualquer lâmina para girar em 3D, estudar seus significados e ouvir o som 8D.'}
             </p>
             {gyroSupported && (gyroNeedsPermission || gyroActive) && (
@@ -252,10 +267,16 @@ export default function DeckExplorer({
             <div className="deck-summary-text">
               <div className="deck-summary-top">
                 <span className="deck-summary-num">0{effectiveSuits.length}</span>
-                <span className="deck-summary-title">{isLenormand ? 'Polaridades' : 'Arcanos & Naipes'}</span>
+                <span className="deck-summary-title">
+                  {isPrism ? 'Famílias de Cores' : isLenormand ? 'Polaridades' : 'Arcanos & Naipes'}
+                </span>
               </div>
               <div className="deck-summary-desc">
-                {isLenormand ? 'Positivas, Neutras e Desafios' : 'Maiores, Paus, Copas, Espadas, Ouros'}
+                {isPrism
+                  ? '9 espectros cromáticos + som 8D'
+                  : isLenormand
+                  ? 'Positivas, Neutras e Desafios'
+                  : 'Maiores, Paus, Copas, Espadas, Ouros'}
               </div>
             </div>
           </div>
@@ -343,7 +364,9 @@ export default function DeckExplorer({
           <div
             className="deck-color-legend"
             aria-label={
-              isLenormand
+              isPrism
+                ? 'Guia rápido das 9 famílias de cores do Prism Oracle'
+                : isLenormand
                 ? 'Guia rápido das polaridades do Baralho Cigano'
                 : 'Guia rápido dos Arcanos e 4 Naipes'
             }
@@ -358,7 +381,9 @@ export default function DeckExplorer({
               aria-expanded={legendOpen}
             >
               <span className="mono-tag">
-                {isLenormand
+                {isPrism
+                  ? 'GUIA RÁPIDO · AS 9 FAMÍLIAS DE CORES'
+                  : isLenormand
                   ? 'GUIA RÁPIDO · POLARIDADES DO BARALHO CIGANO'
                   : 'GUIA RÁPIDO · ARCANOS E 4 NAIPES'}
               </span>

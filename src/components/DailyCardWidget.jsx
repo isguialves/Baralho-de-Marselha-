@@ -3,6 +3,7 @@ import { m } from 'motion/react';
 import { ArrowUpRight, Instagram, RotateCw, Sparkles } from 'lucide-react';
 import HoloCard from './HoloCard.jsx';
 import KineticButton from './KineticButton.jsx';
+import { deckHasCardAudio } from '../data/decks/index.js';
 
 export default function DailyCardWidget({
   dailyCard,
@@ -14,23 +15,26 @@ export default function DailyCardWidget({
   onShareDailyStory,
 }) {
   const isLenormandMode = dailyDeckMode === 'lenormand';
-  const hasAudio = dailyCard && dailyCard.deckId !== 'lenormand' && dailyCard.deckId !== 'lilifer';
+  const isPrismMode = dailyDeckMode === 'prism';
+  const hasAudio = Boolean(
+    dailyCard && deckHasCardAudio(dailyCard.deckId || (dailyCard.isLiliferExclusive ? 'lilifer' : 'marselha'))
+  );
 
   const modeSwitcher = onChangeDailyDeckMode ? (
     <div
       className="ed-segmented daily-mode-switcher"
       role="tablist"
       aria-label="Tipo de carta do dia"
-      style={{ maxWidth: 260, marginBottom: 10 }}
+      style={{ maxWidth: 320, marginBottom: 10 }}
     >
       <button
         type="button"
         role="tab"
-        aria-selected={!isLenormandMode}
-        className={`ed-segmented-btn ${!isLenormandMode ? 'active' : ''}`}
+        aria-selected={dailyDeckMode === 'tarot'}
+        className={`ed-segmented-btn ${dailyDeckMode === 'tarot' ? 'active' : ''}`}
         onClick={() => onChangeDailyDeckMode('tarot')}
       >
-        {!isLenormandMode && <span className="ed-segmented-thumb" />}
+        {dailyDeckMode === 'tarot' && <span className="ed-segmented-thumb" />}
         Tarot
       </button>
       <button
@@ -41,7 +45,17 @@ export default function DailyCardWidget({
         onClick={() => onChangeDailyDeckMode('lenormand')}
       >
         {isLenormandMode && <span className="ed-segmented-thumb" />}
-        Baralho Cigano
+        Cigano
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={isPrismMode}
+        className={`ed-segmented-btn ${isPrismMode ? 'active' : ''}`}
+        onClick={() => onChangeDailyDeckMode('prism')}
+      >
+        {isPrismMode && <span className="ed-segmented-thumb" />}
+        Prism
       </button>
     </div>
   ) : null;
@@ -53,7 +67,14 @@ export default function DailyCardWidget({
           <div
             className="prism-card-back"
             style={
-              isLenormandMode
+              isPrismMode
+                ? {
+                    backgroundColor: '#0e101e',
+                    backgroundImage: "url('/cards/prism-back.svg')",
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                : isLenormandMode
                 ? {
                     backgroundColor: '#e8e6df',
                     backgroundImage: "url('/cards/lenormand/back.webp?v=len1')",
@@ -72,13 +93,23 @@ export default function DailyCardWidget({
         <div className="daily-card-content">
           {modeSwitcher}
           <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-            {isLenormandMode ? '00 // ATALHO DO DIA · PETIT LENORMAND' : '00 // ATALHO DO DIA'}
+            {isPrismMode
+              ? '00 // ATALHO DO DIA · PRISM ORACLE'
+              : isLenormandMode
+              ? '00 // ATALHO DO DIA · PETIT LENORMAND'
+              : '00 // ATALHO DO DIA'}
           </span>
           <h2 className="daily-card-title">
-            {isLenormandMode ? 'Carta Cigana do Dia' : 'Lâmina do Dia'}
+            {isPrismMode
+              ? 'Carta Prism do Dia'
+              : isLenormandMode
+              ? 'Carta Cigana do Dia'
+              : 'Lâmina do Dia'}
           </h2>
           <p className="daily-card-desc">
-            {isLenormandMode
+            {isPrismMode
+              ? 'Puxe 1 das 45 cartas cromáticas do Prism Oracle para sintonizar a energia e a cor do seu dia em 3D e áudio 8D.'
+              : isLenormandMode
               ? 'Puxe 1 das 36 cartas do Petit Lenormand para uma orientação prática e objetiva do seu dia.'
               : 'Puxe 1 carta do Tarot para inspirar o seu dia. Depois toque nela para girar em 3D e explorar o significado.'}
           </p>
@@ -90,7 +121,11 @@ export default function DailyCardWidget({
               trailingIcon={<ArrowUpRight size={14} />}
               onClick={() => onDrawDaily?.(dailyDeckMode)}
             >
-              {isLenormandMode ? 'Tirar Carta Cigana' : 'Tirar Lâmina do Dia'}
+              {isPrismMode
+                ? 'Tirar Carta Prism'
+                : isLenormandMode
+                ? 'Tirar Carta Cigana'
+                : 'Tirar Lâmina do Dia'}
             </KineticButton>
           </div>
         </div>
@@ -119,7 +154,11 @@ export default function DailyCardWidget({
         {modeSwitcher}
         <div className="daily-card-eyebrow-row">
           <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-            {isLenormandMode ? '00 // CARTA CIGANA DO DIA' : '00 // LÂMINA DO DIA'}
+            {isPrismMode
+              ? '00 // CARTA PRISM DO DIA'
+              : isLenormandMode
+              ? '00 // CARTA CIGANA DO DIA'
+              : '00 // LÂMINA DO DIA'}
           </span>
           <span className="color-chip" style={{ padding: '3px 9px 3px 7px', fontSize: '0.7rem' }}>
             <span className="color-dot" style={{ background: dailyCard.hex }} />

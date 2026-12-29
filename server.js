@@ -124,15 +124,24 @@ Estruture a resposta em seções limpas com títulos em Markdown (###):
 
     const isLilifer = req.body?.deckId === 'lilifer';
     const isLenormand = req.body?.deckId === 'lenormand';
+    const isPrism = req.body?.deckId === 'prism';
     const deckLabel =
       req.body?.deckName ||
-      (isLenormand
+      (isPrism
+        ? 'Prism Oracle (Nicole Pivirotto · 45 cartas cromáticas em 9 famílias de cores)'
+        : isLenormand
         ? 'Baralho Cigano · Petit Lenormand (36 cartas · BnF)'
         : isLilifer
         ? 'The Lilifer Tarot (Marion Costentin · 80 cartas, incluindo Lilith e Lúcifer)'
         : 'Tarot de Marselha (CBD de Yoav Ben-Dov · Nicolas Conver 1760)');
 
-    const effectiveInstructions = isLenormand
+    const effectiveInstructions = isPrism
+      ? `INSTRUÇÕES PARA A ANÁLISE (PRISM ORACLE):
+Use estritamente a linguagem de psicologia e magia das cores do Prism Oracle. NÃO mencione Arcanos, naipes de Tarô nem cartas invertidas. Estruture em 3 seções claras em Markdown (###):
+1. **### 1. Panorama Cromático & Cor Dominante** — identifique as cores presentes na mesa, a cor predominante (se houver) e o que essa vibração revela sobre o estado emocional atual do consulente.
+2. **### 2. Leitura Posição por Posição** — interprete cada carta dentro da sua posição na tiragem, unindo o significado da emoção/conceito à energia da sua família de cor.
+3. **### 3. Síntese & Ação Reflexiva** — conecte a jornada cromática da tiragem e encerre com 2 a 3 perguntas ou pequenos rituais práticos de autocuidado.`
+      : isLenormand
       ? `INSTRUÇÕES PARA A ANÁLISE (PETIT LENORMAND / BARALHO CIGANO):
 Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitura objetiva, concreta e combinatória (substantivo + qualificador em pares, linhas, colunas, diagonais, espelhamentos e carta central). NÃO use terminologia de Tarô (não fale em Arcanos Maiores, Menores ou cartas invertidas). Estruture em 3 seções claras em Markdown (###):
 1. **### 1. Panorama & Polaridade da Mesa** — aponte o clima geral entre cartas positivas, neutras e de desafio, destacando a carta central/eixo quando houver.
@@ -140,7 +149,22 @@ Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitur
 3. **### 3. Síntese Direta & Conselho Prático** — resuma a resposta em linguagem clara e encerre com 2 a 3 passos práticos para o consulente.`
       : analysisInstructions;
 
-    const prompt = isLenormand
+    const prompt = isPrism
+      ? `Você é um orientador sensível, acolhedor e claro especializado no Prism Oracle (45 cartas cromáticas em 9 famílias de cores: Vermelho, Laranja, Amarelo, Verde, Azul, Roxo, Rosa, Branco e Preto), escrevendo para o aplicativo "Lâmina".
+Responda em Português do Brasil com linguagem leve, empática e reflexiva — sem fatalismo, sem previsões rígidas e sem usar termos de Tarô.
+
+DADOS DA TIRAGEM:
+- Baralho ativo: ${deckLabel}
+- Método: ${spread.pt} (${spread.name})
+- Descrição do método: ${spread.descriptionPt}
+- Modo: ${mode === 'physical' ? 'Baralho físico registrado no app' : 'Tiragem virtual'}
+- Pergunta ou intenção do consulente: ${question && question.trim() ? question.trim() : 'Leitura aberta / sintonização emocional do momento'}
+
+CARTAS TIRADAS:
+${cardsBlock}
+
+${effectiveInstructions}`
+      : isLenormand
       ? `Você é um cartomante especialista em Baralho Cigano (Petit Lenormand tradicional de 36 cartas), escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 Responda em Português do Brasil com clareza, objetividade e acolhimento — sem fatalismo, sem clichês místicos vazios e sem misturar simbolismo de Tarô.
 
@@ -158,7 +182,7 @@ ${effectiveInstructions}`
       : `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 ${
   isLilifer
-    ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo astrológico, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas).'
+    ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo próprio, elementos, planetas, signos, pedras, ervas, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas). Enriquecer a leitura com os símbolos, ervas, pedras ou afirmações do manual Lilifer quando pertinente.'
     : 'Nesta sessão o consulente está usando a tradição clássica do Tarot de Marselha.'
 }
 Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").

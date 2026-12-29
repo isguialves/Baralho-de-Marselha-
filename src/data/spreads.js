@@ -811,6 +811,434 @@ export const SPREADS = [
       { index: 9, title: 'Base · Futuro', en: 'Resultado concreto e consolidação' },
     ],
   },
+  // ── Tiragens exclusivas do Prism Oracle (7 oficiais) ──
+  {
+    "id": "prism-single-card",
+    "name": "Single Card Reading",
+    "pt": "Carta Única",
+    "cardCount": 1,
+    "allowExtraOptions": false,
+    "accentHex": "#F25C88",
+    "badgePt": "Comece aqui · 1 min",
+    "badgeTone": "recommended",
+    "whenToUsePt": "Prática diária ou pergunta rápida",
+    "idealForPt": "Ideal para sua primeira leitura ou uma resposta rápida do dia.",
+    "descriptionPt": "Ideal para se conectar com o baralho, obter uma resposta rápida para uma pergunta direta ou descobrir a energia do seu dia.",
+    "fullGuidePt": "A tiragem de Carta Única é uma excelente maneira de criar intimidade com o Prism Oracle, obter um insight rápido para uma questão urgente ou enriquecer sua prática diária. Você pode usá-la para entender que energia está se aproximando ou se despedindo, sobre o que vale a pena meditar hoje ou qual orientação acompanhará o seu dia.",
+    "ritualTipPt": "Medite sobre a sua pergunta ou intenção, embaralhe as cartas, corte o baralho como preferir e retire a carta do topo (ou deixe que o modo virtual faça o corte intuitivo).",
+    "diagram": {
+      "aspectHeight": 155,
+      "cards": [
+        {
+          "index": 1,
+          "x": 50,
+          "y": 50
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "Energia ou orientação do momento",
+        "en": "Energy or guidance for right now"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-aura-reading",
+    "name": "Aura Reading",
+    "pt": "Leitura da Aura",
+    "cardCount": 3,
+    "allowExtraOptions": false,
+    "accentHex": "#6842F4",
+    "badgePt": "Mais popular · 3 cartas",
+    "badgeTone": "popular",
+    "whenToUsePt": "Retrato energético do momento",
+    "idealForPt": "Ideal para entender o que está passando, o momento atual e o que vem a seguir.",
+    "descriptionPt": "Um retrato energético do seu campo áurico: o que está se despedindo, o que vibra agora e o que está chegando.",
+    "fullGuidePt": "O campo áurico é a energia colorida e invisível que envolve o nosso corpo — cada cor se alinha a uma emoção ou estado de espírito. Sua aura guarda tanto o que você está sentindo agora quanto a energia que acabou de passar e aquela que está prestes a entrar. Esta tiragem de 3 cartas oferece um retrato claro desse fluxo energético em linha reta.",
+    "ritualTipPt": "Observe as três cores lado a lado: a transição cromática da esquerda para a direita mostra como o seu estado emocional está se transformando.",
+    "diagram": {
+      "aspectHeight": 155,
+      "cards": [
+        {
+          "index": 1,
+          "x": 24,
+          "y": 50
+        },
+        {
+          "index": 2,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "index": 3,
+          "x": 76,
+          "y": 50
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "Energia que está saindo",
+        "en": "Energy that is leaving"
+      },
+      {
+        "index": 2,
+        "title": "Energia atual",
+        "en": "Current energy"
+      },
+      {
+        "index": 3,
+        "title": "Energia que está chegando",
+        "en": "Energy that is coming in"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-general-check-in",
+    "name": "General Check-in",
+    "pt": "Check-in Geral",
+    "cardCount": 5,
+    "allowExtraOptions": false,
+    "accentHex": "#2F867D",
+    "badgePt": "Visão geral",
+    "badgeTone": "default",
+    "whenToUsePt": "Visão panorâmica ou área específica",
+    "idealForPt": "Ideal para olhar sua vida ou uma área específica (amor, trabalho, projetos).",
+    "descriptionPt": "Visão panorâmica da sua vida no momento ou de uma área específica (carreira, amor, projetos), trazendo aprendizado e perspectiva.",
+    "fullGuidePt": "O Check-in Geral funciona muito bem tanto para uma pergunta aberta sobre o seu momento de vida quanto para investigar uma área específica — como carreira, relacionamentos ou criatividade. Dispostas em arco, as 5 cartas oferecem uma perspectiva abrangente que estimula o autoconhecimento, a reflexão e o acolhimento da lição central desta fase.",
+    "ritualTipPt": "A carta 3 ocupa o topo do arco por representar o coração da leitura: a lição principal que conecta o que está saindo ao que está por vir.",
+    "diagram": {
+      "aspectHeight": 190,
+      "cards": [
+        {
+          "index": 1,
+          "x": 14,
+          "y": 70
+        },
+        {
+          "index": 2,
+          "x": 32,
+          "y": 49
+        },
+        {
+          "index": 3,
+          "x": 50,
+          "y": 28
+        },
+        {
+          "index": 4,
+          "x": 68,
+          "y": 49
+        },
+        {
+          "index": 5,
+          "x": 86,
+          "y": 70
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "Energia que está saindo",
+        "en": "Energy on its way out"
+      },
+      {
+        "index": 2,
+        "title": "Energia que está entrando",
+        "en": "Energy coming in"
+      },
+      {
+        "index": 3,
+        "title": "A lição que você está aprendendo agora",
+        "en": "The lesson that you're learning right now"
+      },
+      {
+        "index": 4,
+        "title": "Conselho do seu eu superior",
+        "en": "Advice from your higher self"
+      },
+      {
+        "index": 5,
+        "title": "O desfecho deste período",
+        "en": "The outcome of this period in your life"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-new-moon",
+    "name": "New Moon Intentions",
+    "pt": "Intenções da Lua Nova",
+    "cardCount": 4,
+    "allowExtraOptions": false,
+    "accentHex": "#F9AD2B",
+    "badgePt": "Ciclo lunar",
+    "badgeTone": "default",
+    "whenToUsePt": "Na Lua Nova ou 1 dia antes/depois",
+    "idealForPt": "Ideal para definir metas e intenções no início de um ciclo.",
+    "descriptionPt": "Perfeita para plantar intenções e metas na Lua Nova (ou um dia antes/depois), alinhando sua prática ao ciclo lunar.",
+    "fullGuidePt": "Trabalhar com as fases da lua é uma forma poderosa de conectar sua prática intuitiva aos ciclos da natureza. A Lua Nova (lua escura) é o momento ideal para semear novas intenções e metas: assim como a lua cresce em luminosidade ao longo do ciclo, a sua intenção ganha força e forma. As 4 cartas sobem em diagonal crescente, simbolizando esse florescimento.",
+    "ritualTipPt": "Faça esta tiragem na noite da Lua Nova, um dia antes ou um dia depois, e salve no Diário para revisitar na Lua Cheia.",
+    "diagram": {
+      "aspectHeight": 210,
+      "cards": [
+        {
+          "index": 1,
+          "x": 20,
+          "y": 76
+        },
+        {
+          "index": 2,
+          "x": 40,
+          "y": 58
+        },
+        {
+          "index": 3,
+          "x": 60,
+          "y": 40
+        },
+        {
+          "index": 4,
+          "x": 80,
+          "y": 22
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "Qual deve ser sua intenção nesta Lua Nova?",
+        "en": "What should your new moon intention be?"
+      },
+      {
+        "index": 2,
+        "title": "Por que essa é a sua intenção?",
+        "en": "Why is this your intention?"
+      },
+      {
+        "index": 3,
+        "title": "Como incorporar essa intenção na prática?",
+        "en": "How can you best incorporate this intention into your life?"
+      },
+      {
+        "index": 4,
+        "title": "Resultado ou lição deste ciclo",
+        "en": "The outcome or lesson for this new moon phase"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-full-moon",
+    "name": "Full Moon Release",
+    "pt": "Liberação da Lua Cheia",
+    "cardCount": 4,
+    "allowExtraOptions": false,
+    "accentHex": "#2A94E6",
+    "badgePt": "Ciclo lunar",
+    "badgeTone": "default",
+    "whenToUsePt": "Na Lua Cheia ou 1 dia antes/depois",
+    "idealForPt": "Ideal para identificar o que deixar para trás e encerrar ciclos.",
+    "descriptionPt": "Para identificar o que precisa ser solto e encerrado na Lua Cheia de maneira saudável, abrindo espaço para o novo.",
+    "fullGuidePt": "A Lua Cheia marca uma fase potente de transição da luz plena para o recolhimento, sendo o momento perfeito para liberar hábitos, padrões, medos ou situações que não servem mais ao seu bem-estar. Dispostas em formato de taça aberta, as 4 cartas iluminam o que precisa ir embora e como fazer esse desapego de maneira gentil e saudável.",
+    "ritualTipPt": "Ideal para fazer na Lua Cheia, um dia antes ou um dia depois. Anote o que deseja soltar nas notas do Diário ao concluir.",
+    "diagram": {
+      "aspectHeight": 175,
+      "cards": [
+        {
+          "index": 1,
+          "x": 18,
+          "y": 36
+        },
+        {
+          "index": 2,
+          "x": 39,
+          "y": 63
+        },
+        {
+          "index": 3,
+          "x": 61,
+          "y": 63
+        },
+        {
+          "index": 4,
+          "x": 82,
+          "y": 36
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "O que precisa ser liberado nesta Lua Cheia?",
+        "en": "What should be released during this full moon?"
+      },
+      {
+        "index": 2,
+        "title": "Como liberar isso de forma saudável?",
+        "en": "How can you release this in a way that is healthy for you?"
+      },
+      {
+        "index": 3,
+        "title": "O que você está aprendendo ao soltar isso?",
+        "en": "What are you learning by releasing this?"
+      },
+      {
+        "index": 4,
+        "title": "Qual é o resultado dessa liberação?",
+        "en": "What is the outcome from this release?"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-choices",
+    "name": "Choices",
+    "pt": "Escolhas",
+    "cardCount": 4,
+    "allowExtraOptions": true,
+    "accentHex": "#D6280E",
+    "badgePt": "Para decisões",
+    "badgeTone": "default",
+    "whenToUsePt": "Decisões difíceis (suporta + opções)",
+    "idealForPt": "Ideal para comparar caminhos quando você precisa tomar uma decisão.",
+    "descriptionPt": "Revela clareza diante de uma decisão difícil, comparando o potencial de cada caminho e trazendo orientação superior.",
+    "fullGuidePt": "A tiragem de Escolhas traz clareza quando você está diante de uma encruzilhada e precisa enxergar o melhor caminho a seguir. A carta do topo revela a visão holística do momento, as cartas centrais comparam os possíveis desfechos das suas opções e a carta da base traz um recado direto do seu eu superior.",
+    "ritualTipPt": "Se você tiver mais de duas opções (Opção C, Opção D...), o manual permite tirar cartas extras na linha central — o app já oferece o botão \"+ Opção\" durante esta tiragem.",
+    "diagram": {
+      "aspectHeight": 228,
+      "cards": [
+        {
+          "index": 1,
+          "x": 50,
+          "y": 19
+        },
+        {
+          "index": 2,
+          "x": 34,
+          "y": 50
+        },
+        {
+          "index": 3,
+          "x": 66,
+          "y": 50
+        },
+        {
+          "index": "+C",
+          "x": 85,
+          "y": 50,
+          "dashed": true
+        },
+        {
+          "index": 4,
+          "x": 50,
+          "y": 81
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "Situação atual e visão holística do momento",
+        "en": "The current situation, or a holistic view of the present moment"
+      },
+      {
+        "index": 2,
+        "title": "Possível resultado da Opção A",
+        "en": "Insight about the potential outcome of option A"
+      },
+      {
+        "index": 3,
+        "title": "Possível resultado da Opção B",
+        "en": "Insight about the potential outcome of option B"
+      },
+      {
+        "index": 4,
+        "title": "Mensagem do eu superior sobre a decisão",
+        "en": "A message from your higher self about these options"
+      }
+    ],
+    "deckTag": "prism"
+  },
+  {
+    "id": "prism-what-is-going-on",
+    "name": "What Is Going On?!",
+    "pt": "O Que Está Acontecendo?!",
+    "cardCount": 5,
+    "allowExtraOptions": false,
+    "accentHex": "#17171A",
+    "badgePt": "Para clareza",
+    "badgeTone": "default",
+    "whenToUsePt": "Momentos intensos ou confusos",
+    "idealForPt": "Ideal para momentos confusos em que você quer enxergar o que realmente importa.",
+    "descriptionPt": "Quando tudo parece intenso ou confuso: contrasta a sua percepção com a realidade e mostra como atravessar essa fase.",
+    "fullGuidePt": "Há momentos na vida em que os acontecimentos ficam tão intensos que a nossa percepção pode não corresponder totalmente à realidade. Esta tiragem de 5 cartas coloca lado a lado o que você acredita estar acontecendo e o que de fato está em jogo, oferecendo na base um guia prático de como se conduzir, o que aprender e qual será o desfecho.",
+    "ritualTipPt": "Compare com atenção as duas cartas do topo (1 e 2): a diferença entre as cores e emoções delas costuma revelar o ponto cego da situação.",
+    "diagram": {
+      "aspectHeight": 196,
+      "cards": [
+        {
+          "index": 1,
+          "x": 38,
+          "y": 29
+        },
+        {
+          "index": 2,
+          "x": 62,
+          "y": 29
+        },
+        {
+          "index": 3,
+          "x": 26,
+          "y": 71
+        },
+        {
+          "index": 4,
+          "x": 50,
+          "y": 71
+        },
+        {
+          "index": 5,
+          "x": 74,
+          "y": 71
+        }
+      ]
+    },
+    "positions": [
+      {
+        "index": 1,
+        "title": "O que você acha que está acontecendo",
+        "en": "What you think is happening"
+      },
+      {
+        "index": 2,
+        "title": "O que realmente está acontecendo",
+        "en": "What is really happening"
+      },
+      {
+        "index": 3,
+        "title": "Como você pode se guiar melhor agora?",
+        "en": "How can you best guide yourself through this time?"
+      },
+      {
+        "index": 4,
+        "title": "O que esta situação está te ensinando?",
+        "en": "What is this situation teaching you?"
+      },
+      {
+        "index": 5,
+        "title": "O desfecho",
+        "en": "The outcome"
+      }
+    ],
+    "deckTag": "prism"
+  },
 ];
 
 export const MANUAL_NOTES = {

@@ -10231,6 +10231,13 @@ html {
   background-position: center;
 }
 
+:root[data-deck='prism'] .prism-card-back {
+  background-color: #0e101e;
+  background-image: url('/cards/prism-back.svg');
+  background-size: cover;
+  background-position: center;
+}
+
 .hub-deck-bar {
   display: flex;
   align-items: center;
@@ -10902,5 +10909,81 @@ html {
     border-top: 1px dashed rgba(201, 155, 59, 0.25);
   }
 }
+
+/* Prism Oracle Table Layouts */
+.spread-board-table[data-table-layout='prism-arc-5'] {
+  --table-card-max: 146px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas:
+    '. . p3 . .'
+    '. p2 . p4 .'
+    'p1 . . . p5';
+  max-width: 820px;
+  gap: 8px 10px;
+}
+
+.spread-board-table[data-table-layout='prism-diag-4'] {
+  --table-card-max: 154px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    '. . . p4'
+    '. . p3 .'
+    '. p2 . .'
+    'p1 . . .';
+  max-width: 720px;
+  gap: 8px 12px;
+}
+
+.spread-board-table[data-table-layout='prism-cup-4'] {
+  --table-card-max: 158px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    'p1 . . p4'
+    '. p2 p3 .';
+  max-width: 740px;
+  gap: 14px 12px;
+}
+
+.spread-board-table[data-table-layout='prism-what-5'] {
+  --table-card-max: 168px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    '. p1 p1 p2 p2 .'
+    'p3 p3 p4 p4 p5 p5';
+  max-width: 700px;
+  gap: 18px 14px;
+}
+
+@media (max-width: 719px) {
+  .spread-board-table[data-table-layout='prism-arc-5'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      '. p3 .'
+      'p2 . p4'
+      'p1 . p5';
+    gap: 10px 8px;
+  }
+
+  .spread-board-table[data-table-layout='prism-diag-4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'p1 p2'
+      'p3 p4';
+    gap: 12px 10px;
+  }
+
+  .spread-board-table[data-table-layout='prism-cup-4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'p1 p4'
+      'p2 p3';
+    gap: 12px 10px;
+  }
+
+  .spread-board-table[data-table-layout='prism-what-5'] {
+    gap: 12px 8px;
+  }
+}
+
 
 

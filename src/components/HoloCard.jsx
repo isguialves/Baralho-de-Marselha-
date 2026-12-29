@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useGyro } from '../context/GyroContext.jsx';
+import PrismHoloCard from './PrismHoloCard.jsx';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -21,7 +22,14 @@ const SUIT_FRAME_BG = {
   coins: { bg: '#102219', bgDeep: '#08140E', accent: '#5AB085' },
 };
 
-export default function HoloCard({
+export default function HoloCard(props) {
+  if (props?.card?.deckId === 'prism' || props?.card?.renderMode === 'prism-svg') {
+    return <PrismHoloCard {...props} />;
+  }
+  return <TarotHoloCard {...props} />;
+}
+
+function TarotHoloCard({
   card,
   reversed = false,
   interactive = false,

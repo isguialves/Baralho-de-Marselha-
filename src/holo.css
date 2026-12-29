@@ -417,3 +417,167 @@
 :root[data-reduced-motion='true'] .holo-glare-mover {
   opacity: 0.12 !important;
 }
+
+/* ==========================================================================
+   Prism Oracle — Scoped 3D Layered SVG Card Styles (.holo-prism)
+   ========================================================================== */
+.holo-prism {
+  aspect-ratio: 10 / 16.5;
+  border-radius: 16px;
+}
+
+.holo-prism .holo-card-rotator {
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.36);
+}
+
+.holo-prism .holo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.holo-prism .holo-window {
+  position: absolute;
+  left: 7%;
+  top: 4.242%;
+  width: 86%;
+  height: 76.364%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.holo-prism .holo-win-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  will-change: transform;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holo-prism .holo-win-back {
+  transform: translate3d(calc(var(--tx) * -7px), calc(var(--ty) * -7px), 0);
+}
+
+.holo-prism .holo-win-mid {
+  transform: translate3d(calc(var(--tx) * 2.5px), calc(var(--ty) * 2.5px), 0);
+}
+
+.holo-prism .holo-win-hero {
+  transform: translate3d(calc(var(--tx) * 11px), calc(var(--ty) * 11px), 0);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.28));
+}
+
+.holo-prism.holo-light .holo-win-hero {
+  filter: drop-shadow(0 3px 3px rgba(26, 26, 28, 0.16));
+}
+
+.holo-prism.holo-dark .holo-win-hero {
+  filter: drop-shadow(0 2px 5px rgba(255, 255, 255, 0.22));
+}
+
+.holo-prism .holo-frame-layer {
+  transform: translateZ(12px);
+}
+
+.holo-prism .holo-label-plaque {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 80.6%;
+  bottom: auto;
+  width: 86%;
+  height: 14.9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  line-height: 1.1;
+  padding: 0 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+}
+
+.holo-prism .holo-label-3d {
+  transform: translate3d(calc(var(--tx) * 3px), calc(var(--ty) * 3px), 16px);
+}
+
+.holo-prism .holo-label-pt {
+  color: inherit;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.holo-prism.holo-light .holo-label-pt {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.holo-prism .holo-label-en {
+  color: inherit;
+}
+
+.holo-prism .holo-foil-mover {
+  background-image:
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(244, 246, 255, 0.12) 14%,
+      rgba(255, 252, 245, 0.24) 28%,
+      rgba(232, 244, 255, 0.12) 42%,
+      rgba(255, 255, 255, 0.34) 56%
+    ),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 4px,
+      rgba(255, 255, 255, 0.08) 4.5px,
+      rgba(255, 255, 255, 0) 6px
+    );
+  opacity: calc(0.1 + var(--hyp) * 0.3 * var(--holo-o));
+}
+
+.holo-prism.holo-light .holo-foil-mover {
+  mix-blend-mode: overlay;
+  opacity: calc(0.08 + var(--hyp) * 0.24 * var(--holo-o));
+}
+
+.holo-prism.holo-dark .holo-foil-mover {
+  mix-blend-mode: screen;
+  opacity: calc(0.08 + var(--hyp) * 0.22 * var(--holo-o));
+}
+
+.holo-prism .holo-static-sheen {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, 0.09) 52%,
+    rgba(235, 240, 255, 0.08) 66%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-prism .holo-win-back,
+  .holo-prism .holo-win-mid,
+  .holo-prism .holo-win-hero {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .holo-prism .holo-win-back,
+:root[data-reduced-motion='true'] .holo-prism .holo-win-mid,
+:root[data-reduced-motion='true'] .holo-prism .holo-win-hero {
+  transform: none !important;
+  transition: none !important;
+}
+

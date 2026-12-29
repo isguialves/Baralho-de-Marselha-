@@ -475,10 +475,26 @@ export default function App() {
     }
   });
 
+  const [dailyPrismState, setDailyPrismState] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem('lamina_prism_daily_card');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.dateKey === getTodayDateKey() && parsed.cardId) {
+        return { cardId: parsed.cardId, reversed: false };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
   const [dailyDeckMode, setDailyDeckMode] = useState(() => {
     try {
       const saved = window.localStorage.getItem(ACTIVE_DECK_STORAGE);
-      return saved === 'lenormand' ? 'lenormand' : 'tarot';
+      if (saved === 'lenormand') return 'lenormand';
+      if (saved === 'prism') return 'prism';
+      return 'tarot';
     } catch {
       return 'tarot';
     }
@@ -554,11 +570,14 @@ export default function App() {
     [deckCards]
   );
   const dailyCard = useMemo(() => {
+    if (dailyDeckMode === 'prism') {
+      return dailyPrismState?.cardId ? ALL_CARDS_BY_ID[dailyPrismState.cardId] || null : null;
+    }
     if (dailyDeckMode === 'lenormand') {
       return dailyLenormandState?.cardId ? ALL_CARDS_BY_ID[dailyLenormandState.cardId] || null : null;
     }
     return dailyCardState?.cardId ? cardsById[dailyCardState.cardId] || null : null;
-  }, [dailyDeckMode, dailyLenormandState, dailyCardState, cardsById]);
+  }, [dailyDeckMode, dailyPrismState, dailyLenormandState, dailyCardState, cardsById]);
   const dailyCardReversed =
     dailyDeckMode === 'tarot' && deckAllowsReversals && Boolean(dailyCardState?.reversed);
   const gazeSupported = activeDeckId === 'marselha';
@@ -863,10 +882,30 @@ export default function App() {
   };
 
   const handleDrawDailyCard = (modeOverride) => {
-    const targetMode = modeOverride === 'lenormand' || (modeOverride !== 'tarot' && dailyDeckMode === 'lenormand')
-      ? 'lenormand'
-      : 'tarot';
+    const targetMode =
+      modeOverride === 'prism' || (modeOverride !== 'tarot' && modeOverride !== 'lenormand' && dailyDeckMode === 'prism')
+        ? 'prism'
+        : modeOverride === 'lenormand' || (modeOverride !== 'tarot' && dailyDeckMode === 'lenormand')
+        ? 'lenormand'
+        : 'tarot';
     const dateKey = getTodayDateKey();
+
+    if (targetMode === 'prism') {
+      const picked = cryptoPick(buildDeckCards('prism'));
+      if (!picked) return;
+      setDailyPrismState({ cardId: picked.id, reversed: false });
+      triggerImmersive('daily', immersiveEnabled);
+      showToast(`Carta Prism do Dia: ${picked.pt}`);
+      try {
+        window.localStorage.setItem(
+          'lamina_prism_daily_card',
+          JSON.stringify({ dateKey, cardId: picked.id, reversed: false })
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+      return;
+    }
 
     if (targetMode === 'lenormand') {
       const picked = cryptoPick(buildDeckCards('lenormand'));
@@ -2396,12 +2435,16 @@ export default function App() {
                         if (id === 'decisao-a-b') return 'fork';
                         if (id === 'cruz-simples' || id === 'lenormand-cruz-cigana') return 'cross';
                         if (id === 'cruz-celta') return 'celtic';
-                        if (id === 'lilifer-inner-witch') return 'diamond';
+                        if (id === 'lilifer-inner-witch' || id === 'prism-choices') return 'diamond';
                         if (id === 'lilifer-ancestors') return 'ancestors';
                         if (id === 'lilifer-guardians') return 'star-5';
                         if (id === 'lenormand-linha-5') return 'line-5';
                         if (id === 'lilifer-halloween') return 'hexagram';
                         if (id === 'lilifer-fem-masc') return 'pyramid-7';
+                        if (id === 'prism-general-check-in') return 'prism-arc-5';
+                        if (id === 'prism-new-moon') return 'prism-diag-4';
+                        if (id === 'prism-full-moon') return 'prism-cup-4';
+                        if (id === 'prism-what-is-going-on') return 'prism-what-5';
                         if (id === 'lenormand-bloco-9' || effectiveSpread.layout === 'grid-3x3') return 'grid-3x3';
                         if (baseSlots.length === 3) return 'line-3';
                         return 'default';
@@ -2410,7 +2453,7 @@ export default function App() {
                       const centerHighlightPos =
                         tableLayoutId === 'cross' || tableLayoutId === 'grid-3x3'
                           ? 5
-                          : tableLayoutId === 'line-5'
+                          : tableLayoutId === 'line-5' || tableLayoutId === 'prism-arc-5'
                           ? 3
                           : tableLayoutId === 'hexagram'
                           ? 4

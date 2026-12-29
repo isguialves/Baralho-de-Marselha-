@@ -8,6 +8,7 @@
 
 import { CARD_AUDIO_LOOP_SEC, CARD_AUDIO_VERSION } from '../data/cardAudioMeta.js';
 import { deckHasCardAudio } from '../data/decks/index.js';
+import { PRISM_CARD_IDS, PRISM_AUDIO_VERSION } from '../data/decks/prism.js';
 
 const IMMERSIVE_STORAGE_KEY = 'lamina_tarot_immersive_enabled';
 
@@ -738,8 +739,10 @@ function fetchAndDecodeCard(ctx, cardId) {
   if (cached) return Promise.resolve(cached);
   if (pendingCardLoads.has(cardId)) return pendingCardLoads.get(cardId);
 
-  const url = `/sounds/cards/${cardId}.m4a?v=${CARD_AUDIO_VERSION}`;
-  const expectedLoopSec = CARD_AUDIO_LOOP_SEC[cardId] || 0;
+  const isPrism = PRISM_CARD_IDS.has(cardId);
+  const version = isPrism ? PRISM_AUDIO_VERSION : CARD_AUDIO_VERSION;
+  const url = `/sounds/cards/${cardId}.m4a?v=${version}`;
+  const expectedLoopSec = isPrism ? 0 : CARD_AUDIO_LOOP_SEC[cardId] || 0;
 
   const promise = fetch(url)
     .then((res) => {
@@ -796,6 +799,10 @@ function isCardAudioDisabledForDeck(cardId) {
   if (!cardId || cardId === 'm22' || cardId === 'm23' || String(cardId).startsWith('len')) {
     return true;
   }
+  // Prism Oracle cards carry their own 8D .m4a loop even when opened from Daily Card / Journal
+  if (PRISM_CARD_IDS.has(cardId)) {
+    return false;
+  }
   if (typeof document !== 'undefined') {
     const deck = document.documentElement?.getAttribute('data-deck') || 'marselha';
     if (!deckHasCardAudio(deck)) return true;
@@ -805,7 +812,7 @@ function isCardAudioDisabledForDeck(cardId) {
 
 export function preloadCardAmbient(cardId) {
   if (isCardAudioDisabledForDeck(cardId)) return;
-  if (!cardId || !CARD_AUDIO_LOOP_SEC[cardId]) return;
+  if (!cardId || (!CARD_AUDIO_LOOP_SEC[cardId] && !PRISM_CARD_IDS.has(cardId))) return;
   if (cardBufferCache.has(cardId)) return;
   const ctx = getAudioCtx();
   if (!ctx) return;
