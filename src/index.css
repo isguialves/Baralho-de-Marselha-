@@ -202,7 +202,6 @@ a:focus-visible,
    ========================================================================== */
 .app-shell {
   position: relative;
-  z-index: 1;
   width: 100%;
   max-width: 100%;
   min-height: 100dvh;
@@ -8012,12 +8011,12 @@ a:focus-visible,
 }
 
 html {
-  scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-shell {
   padding-top: calc(70px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 820px) {

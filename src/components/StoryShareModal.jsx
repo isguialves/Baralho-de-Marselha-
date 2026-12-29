@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import { Check, Download, Instagram, Loader2, Share2, X } from 'lucide-react';
 
@@ -175,6 +176,7 @@ export default function StoryShareModal({ open, title, generating, imageResult, 
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

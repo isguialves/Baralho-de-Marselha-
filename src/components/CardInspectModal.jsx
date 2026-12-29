@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import {
   ChevronLeft,
@@ -114,7 +115,9 @@ export default function CardInspectModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [card, onClose, onPrev, onNext]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {card && (
         <m.div
@@ -535,6 +538,7 @@ export default function CardInspectModal({
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

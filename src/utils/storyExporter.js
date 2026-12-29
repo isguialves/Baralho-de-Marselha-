@@ -1,6 +1,9 @@
-// Instagram Story (1080x1920) PNG exporter for Lâmina — Tarot de Marselha
+// Instagram Story (1080x1920) PNG exporter for Lâmina
 // Uses the starry deep-purple background (/bg-starry-purple.webp), antique-gold framing,
-// large full-aspect CBD Tarot de Marseille cards, and standardized card descriptions.
+// large full-aspect cards (Marselha, Lilifer, Lenormand, and Prism Oracle SVG), and standardized card descriptions.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CARD_ARTWORKS } from '../data/decks/prism/cardArtworks.js';
 
 const STORY_W = 1080;
 const STORY_H = 1920;
@@ -62,6 +65,78 @@ function loadImage(src) {
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+function escapeSvgText(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderPrismCardSvgMarkup(card) {
+  const art = CARD_ARTWORKS[card?.id];
+  if (!art) return null;
+
+  const uid = `ps${String(card.id || 'card').replace(/[^a-zA-Z0-9]/g, '')}`;
+  const isLight = Boolean(art.darkText);
+  const labelPrimary = isLight ? '#1A1A1C' : '#FFFFFF';
+  const labelSecondary = isLight ? 'rgba(26,26,28,0.72)' : 'rgba(255,255,255,0.78)';
+  const ptText = escapeSvgText(card.pt || '').toUpperCase();
+  const enText = escapeSvgText(card.name || '').toUpperCase();
+
+  const innerMarkup = renderToStaticMarkup(
+    createElement(
+      'g',
+      { clipPath: `url(#artclip-${uid})` },
+      art.backLayer ? art.backLayer(uid) : null,
+      art.midLayer ? art.midLayer(uid) : null,
+      art.heroLayer ? art.heroLayer(uid) : null
+    )
+  );
+
+  const ptFontSize = ptText.length > 13 ? 12.5 : ptText.length > 10 ? 14 : 15.5;
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="891" viewBox="0 0 200 330">` +
+    `<defs>` +
+    `<radialGradient id="bg-${uid}" cx="30%" cy="18%" r="92%">` +
+    `<stop offset="0%" stop-color="${art.accent}" stop-opacity="0.34"/>` +
+    `<stop offset="48%" stop-color="${art.bg}"/>` +
+    `<stop offset="100%" stop-color="${art.bgDeep}"/>` +
+    `</radialGradient>` +
+    `<pattern id="dots-${uid}" width="4.6" height="4.6" patternUnits="userSpaceOnUse">` +
+    `<circle cx="2.3" cy="2.3" r="0.92" fill="#FFFFFF" fill-opacity="0.62"/>` +
+    `</pattern>` +
+    `<clipPath id="artclip-${uid}"><rect x="14" y="14" width="172" height="252"/></clipPath>` +
+    `</defs>` +
+    `<rect x="0" y="0" width="200" height="330" fill="url(#bg-${uid})"/>` +
+    innerMarkup +
+    `<rect x="14" y="14" width="172" height="302" fill="none" stroke="#FFFFFF" stroke-width="1.9"/>` +
+    `<line x1="14" y1="266" x2="186" y2="266" stroke="#FFFFFF" stroke-width="1.7"/>` +
+    `<text x="100" y="290" text-anchor="middle" fill="${labelPrimary}" font-family="Plus Jakarta Sans, -apple-system, sans-serif" font-size="${ptFontSize}" font-weight="800" letter-spacing="1.1">${ptText}</text>` +
+    `<text x="100" y="305" text-anchor="middle" fill="${labelSecondary}" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="600" letter-spacing="1.6">${enText}</text>` +
+    `</svg>`
+  );
+}
+
+async function loadCardImage(card) {
+  if (!card) return null;
+  if (card.deckId === 'prism' || card.renderMode === 'prism-svg' || (!card.image && CARD_ARTWORKS[card.id])) {
+    try {
+      const svg = renderPrismCardSvgMarkup(card);
+      if (svg) {
+        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        const img = await loadImage(dataUrl);
+        if (img) return img;
+      }
+    } catch (err) {
+      console.warn('Prism Story SVG render fallback:', err);
+    }
+  }
+  return loadImage(card.image);
 }
 
 async function drawStarryPurpleBackground(ctx) {
@@ -155,10 +230,12 @@ function drawTarotCardLarge(ctx, img, card, x, y, w, h, reversed = false, indexB
   const artW = w - pad * 2;
   const artH = h - pad * 2;
 
+  const isPrism = card?.deckId === 'prism' || card?.renderMode === 'prism-svg';
+  const prismArt = isPrism ? CARD_ARTWORKS[card?.id] : null;
   drawRoundedRect(ctx, artX, artY, artW, artH, Math.max(8, radius - 4));
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = isPrism ? prismArt?.bgDeep || card?.hex || '#141221' : '#FFFFFF';
   ctx.fillRect(artX, artY, artW, artH);
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -319,7 +396,7 @@ export async function generateDailyCardStory(card, suit, dateLabel = '', reverse
     });
   }
 
-  drawFooter(ctx);
+  drawFooter(ctx, card?.deckId);
   return canvasToBlobResult(canvas, `lamina-dia-${card.id}.png`);
 }
 
@@ -348,7 +425,8 @@ export async function generateReadingStory({
   await drawStarryPurpleBackground(ctx);
 
   const count = validSlots.length;
-  const images = await Promise.all(validSlots.map((s) => loadImage(s.card.image)));
+  const deckId = validSlots[0]?.card?.deckId || spread?.deckTag || 'marselha';
+  const images = await Promise.all(validSlots.map((s) => loadCardImage(s.card)));
 
   // Header
   ctx.textAlign = 'center';
@@ -546,7 +624,7 @@ export async function generateReadingStory({
       ctx.fillText(cardName, gx + 54, gy + 24, gridColW - 56);
     }
 
-    drawFooter(ctx);
+    drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, 'lamina-mandala-doze-meses.png');
   }
 
@@ -644,7 +722,7 @@ export async function generateReadingStory({
       ctx.restore();
     });
 
-    drawFooter(ctx);
+    drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, 'lamina-leitura-em-funil.png');
   }
 
@@ -683,7 +761,7 @@ export async function generateReadingStory({
       ctx.fillText(line, STORY_W / 2, boxY + 168 + idx * 42);
     });
 
-    drawFooter(ctx);
+    drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -737,7 +815,7 @@ export async function generateReadingStory({
       });
     });
 
-    drawFooter(ctx);
+    drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -827,7 +905,7 @@ export async function generateReadingStory({
       });
     });
 
-    drawFooter(ctx);
+    drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -905,6 +983,6 @@ export async function generateReadingStory({
     });
   });
 
-  drawFooter(ctx);
+  drawFooter(ctx, deckId);
   return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
 }
