@@ -2,11 +2,11 @@
   "enabled": true,
   "mode": "auto-fix-commit-deploy",
   "trigger": "on-new-version",
-  "lastAuditedVersion": "1.6.3",
+  "lastAuditedVersion": "1.6.4",
   "lastCommit": "pending",
   "lastRevision": "pending",
   "liveUrl": "https://tarot-marselha-235509306814.us-west2.run.app",
-  "updatedAt": "2026-12-29T15:15:00Z",
+  "updatedAt": "2026-12-29T17:55:00Z",
   "guidelines": [
     "WCAG 2.2 AA (contraste, aria-label, foco visível, teclado, reduced-motion)",
     "10 Heurísticas de Usabilidade de Nielsen",
@@ -15,9 +15,7 @@
   ],
   "completedItems": [
     "Home / Leitura: Carta do Dia (Tarot, Cigano, Prism) e seletor de baralho",
-    "Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes"
-  ],
-  "queue": [
+    "Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes",
     "Modal 3D (CardInspectModal): contraste, fechamento acima da barra inferior, áudio 8D e mudo",
     "Análise com IA: login + consentimento (10/dia), resumo no topo, conclusão destacada e TTS feminino/masculino",
     "Exportação para Instagram Stories (Marselha, Lilifer, Lenormand, Prism + síntese IA)",
@@ -25,6 +23,7 @@
     "Diário (JournalView): tags de baralho, atualização com IA, exclusão e exportação",
     "Estudos (StudyView) e Conta (AccountView): arquivos offline, créditos dos 4 baralhos e reset do app"
   ],
+  "queue": [],
   "history": [
     {
       "round": 1,
@@ -32,12 +31,30 @@
       "version": "1.6.3",
       "audited": [
         "Home / Leitura: Carta do Dia e seletor de baralho",
-        "Controles de toque e foco WCAG 2.2 AA (switchers, TTS e Síntese IA)"
+        "Fluxo de tiragem e controles de TTS / Síntese IA"
       ],
       "fixes": [
         "Sincronizado cache-buster do verso do Baralho Cigano em DailyCardWidget.jsx (?v=len1 -> ?v=len3)",
         "Aumentados alvos de toque em .daily-mode-switcher (40px), .deck-explorer-switcher (42px) e .tts-stop-btn (32px -> 40px)",
         "Adicionado :focus-visible dourado em .tts-voice-btn, .tts-play-btn, .tts-stop-btn e .ai-synthesis-copy-btn (WCAG 2.2 AA)"
+      ]
+    },
+    {
+      "round": 2,
+      "date": "2026-12-29",
+      "version": "1.6.4",
+      "audited": [
+        "Modal 3D (CardInspectModal)",
+        "Análise com IA & TTS",
+        "Exportação para Instagram Stories",
+        "Baralho (DeckExplorer)",
+        "Diário (JournalView)",
+        "Estudos (StudyView) e Conta (AccountView)"
+      ],
+      "fixes": [
+        "Estendidos anéis :focus-visible dourados (WCAG 2.2 AA) para .ed-segmented-btn, .color-filter-chip, .circle-btn e .mobile-nav-item",
+        "Confirmados portais acima da barra inferior (CardInspectModal, StoryShareModal, DeckPickerSheet, AiConsentModal)",
+        "Confirmados role/aria-label/aria-modal/alert em todos os 6 fluxos auditados e alt vazio decorativo no avatar em AccountView"
       ]
     }
   ]
