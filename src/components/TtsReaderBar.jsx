@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, Square, Volume2 } from 'lucide-react';
+import { auth } from '../firebase.js';
 import { stopCardAmbient } from '../utils/immersive.js';
 
 const TTS_VOICE_KEY = 'lamina_tts_voice';
@@ -38,6 +39,8 @@ export default function TtsReaderBar({
   serverAiConfigured = false,
   isOnline = true,
   onMissingKey,
+  onEnsureAiAccess,
+  onQuotaUpdate,
   compact = false,
 }) {
   const [voice, setVoice] = useState(loadSavedVoice);
@@ -163,7 +166,7 @@ export default function TtsReaderBar({
     }
   };
 
-  const handlePrimaryAction = async () => {
+  const handlePrimaryAction = async ({ skipGate = false } = {}) => {
     setErrorMsg('');
 
     if (status === 'loading') {
@@ -214,6 +217,11 @@ export default function TtsReaderBar({
       return;
     }
 
+    if (!apiKey && serverAiConfigured && !skipGate && typeof onEnsureAiAccess === 'function') {
+      const allowed = onEnsureAiAccess(() => handlePrimaryAction({ skipGate: true }));
+      if (!allowed) return;
+    }
+
     setStatus('loading');
     const controller = new AbortController();
     abortRef.current = controller;
@@ -222,6 +230,11 @@ export default function TtsReaderBar({
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) {
         headers['X-Gemini-Api-Key'] = apiKey;
+      } else if (auth.currentUser) {
+        const idToken = await auth.currentUser.getIdToken();
+        if (idToken) {
+          headers.Authorization = `Bearer ${idToken}`;
+        }
       }
       const res = await fetch('/api/tts', {
         method: 'POST',
@@ -232,10 +245,30 @@ export default function TtsReaderBar({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (data.quota) {
+          onQuotaUpdate?.(data.quota);
+        }
+        if (data.code === 'AUTH_REQUIRED' && typeof onEnsureAiAccess === 'function') {
+          abortRef.current = null;
+          setStatus('idle');
+          onEnsureAiAccess(() => handlePrimaryAction({ skipGate: true }));
+          return;
+        }
         if (data.code === 'MISSING_API_KEY' || data.code === 'API_KEY_ERROR') {
           onMissingKey?.();
         }
         throw new Error(data.error || 'Não foi possível gerar o áudio agora.');
+      }
+
+      const usedH = res.headers.get('x-ai-quota-used');
+      const limitH = res.headers.get('x-ai-quota-limit');
+      const remH = res.headers.get('x-ai-quota-remaining');
+      if (usedH !== null && limitH !== null) {
+        onQuotaUpdate?.({
+          used: Number(usedH),
+          limit: Number(limitH),
+          remaining: remH !== null ? Number(remH) : Math.max(0, Number(limitH) - Number(usedH)),
+        });
       }
 
       const blob = await res.blob();

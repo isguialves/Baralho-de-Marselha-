@@ -1,10 +1,277 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+let firebaseAppletConfig = {};
+try {
+  const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    firebaseAppletConfig = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  }
+} catch {
+  firebaseAppletConfig = {};
+}
+
+const FIREBASE_PROJECT_ID =
+  process.env.FIREBASE_PROJECT_ID || firebaseAppletConfig.projectId || 'reliable-particle-5g33w';
+const FIRESTORE_DATABASE_ID =
+  process.env.FIRESTORE_DATABASE_ID || firebaseAppletConfig.firestoreDatabaseId || 'lamina-tarot-db';
+const DAILY_AI_LIMIT = Math.max(1, Number(process.env.DAILY_AI_LIMIT || 10));
+
+const GOOGLE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let cachedCerts = { map: null, expiresAt: 0 };
+
+async function getGooglePublicCerts() {
+  if (cachedCerts.map && Date.now() < cachedCerts.expiresAt) {
+    return cachedCerts.map;
+  }
+  const res = await fetch(GOOGLE_CERTS_URL, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Certs fetch HTTP ${res.status}`);
+  const cc = res.headers.get('cache-control') || '';
+  const maxAgeMatch = /max-age=(\d+)/i.exec(cc);
+  const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
+  const map = await res.json();
+  cachedCerts = {
+    map,
+    expiresAt: Date.now() + Math.max(300, maxAgeSec - 60) * 1000,
+  };
+  return map;
+}
+
+function decodeBase64UrlJson(segment) {
+  const raw = Buffer.from(segment, 'base64url').toString('utf8');
+  return JSON.parse(raw);
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  if (!idToken || typeof idToken !== 'string') return null;
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+  let header;
+  let payload;
+  try {
+    header = decodeBase64UrlJson(headerB64);
+    payload = decodeBase64UrlJson(payloadB64);
+  } catch {
+    return null;
+  }
+
+  if (header?.alg !== 'RS256' || !header?.kid) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload?.exp !== 'number' || payload.exp <= nowSec) return null;
+  if (typeof payload?.iat !== 'number' || payload.iat > nowSec + 300) return null;
+  if (payload?.aud !== FIREBASE_PROJECT_ID) return null;
+  if (payload?.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+  if (typeof payload?.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 128) return null;
+
+  let certs = await getGooglePublicCerts();
+  let cert = certs?.[header.kid];
+  if (!cert) {
+    cachedCerts = { map: null, expiresAt: 0 };
+    certs = await getGooglePublicCerts();
+    cert = certs?.[header.kid];
+  }
+  if (!cert) return null;
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const sigBuf = Buffer.from(sigB64, 'base64url');
+  if (!verifier.verify(cert, sigBuf)) return null;
+
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email : '',
+  };
+}
+
+function getBrazilDateKey() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+let cachedMetadataToken = { token: '', expiresAt: 0 };
+
+async function getCloudRunAccessToken() {
+  if (!process.env.K_SERVICE) return '';
+  if (cachedMetadataToken.token && Date.now() < cachedMetadataToken.expiresAt) {
+    return cachedMetadataToken.token;
+  }
+  try {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+      {
+        headers: { 'Metadata-Flavor': 'Google' },
+        signal: AbortSignal.timeout(2500),
+      }
+    );
+    if (!res.ok) return '';
+    const data = await res.json();
+    if (data?.access_token) {
+      cachedMetadataToken = {
+        token: data.access_token,
+        expiresAt: Date.now() + Math.max(60, Number(data.expires_in || 300) - 60) * 1000,
+      };
+      return data.access_token;
+    }
+  } catch {
+    // Not on GCP metadata server
+  }
+  return '';
+}
+
+const memoryAiUsage = new Map();
+
+function buildQuotaResult(used, dateKey) {
+  const safeUsed = Math.max(0, Number(used) || 0);
+  return {
+    used: safeUsed,
+    limit: DAILY_AI_LIMIT,
+    remaining: Math.max(0, DAILY_AI_LIMIT - safeUsed),
+    dateKey,
+  };
+}
+
+async function readDailyAiUsage(uid) {
+  const dateKey = getBrazilDateKey();
+  const docKey = `${uid}_${dateKey}`;
+  const memCount = memoryAiUsage.get(docKey);
+
+  const accessToken = await getCloudRunAccessToken();
+  if (accessToken) {
+    try {
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}/documents/tarotAiUsage/${encodeURIComponent(docKey)}`;
+      const res = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.ok) {
+        const doc = await res.json();
+        const remoteUsed = Number(doc?.fields?.count?.integerValue || 0);
+        const merged = Math.max(remoteUsed, memCount || 0);
+        memoryAiUsage.set(docKey, merged);
+        return buildQuotaResult(merged, dateKey);
+      }
+      if (res.status === 404) {
+        const localVal = memCount || 0;
+        memoryAiUsage.set(docKey, localVal);
+        return buildQuotaResult(localVal, dateKey);
+      }
+    } catch (err) {
+      console.warn('[ai-quota] Firestore read fallback:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return buildQuotaResult(memCount || 0, dateKey);
+}
+
+async function recordDailyAiUsage(uid, previousUsed) {
+  const dateKey = getBrazilDateKey();
+  const docKey = `${uid}_${dateKey}`;
+  const nextUsed = Math.max((memoryAiUsage.get(docKey) || 0) + 1, (previousUsed || 0) + 1);
+  memoryAiUsage.set(docKey, nextUsed);
+
+  // Prune old date keys from memory map occasionally
+  if (memoryAiUsage.size > 500) {
+    for (const k of memoryAiUsage.keys()) {
+      if (!k.endsWith(`_${dateKey}`)) memoryAiUsage.delete(k);
+    }
+  }
+
+  const accessToken = await getCloudRunAccessToken();
+  if (accessToken) {
+    try {
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}/documents/tarotAiUsage/${encodeURIComponent(docKey)}`;
+      await fetch(docUrl, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(4000),
+        body: JSON.stringify({
+          fields: {
+            uid: { stringValue: uid },
+            dateKey: { stringValue: dateKey },
+            count: { integerValue: String(nextUsed) },
+            updatedAt: { stringValue: new Date().toISOString() },
+          },
+        }),
+      });
+    } catch (err) {
+      console.warn('[ai-quota] Firestore write fallback:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return buildQuotaResult(nextUsed, dateKey);
+}
+
+async function resolveAiRequestAuth(req) {
+  const headerKey =
+    typeof req.headers['x-gemini-api-key'] === 'string'
+      ? req.headers['x-gemini-api-key'].trim()
+      : '';
+  if (headerKey) {
+    return { ok: true, apiKey: headerKey, usingServerKey: false, user: null, quota: null };
+  }
+
+  const serverKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!serverKey) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error:
+          'Chave da API do Gemini não configurada. Adicione sua chave gratuita do Google AI Studio em Conta & Ajustes.',
+        code: 'MISSING_API_KEY',
+      },
+    };
+  }
+
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const verified = await verifyFirebaseIdToken(bearerToken).catch(() => null);
+  if (!verified) {
+    return {
+      ok: false,
+      status: 401,
+      body: {
+        error: 'Entre com sua conta Google e autorize o uso da IA integrada para continuar.',
+        code: 'AUTH_REQUIRED',
+      },
+    };
+  }
+
+  const quota = await readDailyAiUsage(verified.uid);
+  if (quota.used >= quota.limit) {
+    return {
+      ok: false,
+      status: 429,
+      body: {
+        error: `Você atingiu o limite de ${quota.limit} usos gratuitos de IA por hoje. O limite renova à meia-noite ou você pode usar sua própria chave em Conta & Ajustes.`,
+        code: 'DAILY_QUOTA_EXCEEDED',
+        quota,
+      },
+    };
+  }
+
+  return { ok: true, apiKey: serverKey, usingServerKey: true, user: verified, quota };
+}
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -36,24 +303,36 @@ if (fs.existsSync(distDir)) {
 app.get('/api/status', (_req, res) => {
   res.json({
     ok: true,
-    app: 'Lâmina — Tarot de Marselha',
+    app: 'Lâmina',
     serverAiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    dailyAiLimit: DAILY_AI_LIMIT,
   });
+});
+
+app.get('/api/ai-quota', async (req, res) => {
+  try {
+    const serverAiConfigured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim());
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const verified = await verifyFirebaseIdToken(bearerToken).catch(() => null);
+    if (!verified) {
+      return res.status(401).json({ error: 'Sessão inválida.', code: 'AUTH_REQUIRED' });
+    }
+    const quota = await readDailyAiUsage(verified.uid);
+    return res.json({ ...quota, serverAiConfigured });
+  } catch (err) {
+    console.error('AI quota route error:', err instanceof Error ? err.message : String(err));
+    return res.status(500).json({ error: 'Erro ao consultar cota de IA.' });
+  }
 });
 
 app.post('/api/analyze', async (req, res) => {
   try {
-    const headerKey = typeof req.headers['x-gemini-api-key'] === 'string'
-      ? req.headers['x-gemini-api-key'].trim()
-      : '';
-    const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
-
-    if (!apiKey) {
-      return res.status(400).json({
-        error: 'Chave da API do Gemini não configurada. Adicione sua chave gratuita do Google AI Studio em Configurações.',
-        code: 'MISSING_API_KEY',
-      });
+    const authCheck = await resolveAiRequestAuth(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json(authCheck.body);
     }
+    const { apiKey, usingServerKey, user, quota } = authCheck;
 
     const { spread, question, cards, dominantSuit, mode, reversalsEnabled } = req.body || {};
     if (!spread || !Array.isArray(cards) || cards.length === 0) {
@@ -248,10 +527,13 @@ ${effectiveInstructions}`;
             .join('')
             .trim();
           if (text) {
+            const nextQuota = usingServerKey && user
+              ? await recordDailyAiUsage(user.uid, quota?.used || 0)
+              : null;
             console.log(
-              `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}`
+              `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}${nextQuota ? ` quota=${nextQuota.used}/${nextQuota.limit}` : ''}`
             );
-            return res.json({ analysis: text, model: model.id });
+            return res.json({ analysis: text, model: model.id, quota: nextQuota });
           }
           lastErr = 'O modelo retornou uma resposta vazia.';
           break;
@@ -354,18 +636,11 @@ function wrapPcmAsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample
 
 app.post('/api/tts', async (req, res) => {
   try {
-    const headerKey =
-      typeof req.headers['x-gemini-api-key'] === 'string'
-        ? req.headers['x-gemini-api-key'].trim()
-        : '';
-    const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
-
-    if (!apiKey) {
-      return res.status(400).json({
-        error: 'Chave da API do Gemini não configurada. Adicione sua chave em Conta & Ajustes.',
-        code: 'MISSING_API_KEY',
-      });
+    const authCheck = await resolveAiRequestAuth(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json(authCheck.body);
     }
+    const { apiKey, usingServerKey, user, quota } = authCheck;
 
     const { text, voice = 'female' } = req.body || {};
     const voiceKey = voice === 'male' ? 'male' : 'female';
@@ -480,14 +755,22 @@ app.post('/api/tts', async (req, res) => {
         contentType = 'audio/wav';
       }
 
+      const nextQuota = usingServerKey && user
+        ? await recordDailyAiUsage(user.uid, quota?.used || 0)
+        : null;
       console.log(
-        `[tts] ok model=${model.id} voice=${voiceKey}(${voiceName}) mime=${contentType} chars=${cleaned.length} bytes=${outputBuf.length} ms=${Date.now() - startedAt}`
+        `[tts] ok model=${model.id} voice=${voiceKey}(${voiceName}) mime=${contentType} chars=${cleaned.length} bytes=${outputBuf.length} ms=${Date.now() - startedAt}${nextQuota ? ` quota=${nextQuota.used}/${nextQuota.limit}` : ''}`
       );
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Length', String(outputBuf.length));
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Tts-Model', model.id);
       res.setHeader('X-Tts-Voice', voiceName);
+      if (nextQuota) {
+        res.setHeader('X-Ai-Quota-Used', String(nextQuota.used));
+        res.setHeader('X-Ai-Quota-Limit', String(nextQuota.limit));
+        res.setHeader('X-Ai-Quota-Remaining', String(nextQuota.remaining));
+      }
       return res.send(outputBuf);
     }
 

@@ -79,6 +79,8 @@ export default function JournalView({
   serverAiConfigured = false,
   isOnline = true,
   onMissingKey,
+  onEnsureAiAccess,
+  onQuotaUpdate,
   resetSignal = 0,
 }) {
   const [expandedId, setExpandedId] = useState(null);
@@ -660,6 +662,8 @@ export default function JournalView({
                                 serverAiConfigured={serverAiConfigured}
                                 isOnline={isOnline}
                                 onMissingKey={onMissingKey}
+                                onEnsureAiAccess={onEnsureAiAccess}
+                                onQuotaUpdate={onQuotaUpdate}
                                 compact
                               />
                               <MarkdownView content={entry.aiAnalysis} />

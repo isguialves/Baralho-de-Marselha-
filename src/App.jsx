@@ -69,6 +69,7 @@ import {
 } from './utils/marselhaMeta.js';
 import MarkdownView from './components/MarkdownView.jsx';
 import TtsReaderBar from './components/TtsReaderBar.jsx';
+import AiConsentModal from './components/AiConsentModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import HoloCard from './components/HoloCard.jsx';
 import CardInspectModal from './components/CardInspectModal.jsx';
@@ -348,6 +349,17 @@ export default function App() {
     }
   });
   const [serverAiConfigured, setServerAiConfigured] = useState(false);
+  const [dailyAiLimit, setDailyAiLimit] = useState(10);
+  const [aiConsent, setAiConsent] = useState(() => {
+    try {
+      return window.localStorage.getItem('lamina_ai_consent_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [aiQuota, setAiQuota] = useState(null);
+  const [aiConsentModalOpen, setAiConsentModalOpen] = useState(false);
+  const pendingAiActionRef = useRef(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -1238,9 +1250,45 @@ export default function App() {
         if (d && typeof d.serverAiConfigured === 'boolean') {
           setServerAiConfigured(d.serverAiConfigured);
         }
+        if (d && typeof d.dailyAiLimit === 'number' && d.dailyAiLimit > 0) {
+          setDailyAiLimit(d.dailyAiLimit);
+        }
       })
       .catch(() => {});
   }, []);
+
+  const refreshAiQuota = useCallback(async () => {
+    if (!serverAiConfigured || !auth.currentUser) {
+      setAiQuota(null);
+      return;
+    }
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      if (!idToken) return;
+      const res = await fetch('/api/ai-quota', {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data?.used === 'number' && typeof data?.limit === 'number') {
+        setAiQuota({
+          used: data.used,
+          limit: data.limit,
+          remaining: Math.max(0, data.limit - data.used),
+        });
+      }
+    } catch {
+      // Ignore transient quota fetch error
+    }
+  }, [serverAiConfigured]);
+
+  useEffect(() => {
+    if (user && serverAiConfigured && !apiKey) {
+      refreshAiQuota();
+    } else if (!user) {
+      setAiQuota(null);
+    }
+  }, [user, serverAiConfigured, apiKey, refreshAiQuota]);
 
   useEffect(() => {
     let unsubReadings = null;
@@ -1520,6 +1568,8 @@ export default function App() {
     setReducedMotion(false);
     setApiKey('');
     setKeySyncedInCloud(false);
+    setAiConsent(false);
+    setAiQuota(null);
     setDailyCardState(null);
     setDailyLenormandState(null);
     setDailyPrismState(null);
@@ -1835,7 +1885,48 @@ export default function App() {
     [allReady, isMajorOnlySession, slots, suitsById]
   );
 
-  const handleGenerateAi = async () => {
+  const ensureAiAccess = useCallback(
+    (pendingAction) => {
+      if (apiKey) return true;
+      if (!serverAiConfigured) {
+        setSettingsOpen(true);
+        return false;
+      }
+      if (!auth.currentUser || !aiConsent) {
+        pendingAiActionRef.current = typeof pendingAction === 'function' ? pendingAction : null;
+        setAiConsentModalOpen(true);
+        return false;
+      }
+      return true;
+    },
+    [apiKey, serverAiConfigured, aiConsent]
+  );
+
+  const handleAuthorizeAi = async () => {
+    let activeUser = auth.currentUser;
+    if (!activeUser) {
+      activeUser = await handleGoogleSignIn();
+      if (!activeUser) return false;
+    }
+    setAiConsent(true);
+    try {
+      window.localStorage.setItem('lamina_ai_consent_v1', 'true');
+    } catch {
+      // Ignore storage errors
+    }
+    setAiConsentModalOpen(false);
+    refreshAiQuota();
+    const pending = pendingAiActionRef.current;
+    pendingAiActionRef.current = null;
+    if (typeof pending === 'function') {
+      setTimeout(() => {
+        pending();
+      }, 60);
+    }
+    return true;
+  };
+
+  const handleGenerateAi = async ({ skipGate = false } = {}) => {
     if (!allReady) return;
     if (!isOnline) {
       setAiError('Você está sem internet agora. Copie o resumo abaixo ou tente novamente quando reconectar.');
@@ -1845,6 +1936,10 @@ export default function App() {
       setSettingsOpen(true);
       return;
     }
+    if (!apiKey && serverAiConfigured && !skipGate) {
+      const allowed = ensureAiAccess(() => handleGenerateAi({ skipGate: true }));
+      if (!allowed) return;
+    }
     setAiLoading(true);
     setAiError('');
     startAttuneAudio(immersiveEnabled, { loop: true });
@@ -1852,6 +1947,11 @@ export default function App() {
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) {
         headers['X-Gemini-Api-Key'] = apiKey;
+      } else if (auth.currentUser) {
+        const idToken = await auth.currentUser.getIdToken();
+        if (idToken) {
+          headers.Authorization = `Bearer ${idToken}`;
+        }
       }
       const res = await fetch('/api/analyze', {
         method: 'POST',
@@ -1879,11 +1979,20 @@ export default function App() {
       const data = await res.json().catch(() => ({}));
       stopAttuneAudio({ fadeMs: 360 });
       if (!res.ok) {
-        if (data.code === 'MISSING_API_KEY' || data.code === 'API_KEY_ERROR') {
+        if (data.quota) {
+          setAiQuota(data.quota);
+        }
+        if (data.code === 'AUTH_REQUIRED') {
+          pendingAiActionRef.current = () => handleGenerateAi({ skipGate: true });
+          setAiConsentModalOpen(true);
+        } else if (data.code === 'MISSING_API_KEY' || data.code === 'API_KEY_ERROR') {
           setSettingsOpen(true);
         }
         setAiError(data.error || 'Não foi possível gerar a análise com IA.');
       } else {
+        if (data.quota) {
+          setAiQuota(data.quota);
+        }
         setAiAnalysis(data.analysis || '');
         triggerImmersive('ai-done', immersiveEnabled);
       }
@@ -2827,6 +2936,14 @@ export default function App() {
                             <div>
                               <span className="section-eyebrow" style={{ marginBottom: 4 }}>
                                 INTERPRETAÇÃO INTEGRADA
+                                {serverAiConfigured && !apiKey && (
+                                  <>
+                                    {' · '}
+                                    {user && aiQuota
+                                      ? `${aiQuota.remaining}/${aiQuota.limit} USOS HOJE`
+                                      : `ATÉ ${dailyAiLimit}/DIA`}
+                                  </>
+                                )}
                               </span>
                               <h2 className="section-heading" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <Sparkles size={18} /> Análise Personalizada com IA
@@ -2846,7 +2963,7 @@ export default function App() {
                                     <Sparkles size={15} />
                                   )
                                 }
-                                onClick={handleGenerateAi}
+                                onClick={() => handleGenerateAi()}
                               >
                                 {aiLoading
                                   ? 'Interpretando...'
@@ -2872,7 +2989,7 @@ export default function App() {
                                 <button
                                   type="button"
                                   className="alert-retry-btn"
-                                  onClick={handleGenerateAi}
+                                  onClick={() => handleGenerateAi()}
                                 >
                                   <RefreshCw size={13} /> Tentar novamente
                                 </button>
@@ -2896,6 +3013,8 @@ export default function App() {
                                 serverAiConfigured={serverAiConfigured}
                                 isOnline={isOnline}
                                 onMissingKey={() => setSettingsOpen(true)}
+                                onEnsureAiAccess={ensureAiAccess}
+                                onQuotaUpdate={setAiQuota}
                               />
                               <MarkdownView content={aiAnalysis} />
                             </>
@@ -3192,6 +3311,8 @@ export default function App() {
                   serverAiConfigured={serverAiConfigured}
                   isOnline={isOnline}
                   onMissingKey={() => setSettingsOpen(true)}
+                  onEnsureAiAccess={ensureAiAccess}
+                  onQuotaUpdate={setAiQuota}
                   resetSignal={tabResetSignals.journal}
                 />
               </Suspense>
@@ -3255,6 +3376,8 @@ export default function App() {
                   apiKey={apiKey}
                   onSaveApiKey={handleSaveApiKey}
                   serverAiConfigured={serverAiConfigured}
+                  aiQuota={aiQuota}
+                  dailyAiLimit={dailyAiLimit}
                   keySyncedInCloud={keySyncedInCloud}
                   readingsCount={readings.length}
                   studyStreak={studyStreak}
@@ -3507,6 +3630,16 @@ export default function App() {
           />
         </Suspense>
       )}
+      <AiConsentModal
+        open={aiConsentModalOpen}
+        user={user}
+        dailyLimit={dailyAiLimit}
+        onAuthorize={handleAuthorizeAi}
+        onClose={() => {
+          pendingAiActionRef.current = null;
+          setAiConsentModalOpen(false);
+        }}
+      />
     </MotionConfig>
   );
 }

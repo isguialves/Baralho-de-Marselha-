@@ -21,8 +21,12 @@ fs.cpSync(DIST_SRC, path.join(OUT_DIR, 'dist'), {
   recursive: true,
 });
 
-// 3. Copy server.js and emit minimal runtime package.json
+// 3. Copy server.js, firebase-applet-config.json and emit minimal runtime package.json
 fs.copyFileSync(SERVER_SRC, path.join(OUT_DIR, 'server.js'));
+const FB_CFG_SRC = path.join(ROOT, 'firebase-applet-config.json');
+if (fs.existsSync(FB_CFG_SRC)) {
+  fs.copyFileSync(FB_CFG_SRC, path.join(OUT_DIR, 'firebase-applet-config.json'));
+}
 fs.writeFileSync(
   path.join(OUT_DIR, 'package.json'),
   JSON.stringify(

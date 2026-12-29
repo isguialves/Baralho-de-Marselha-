@@ -54,6 +54,8 @@ export default function AccountView({
   apiKey = '',
   onSaveApiKey,
   serverAiConfigured = false,
+  aiQuota = null,
+  dailyAiLimit = 10,
   keySyncedInCloud = false,
   readingsCount = 0,
   studyStreak = 0,
@@ -528,14 +530,21 @@ export default function AccountView({
               </span>
             ) : serverAiConfigured && !apiKey ? (
               <span className="account-status-chip is-synced">
-                <Sparkles size={12} /> Ativa no app
+                <Sparkles size={12} />{' '}
+                {user && aiQuota
+                  ? `${aiQuota.remaining}/${aiQuota.limit} hoje`
+                  : `Ativa (${dailyAiLimit}/dia)`}
               </span>
             ) : null}
           </div>
 
           {serverAiConfigured && !apiKey ? (
             <div className="info-banner" style={{ marginBottom: 14 }}>
-              A análise com IA já está pronta para uso neste app. Preencha abaixo apenas se quiser usar sua própria chave do Google AI Studio.
+              {user
+                ? `A IA integrada (análises e leitura em voz alta) está pronta na sua conta Google — até ${dailyAiLimit} usos gratuitos por dia sem precisar de chave. ${
+                    aiQuota ? `Restam ${aiQuota.remaining} de ${aiQuota.limit} usos hoje.` : ''
+                  } Preencha abaixo apenas se quiser uso ilimitado com sua própria chave.`
+                : `Basta entrar com o Google e autorizar o uso para ter até ${dailyAiLimit} usos gratuitos de IA por dia, sem precisar criar chave no Google AI Studio.`}
             </div>
           ) : (
             <p className="account-profile-sub" style={{ marginBottom: 14 }}>
