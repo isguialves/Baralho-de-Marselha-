@@ -445,7 +445,7 @@ export default function AccountView({
               <div className="settings-pref-text">
                 <div className="settings-pref-title">Como funciona o Lâmina</div>
                 <div className="settings-pref-sub">
-                  Reveja o tour rápido de 3 passos para iniciantes
+                  Guia rápido para iniciantes: baralhos, 1ª tiragem e recursos
                 </div>
               </div>
               <span className="settings-toggle-pill">Abrir</span>

@@ -2,11 +2,11 @@
   "enabled": true,
   "mode": "auto-fix-commit-deploy",
   "trigger": "on-new-version",
-  "lastAuditedVersion": "1.6.4",
-  "lastCommit": "pending",
-  "lastRevision": "pending",
+  "lastAuditedVersion": "1.6.5",
+  "lastCommit": "96d2558",
+  "lastRevision": "tarot-marselha-00051-2rf",
   "liveUrl": "https://tarot-marselha-235509306814.us-west2.run.app",
-  "updatedAt": "2026-12-29T17:55:00Z",
+  "updatedAt": "2026-12-29T18:08:00Z",
   "guidelines": [
     "WCAG 2.2 AA (contraste, aria-label, foco visível, teclado, reduced-motion)",
     "10 Heurísticas de Usabilidade de Nielsen",
@@ -21,7 +21,8 @@
     "Exportação para Instagram Stories (Marselha, Lilifer, Lenormand, Prism + síntese IA)",
     "Baralho (DeckExplorer): alinhamento do seletor de 4 baralhos, filtros e busca vazia",
     "Diário (JournalView): tags de baralho, atualização com IA, exclusão e exportação",
-    "Estudos (StudyView) e Conta (AccountView): arquivos offline, créditos dos 4 baralhos e reset do app"
+    "Estudos (StudyView) e Conta (AccountView): arquivos offline, créditos dos 4 baralhos e reset do app",
+    "Tutorial de boas-vindas (WelcomeGuideModal): portal acima do menu inferior, 4 passos claros e :focus-visible"
   ],
   "queue": [],
   "history": [
@@ -55,6 +56,19 @@
         "Estendidos anéis :focus-visible dourados (WCAG 2.2 AA) para .ed-segmented-btn, .color-filter-chip, .circle-btn e .mobile-nav-item",
         "Confirmados portais acima da barra inferior (CardInspectModal, StoryShareModal, DeckPickerSheet, AiConsentModal)",
         "Confirmados role/aria-label/aria-modal/alert em todos os 6 fluxos auditados e alt vazio decorativo no avatar em AccountView"
+      ]
+    },
+    {
+      "round": 3,
+      "date": "2026-12-29",
+      "version": "1.6.5",
+      "audited": [
+        "Tutorial inicial (WelcomeGuideModal) e acesso via Conta"
+      ],
+      "fixes": [
+        "Refeito WelcomeGuideModal em 4 passos claros (4 baralhos, 1ª tiragem em 3 passos, 3D/IA/Voz e Diário/Stories/Estudos)",
+        "Portado WelcomeGuideModal para document.body (createPortal) acima da barra inferior",
+        "Adicionados anéis :focus-visible dourados (WCAG 2.2 AA) e alvos >= 44px em todos os controles do tutorial"
       ]
     }
   ]
