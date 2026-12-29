@@ -202,7 +202,7 @@ export default function AccountView({
           Conta <span className="display-muted">&amp; Ajustes</span>
         </h1>
         <p className="ed-hero-lead" style={{ marginTop: 8 }}>
-          Personalize sua experiência de leitura, gerencie o modo offline, sincronize seu Diário e consulte os créditos históricos do baralho.
+          Personalize sua experiência de leitura, gerencie o modo offline, sincronize seu Diário e consulte os créditos históricos dos baralhos.
         </p>
       </section>
 
@@ -473,17 +473,40 @@ export default function AccountView({
               <span>Atribuição Histórica &amp; Privacidade</span>
             </div>
             <p>
-              <strong>Baralho 1 (Marselha):</strong> CBD Tarot de Marseille, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), distribuído sob licença{' '}
-              <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>.
+              <strong>Tarot de Marselha (78 cartas):</strong> <em>CBD Tarot de Marseille</em>, restaurado pelo Dr. Yoav Ben-Dov a partir do baralho histórico de Nicolas Conver (1760), sob licença{' '}
+              <strong>Creative Commons Attribution 3.0 (CC BY 3.0)</strong>. Verso: xilogravura xadrez vermelha de Nicolas Conver (1760), acervo{' '}
+              <strong>BnF / Gallica</strong> (Domínio Público).
             </p>
             <p>
-              <strong>Baralho 2 (Lilifer · uso pessoal):</strong> <em>The Lilifer Tarot</em> © 2023 Marion Costentin / Little Darkness (80 lâminas autorais, incluindo Lilith &amp; Lúcifer e 6 tiragens do manual).
+              <strong>The Lilifer Tarot (80 cartas · uso pessoal):</strong> criado e pintado em aquarela por Marion Costentin / <strong>Little Darkness</strong> (2023), incluindo as cartas <em>Lilith</em> e <em>Lúcifer</em>, correspondências e 6 tiragens do manual oficial.{' '}
+              <a
+                href="https://little-darkness.com/products/the-lilifer-tarot-gold-edition"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="account-inline-link"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                little-darkness.com <ExternalLink size={12} />
+              </a>
             </p>
             <p>
-              <strong>Verso das cartas:</strong> Xilogravura xadrez vermelha original de Nicolas Conver (1760), acervo BnF / Gallica (Domínio Público).
+              <strong>Baralho Cigano · Petit Lenormand (36 cartas):</strong> <em>Jeu de cartes divinatoire, dit “Petit Lenormand”</em> (séc. XIX), acervo{' '}
+              <strong>Bibliothèque nationale de France (BnF / Gallica · ref. btv1b10529584r)</strong> via Wikimedia Commons (Domínio Público), com restauração digital para o app.
             </p>
             <p>
-              <strong>Privacidade:</strong> Suas preferências e progresso de estudos funcionam localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
+              <strong>Prism Oracle (45 cartas · uso pessoal):</strong> criado por <strong>Nicole Pivirotto</strong>, explorando a relação entre cor, emoção e intuição, com suas 9 famílias cromáticas e 7 tiragens oficiais.{' '}
+              <a
+                href="https://www.prism-oracle.com/prismoracle#authorprofile"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="account-inline-link"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                prism-oracle.com <ExternalLink size={12} />
+              </a>
+            </p>
+            <p>
+              <strong>Privacidade:</strong> Suas preferências, progresso de estudos e arquivos offline ficam armazenados localmente no dispositivo. Ao entrar com o Google, suas tiragens, estudos e chave pessoal ficam privados na sua conta, sem venda ou compartilhamento de dados.
             </p>
             <p className="account-version-line">
               <strong>Versão do app:</strong> Lâmina v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0'}
@@ -630,30 +653,30 @@ export default function AccountView({
                   <HardDrive size={17} />
                 </span>
                 <div className="settings-pref-text">
-                  <div className="settings-pref-title">Baralho &amp; Trilhas Offline</div>
-                  <div className="settings-pref-sub">
-                    78 lâminas restauradas + verso + 78 temas (~20 MB)
-                  </div>
+                  <div className="settings-pref-title">Arquivos Offline</div>
                 </div>
-                <span className="mono-tag mono-muted">
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  className="settings-offline-bar"
+                  style={{ flex: 1, margin: 0 }}
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={offlineStatus.totalCount}
+                  aria-valuenow={offlineStatus.cachedCount}
+                  aria-label="Progresso dos arquivos salvos offline"
+                >
+                  <div
+                    className="settings-offline-bar-fill"
+                    style={{ width: `${offlinePct}%` }}
+                  />
+                </div>
+                <span className="mono-tag mono-muted" style={{ whiteSpace: 'nowrap' }}>
                   {offlineStatus.loading
                     ? '...'
                     : `${offlineStatus.cachedCount}/${offlineStatus.totalCount}`}
                 </span>
-              </div>
-
-              <div
-                className="settings-offline-bar"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={offlineStatus.totalCount}
-                aria-valuenow={offlineStatus.cachedCount}
-                aria-label="Progresso dos arquivos salvos offline"
-              >
-                <div
-                  className="settings-offline-bar-fill"
-                  style={{ width: `${offlinePct}%` }}
-                />
               </div>
 
               <button
