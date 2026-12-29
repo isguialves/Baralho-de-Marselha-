@@ -1,7 +1,7 @@
 // Manifesto e 36 lâminas do Baralho Cigano — Petit Lenormand (BnF · Domínio Público)
 // Textos originais em português do Brasil para leitura combinatória tradicional.
 
-export const LENORMAND_IMAGE_VERSION = 'len2';
+export const LENORMAND_IMAGE_VERSION = 'len3';
 
 const POLARITY_HEX = {
   positiva: '#2B6E4F',
