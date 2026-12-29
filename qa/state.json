@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "mode": "auto-fix-commit-deploy",
+  "trigger": "on-new-version",
+  "lastAuditedVersion": "1.6.2",
+  "lastCommit": "5b513b1",
+  "lastRevision": "tarot-marselha-00049-2nq",
+  "liveUrl": "https://tarot-marselha-235509306814.us-west2.run.app",
+  "updatedAt": "2026-12-29T15:12:00Z",
+  "guidelines": [
+    "WCAG 2.2 AA (contraste, aria-label, foco visível, teclado, reduced-motion)",
+    "10 Heurísticas de Usabilidade de Nielsen",
+    "iOS HIG / Material 3 (alvos de toque >= 44x44 px, safe areas, sem sobreposição com barra inferior)",
+    "Qualidade técnica (build limpo, console sem erros, overflow horizontal zero, responsividade mobile 390x844 e desktop 1280x800)"
+  ],
+  "completedItems": [],
+  "queue": [
+    "Home / Leitura: Carta do Dia (Tarot, Cigano, Prism) e seletor de baralho",
+    "Fluxo de tiragem: configuração, embaralhar/virar, layout de mesa e cartas predominantes",
+    "Modal 3D (CardInspectModal): contraste, fechamento acima da barra inferior, áudio 8D e mudo",
+    "Análise com IA: login + consentimento (10/dia), resumo no topo, conclusão destacada e TTS feminino/masculino",
+    "Exportação para Instagram Stories (Marselha, Lilifer, Lenormand, Prism + síntese IA)",
+    "Baralho (DeckExplorer): alinhamento do seletor de 4 baralhos, filtros e busca vazia",
+    "Diário (JournalView): tags de baralho, atualização com IA, exclusão e exportação",
+    "Estudos (StudyView) e Conta (AccountView): arquivos offline, créditos dos 4 baralhos e reset do app"
+  ],
+  "history": []
+}
