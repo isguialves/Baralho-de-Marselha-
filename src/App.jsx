@@ -1193,6 +1193,7 @@ export default function App() {
         slots,
         dominantSuit,
         dateLabel: todayLabel,
+        aiAnalysis,
       });
       setStoryModal({
         open: true,

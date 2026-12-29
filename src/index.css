@@ -11192,3 +11192,129 @@ html {
 :root[data-theme='light'] .tts-error-msg {
   color: #9e2a22;
 }
+
+/* ==========================================================================
+   AI Analysis — Top Quick Summary & Final Highlighted Conclusion Card
+   ========================================================================== */
+.ai-synthesis-top {
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 189, 106, 0.36);
+  background: linear-gradient(
+    135deg,
+    rgba(226, 189, 106, 0.12) 0%,
+    rgba(226, 189, 106, 0.04) 100%
+  );
+  border-left: 3px solid var(--accent-gold, #c99b3b);
+}
+
+:root[data-theme='light'] .ai-synthesis-top {
+  background: linear-gradient(
+    135deg,
+    rgba(168, 121, 34, 0.11) 0%,
+    rgba(168, 121, 34, 0.04) 100%
+  );
+  border-color: rgba(168, 121, 34, 0.32);
+  border-left-color: #9a6c18;
+}
+
+.ai-synthesis-top-head,
+.ai-synthesis-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.ai-synthesis-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #e2bd6a;
+  text-transform: uppercase;
+}
+
+:root[data-theme='light'] .ai-synthesis-eyebrow {
+  color: #8b5e12;
+}
+
+.ai-synthesis-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-synthesis-copy-btn {
+  appearance: none;
+  border: 1px solid rgba(226, 189, 106, 0.34);
+  background: rgba(226, 189, 106, 0.1);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.ai-synthesis-copy-btn:active {
+  transform: scale(0.95);
+}
+
+:root[data-theme='light'] .ai-synthesis-copy-btn {
+  border-color: rgba(139, 94, 18, 0.28);
+  background: rgba(139, 94, 18, 0.08);
+  color: #3a2608;
+}
+
+.ai-synthesis-top-text {
+  margin: 0 !important;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
+.ai-synthesis-card {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 189, 106, 0.5);
+  background:
+    radial-gradient(circle at top right, rgba(226, 189, 106, 0.16), transparent 55%),
+    rgba(24, 18, 10, 0.52);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-theme='light'] .ai-synthesis-card {
+  border-color: rgba(154, 108, 24, 0.42);
+  background:
+    radial-gradient(circle at top right, rgba(196, 146, 52, 0.16), transparent 55%),
+    rgba(248, 241, 224, 0.85);
+  box-shadow: 0 8px 22px rgba(68, 46, 12, 0.08);
+}
+
+.ai-synthesis-card-title {
+  margin: 2px 0 10px !important;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  color: var(--ink-primary);
+}
+
+.ai-synthesis-card-body > p:last-child,
+.ai-synthesis-card-body > ul:last-child {
+  margin-bottom: 0;
+}
+

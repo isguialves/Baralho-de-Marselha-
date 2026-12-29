@@ -428,6 +428,9 @@ Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitur
 3. **### 3. Síntese Direta & Conselho Prático** — resuma a resposta em linguagem clara e encerre com 2 a 3 passos práticos para o consulente.`
       : analysisInstructions;
 
+    const synthesisClosingRule =
+      '\nIMPORTANTE: Na última seção (de síntese, conclusão ou conselho final), comece o primeiro parágrafo com 1 a 2 frases diretas, claras e memoráveis que resumam a mensagem central da tiragem (este trecho será destacado no topo do app e nos Stories).';
+
     const prompt = isPrism
       ? `Você é um orientador sensível, acolhedor e claro especializado no Prism Oracle (45 cartas cromáticas em 9 famílias de cores: Vermelho, Laranja, Amarelo, Verde, Azul, Roxo, Rosa, Branco e Preto), escrevendo para o aplicativo "Lâmina".
 Responda em Português do Brasil com linguagem leve, empática e reflexiva — sem fatalismo, sem previsões rígidas e sem usar termos de Tarô.
@@ -442,7 +445,7 @@ DADOS DA TIRAGEM:
 CARTAS TIRADAS:
 ${cardsBlock}
 
-${effectiveInstructions}`
+${effectiveInstructions}${synthesisClosingRule}`
       : isLenormand
       ? `Você é um cartomante especialista em Baralho Cigano (Petit Lenormand tradicional de 36 cartas), escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 Responda em Português do Brasil com clareza, objetividade e acolhimento — sem fatalismo, sem clichês místicos vazios e sem misturar simbolismo de Tarô.
@@ -457,7 +460,7 @@ DADOS DA TIRAGEM:
 CARTAS TIRADAS:
 ${cardsBlock}
 
-${effectiveInstructions}`
+${effectiveInstructions}${synthesisClosingRule}`
       : `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 ${
   isLilifer
@@ -478,7 +481,7 @@ LÂMINAS TIRADAS:
 ${cardsBlock}
 ${dominantBlock}
 
-${effectiveInstructions}`;
+${effectiveInstructions}${synthesisClosingRule}`;
 
     const modelsToTry = [
       { id: 'gemini-3.5-flash-lite', timeoutMs: 18000 },

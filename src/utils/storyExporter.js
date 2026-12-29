@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CARD_ARTWORKS } from '../data/decks/prism/cardArtworks.js';
+import { extractAiSynthesis } from './aiSynthesis.js';
 
 const STORY_W = 1080;
 const STORY_H = 1920;
@@ -297,6 +298,35 @@ function drawGlassPanel(ctx, x, y, w, h, radius = 26) {
   ctx.restore();
 }
 
+function drawAiSynthesisBanner(ctx, excerpt, x, y, w, h) {
+  if (!excerpt) return;
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, 22);
+  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+  grad.addColorStop(0, 'rgba(54, 34, 14, 0.88)');
+  grad.addColorStop(1, 'rgba(28, 13, 44, 0.90)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(226, 189, 106, 0.72)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E8C97A';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillText('✦  SÍNTESE & CONCLUSÃO DA IA', x + w / 2, y + 34);
+
+  ctx.fillStyle = '#F7F1E5';
+  ctx.font = '500 23px "Plus Jakarta Sans", -apple-system, sans-serif';
+  const lines = wrapTextLines(ctx, excerpt, w - 64, 3);
+  const startY = lines.length <= 2 ? y + 74 : y + 66;
+  const lineStep = lines.length <= 2 ? 32 : 29;
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, x + w / 2, startY + idx * lineStep);
+  });
+  ctx.restore();
+}
+
 function drawFooter(ctx) {
   ctx.save();
   ctx.textAlign = 'center';
@@ -406,9 +436,12 @@ export async function generateReadingStory({
   slots = [],
   dominantSuit = null,
   dateLabel = '',
+  aiAnalysis = '',
 }) {
   const validSlots = slots.filter((s) => s && s.card);
-  if (validSlots.length === 1 && !question.trim()) {
+  const aiSynthesisExcerpt = extractAiSynthesis(aiAnalysis).storyExcerpt || '';
+
+  if (validSlots.length === 1 && !question.trim() && !aiSynthesisExcerpt) {
     return generateDailyCardStory(
       validSlots[0].card,
       dominantSuit,
@@ -427,6 +460,10 @@ export async function generateReadingStory({
   const count = validSlots.length;
   const deckId = validSlots[0]?.card?.deckId || spread?.deckTag || 'marselha';
   const images = await Promise.all(validSlots.map((s) => loadCardImage(s.card)));
+  const synthH = aiSynthesisExcerpt ? 156 : 0;
+  const synthGap = aiSynthesisExcerpt ? 18 : 0;
+  const synthY = STORY_H - 114 - synthH;
+  const contentBottomY = aiSynthesisExcerpt ? synthY - synthGap : STORY_H - 118;
 
   // Header
   ctx.textAlign = 'center';
@@ -564,7 +601,7 @@ export async function generateReadingStory({
     const panelX = 68;
     const panelY = wheelCenterY + wheelRadius + Math.round(outerH / 2) + 34;
     const panelW = STORY_W - 136;
-    const panelH = Math.max(360, STORY_H - 114 - panelY);
+    const panelH = Math.max(240, contentBottomY - panelY);
     drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
 
     // Year Card header & brief meaning
@@ -624,7 +661,10 @@ export async function generateReadingStory({
       ctx.fillText(cardName, gx + 54, gy + 24, gridColW - 56);
     }
 
-    drawFooter(ctx, deckId);
+    if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
+  drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, 'lamina-mandala-doze-meses.png');
   }
 
@@ -670,7 +710,7 @@ export async function generateReadingStory({
       getShortMeaning(topCards[0].card, topCards[0].reversed);
 
     const funnelTopY = cursorY + cardH + 40;
-    const funnelBottomY = STORY_H - 122;
+    const funnelBottomY = contentBottomY;
     const funnelH = funnelBottomY - funnelTopY;
     const bandCount = 5;
     const bandGap = 10;
@@ -722,7 +762,10 @@ export async function generateReadingStory({
       ctx.restore();
     });
 
-    drawFooter(ctx, deckId);
+    if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
+  drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, 'lamina-leitura-em-funil.png');
   }
 
@@ -737,7 +780,7 @@ export async function generateReadingStory({
     const boxX = 76;
     const boxY = cursorY + cardH + 34;
     const boxW = STORY_W - 152;
-    const boxH = Math.max(360, STORY_H - 120 - boxY);
+    const boxH = Math.max(260, contentBottomY - boxY);
     drawGlassPanel(ctx, boxX, boxY, boxW, boxH, 26);
 
     ctx.textAlign = 'center';
@@ -756,12 +799,16 @@ export async function generateReadingStory({
 
     ctx.fillStyle = '#E8DFCF';
     ctx.font = '500 28px "Plus Jakarta Sans", -apple-system, sans-serif';
-    const mLines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), boxW - 84, 5);
+    const maxSingleLines = boxH >= 360 ? 5 : boxH >= 300 ? 3 : 2;
+    const mLines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), boxW - 84, maxSingleLines);
     mLines.forEach((line, idx) => {
       ctx.fillText(line, STORY_W / 2, boxY + 168 + idx * 42);
     });
 
-    drawFooter(ctx, deckId);
+    if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
+  drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -781,8 +828,8 @@ export async function generateReadingStory({
     const listX = 72;
     const listY = cursorY + cardH + 36;
     const listW = STORY_W - 144;
-    const availH = STORY_H - 122 - listY;
-    const rowGap = 20;
+    const availH = contentBottomY - listY;
+    const rowGap = 16;
     const rowH = Math.floor((availH - rowGap * (count - 1)) / count);
 
     validSlots.forEach((slot, idx) => {
@@ -798,24 +845,27 @@ export async function generateReadingStory({
       ctx.fillText(
         `0${idx + 1}  ·  ${(slot.positionTitle || '').toUpperCase()}${slot.reversed ? '  ·  INVERTIDA' : ''}`,
         innerX,
-        ry + 44,
+        ry + 40,
         textW
       );
 
       ctx.fillStyle = '#F7F1E5';
-      ctx.font = '700 34px "Fraunces", Georgia, serif';
-      ctx.fillText(slot.card.pt, innerX, ry + 90, textW);
+      ctx.font = '700 32px "Fraunces", Georgia, serif';
+      ctx.fillText(slot.card.pt, innerX, ry + 84, textW);
 
       ctx.fillStyle = '#E8DFCF';
-      ctx.font = '500 25px "Plus Jakarta Sans", -apple-system, sans-serif';
-      const maxDescLines = rowH > 240 ? 4 : 3;
+      ctx.font = '500 24px "Plus Jakarta Sans", -apple-system, sans-serif';
+      const maxDescLines = rowH > 235 ? 4 : rowH > 190 ? 3 : 2;
       const lines = wrapTextLines(ctx, getShortMeaning(slot.card, slot.reversed), textW, maxDescLines);
       lines.forEach((line, lIdx) => {
-        ctx.fillText(line, innerX, ry + 134 + lIdx * 35);
+        ctx.fillText(line, innerX, ry + 124 + lIdx * 33);
       });
     });
 
-    drawFooter(ctx, deckId);
+    if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
+  drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -865,7 +915,7 @@ export async function generateReadingStory({
     const panelX = 72;
     const panelY = botY + cardH + 30;
     const panelW = STORY_W - 144;
-    const panelH = STORY_H - 118 - panelY;
+    const panelH = contentBottomY - panelY;
     drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
 
     const padY = 24;
@@ -905,7 +955,10 @@ export async function generateReadingStory({
       });
     });
 
-    drawFooter(ctx, deckId);
+    if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
+  drawFooter(ctx, deckId);
     return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
   }
 
@@ -931,7 +984,7 @@ export async function generateReadingStory({
   const panelX = 68;
   const panelY = gridBottomY + 28;
   const panelW = STORY_W - 136;
-  const panelH = STORY_H - 116 - panelY;
+  const panelH = contentBottomY - panelY;
   drawGlassPanel(ctx, panelX, panelY, panelW, panelH, 24);
 
   const displaySlots = validSlots.slice(0, 10);
@@ -983,6 +1036,9 @@ export async function generateReadingStory({
     });
   });
 
+  if (aiSynthesisExcerpt) {
+    drawAiSynthesisBanner(ctx, aiSynthesisExcerpt, 72, synthY, STORY_W - 144, synthH);
+  }
   drawFooter(ctx, deckId);
   return canvasToBlobResult(canvas, `lamina-${spread?.id || 'tiragem'}.png`);
 }
