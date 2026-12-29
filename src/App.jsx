@@ -1485,7 +1485,7 @@ export default function App() {
       const keysToRemove = [];
       for (let i = 0; i < window.localStorage.length; i += 1) {
         const k = window.localStorage.key(i);
-        if (k && k.startsWith('lamina_tarot_')) {
+        if (k && k.startsWith('lamina_')) {
           keysToRemove.push(k);
         }
       }
@@ -1520,6 +1520,9 @@ export default function App() {
     setApiKey('');
     setKeySyncedInCloud(false);
     setDailyCardState(null);
+    setDailyLenormandState(null);
+    setDailyPrismState(null);
+    setDailyDeckMode('tarot');
     setPinnedMandala(null);
     setShowGazeMode(false);
     setYesNoCardCount(1);

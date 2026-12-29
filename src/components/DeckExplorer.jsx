@@ -180,10 +180,9 @@ export default function DeckExplorer({
           </div>
 
           {onChangeDeckId && (
-            <div className="hub-deck-bar" style={{ marginTop: 10 }}>
+            <div className="hub-deck-bar" style={{ marginTop: 12 }}>
               <div
-                className="ed-segmented"
-                style={{ maxWidth: '100%', width: 'fit-content', overflowX: 'auto' }}
+                className="ed-segmented deck-explorer-switcher"
                 role="tablist"
                 aria-label="Escolher baralho"
               >
@@ -194,7 +193,6 @@ export default function DeckExplorer({
                     role="tab"
                     aria-selected={activeDeckId === deck.id}
                     className={`ed-segmented-btn ${activeDeckId === deck.id ? 'active' : ''}`}
-                    style={{ whiteSpace: 'nowrap' }}
                     onClick={() => onChangeDeckId(deck.id)}
                   >
                     {activeDeckId === deck.id && <span className="ed-segmented-thumb" />}
