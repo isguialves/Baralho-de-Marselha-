@@ -590,7 +590,7 @@ export const PRISM_DECK = {
   tradition: 'Oráculo das Cores · 45 Cartas',
   cardCount: 45,
   majorCount: 45,
-  backImage: '/cards/prism-back.svg',
+  backImage: '/cards/prism-back.webp?v=prism2',
   accentHex: '#7B4CE2',
   author: 'Nicole Pivirotto · Prism Oracle',
   subtitle: '45 cartas cromáticas em 3D holográfico + som 8D',

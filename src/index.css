@@ -10233,7 +10233,7 @@ html {
 
 :root[data-deck='prism'] .prism-card-back {
   background-color: #0e101e;
-  background-image: url('/cards/prism-back.svg');
+  background-image: url('/cards/prism-back.webp?v=prism2');
   background-size: cover;
   background-position: center;
 }

@@ -70,7 +70,7 @@ export default function DailyCardWidget({
               isPrismMode
                 ? {
                     backgroundColor: '#0e101e',
-                    backgroundImage: "url('/cards/prism-back.svg')",
+                    backgroundImage: "url('/cards/prism-back.webp?v=prism2')",
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                   }
