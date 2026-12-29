@@ -25,7 +25,6 @@ export default function DailyCardWidget({
       className="ed-segmented daily-mode-switcher"
       role="tablist"
       aria-label="Tipo de carta do dia"
-      style={{ maxWidth: 320, marginBottom: 10 }}
     >
       <button
         type="button"
@@ -63,6 +62,7 @@ export default function DailyCardWidget({
   if (!dailyCard) {
     return (
       <div className="daily-card-box">
+        {modeSwitcher}
         <div className="daily-card-back-thumb" aria-hidden="true">
           <div
             className="prism-card-back"
@@ -91,7 +91,6 @@ export default function DailyCardWidget({
         </div>
 
         <div className="daily-card-content">
-          {modeSwitcher}
           <span className="section-eyebrow" style={{ marginBottom: 4 }}>
             {isPrismMode
               ? '00 // ATALHO DO DIA · PRISM ORACLE'
@@ -140,6 +139,7 @@ export default function DailyCardWidget({
 
   return (
     <div className="daily-card-box is-revealed">
+      {modeSwitcher}
       <m.button
         type="button"
         whileTap={{ scale: 0.96 }}
@@ -151,7 +151,6 @@ export default function DailyCardWidget({
       </m.button>
 
       <div className="daily-card-content">
-        {modeSwitcher}
         <div className="daily-card-eyebrow-row">
           <span className="section-eyebrow" style={{ marginBottom: 0 }}>
             {isPrismMode

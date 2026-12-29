@@ -1130,6 +1130,29 @@ a:focus-visible,
   min-width: 0;
 }
 
+.daily-mode-switcher {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  margin: 0;
+  border-radius: 12px;
+}
+
+.daily-mode-switcher .ed-segmented-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border-radius: 9px;
+}
+
 .daily-card-eyebrow-row {
   display: flex;
   align-items: center;

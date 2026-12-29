@@ -65,7 +65,9 @@ export default function StoryShareModal({ open, title, generating, imageResult, 
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <m.div

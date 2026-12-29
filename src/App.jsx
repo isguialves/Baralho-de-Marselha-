@@ -57,6 +57,7 @@ import { CARDS, SUITS } from './data/deckData.js';
 import {
   ALL_CARDS_BY_ID,
   DECK_CATALOG,
+  PRISM_COLORS,
   buildDeckCards,
   getDeckMeta,
 } from './data/decks/index.js';
@@ -228,7 +229,9 @@ function getDominantSuit(drawnSlots, suitsById) {
   const [topId, topCount] = sorted[0];
   const secondCount = sorted[1] ? sorted[1][1] : 0;
   if (topCount >= 2 && topCount > secondCount) {
-    return { ...suitsById[topId], count: topCount };
+    const info = suitsById[topId];
+    if (!info || !info.id) return null;
+    return { ...info, count: topCount };
   }
   return null;
 }
@@ -561,10 +564,69 @@ export default function App() {
     [activeDeckId, immersiveEnabled, selectedSpreadId, showToast]
   );
 
-  const suitsById = useMemo(
-    () => Object.fromEntries(SUITS.map((s) => [s.id, s])),
-    []
-  );
+  const suitsById = useMemo(() => {
+    const prismBgDeep = {
+      red: '#42100E',
+      orange: '#401D0A',
+      yellow: '#3A2B05',
+      green: '#0B2F18',
+      blue: '#0E2942',
+      purple: '#26143E',
+      pink: '#42112B',
+      white: '#2A2C34',
+      black: '#0D0E12',
+    };
+    const prismEntries = (PRISM_COLORS || []).map((c) => [
+      c.id,
+      {
+        ...c,
+        bgDeep: prismBgDeep[c.id] || '#141B2D',
+      },
+    ]);
+    const lenormandEntries = [
+      [
+        'positiva',
+        {
+          id: 'positiva',
+          pt: 'Cartas Positivas',
+          element: 'Fluidez · Abertura',
+          hex: '#2B6E4F',
+          bgDeep: '#12281E',
+          inReading:
+            'A predominância de cartas positivas indica um momento favorável, com fluidez, abertura de caminhos e tendência a respostas construtivas.',
+        },
+      ],
+      [
+        'neutra',
+        {
+          id: 'neutra',
+          pt: 'Cartas Neutras',
+          element: 'Contexto · Modulação',
+          hex: '#22577A',
+          bgDeep: '#122636',
+          inReading:
+            'A predominância de cartas neutras mostra que o resultado depende muito das combinações vizinhas, do tempo e das suas escolhas práticas.',
+        },
+      ],
+      [
+        'desafio',
+        {
+          id: 'desafio',
+          pt: 'Cartas de Desafio',
+          element: 'Atenção · Cuidado',
+          hex: '#B8332A',
+          bgDeep: '#2C1412',
+          inReading:
+            'A predominância de cartas desafiadoras pede atenção, cautela e clareza para evitar desgastes ou resolver pontos pendentes de forma direta.',
+        },
+      ],
+    ];
+    return Object.fromEntries([
+      ...SUITS.map((s) => [s.id, s]),
+      ...prismEntries,
+      ...lenormandEntries,
+    ]);
+  }, []);
   const cardsById = useMemo(
     () => Object.fromEntries([...Object.entries(ALL_CARDS_BY_ID), ...deckCards.map((c) => [c.id, c])]),
     [deckCards]
@@ -1878,21 +1940,33 @@ export default function App() {
           suitId: s.card.suitId,
           reversed: Boolean(s.reversed),
         })),
-        dominantSuitId: dominantSuit ? dominantSuit.id : '',
+        dominantSuitId: dominantSuit?.id ? String(dominantSuit.id) : '',
         aiAnalysis: (aiAnalysis || '').slice(0, 24000),
         notes: (notes || '').trim().slice(0, 4000),
         createdAt: new Date().toISOString(),
       };
-      const ref = await addDoc(collection(db, 'tarotReadings'), payload);
-      setSavedId(ref.id);
-      triggerImmersive('tap', immersiveEnabled);
-      showToast('Tiragem salva no Diário!', 'success', {
-        label: 'Ver Diário',
-        onAction: () => setActiveTab('journal'),
-      });
+      if (savedId) {
+        const updatePayload = { ...payload };
+        delete updatePayload.ownerId;
+        delete updatePayload.createdAt;
+        await setDoc(doc(db, 'tarotReadings', savedId), updatePayload, { merge: true });
+        triggerImmersive('tap', immersiveEnabled);
+        showToast('Tiragem atualizada no Diário!', 'success', {
+          label: 'Ver Diário',
+          onAction: () => setActiveTab('journal'),
+        });
+      } else {
+        const ref = await addDoc(collection(db, 'tarotReadings'), payload);
+        setSavedId(ref.id);
+        triggerImmersive('tap', immersiveEnabled);
+        showToast('Tiragem salva no Diário!', 'success', {
+          label: 'Ver Diário',
+          onAction: () => setActiveTab('journal'),
+        });
+      }
     } catch (err) {
       setSaveError('Não foi possível salvar a tiragem no diário.');
-      handleFirestoreError(err, OperationType.CREATE, 'tarotReadings');
+      handleFirestoreError(err, savedId ? OperationType.UPDATE : OperationType.CREATE, 'tarotReadings');
     } finally {
       setSaving(false);
     }
@@ -2721,7 +2795,12 @@ export default function App() {
                                 className="stage-pill"
                                 style={{
                                   background: dominantSuit.hex,
-                                  color: dominantSuit.id === 'major' ? '#17120A' : '#FFFFFF',
+                                  color:
+                                    dominantSuit.id === 'major' ||
+                                    dominantSuit.id === 'yellow' ||
+                                    dominantSuit.id === 'white'
+                                      ? '#17120A'
+                                      : '#FFFFFF',
                                 }}
                               >
                                 Predominância · {dominantSuit.count} lâminas · {dominantSuit.element}
