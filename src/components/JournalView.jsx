@@ -19,6 +19,7 @@ import {
   Upload,
 } from 'lucide-react';
 import MarkdownView from './MarkdownView.jsx';
+import TtsReaderBar from './TtsReaderBar.jsx';
 import HoloCard from './HoloCard.jsx';
 import CardInspectModal from './CardInspectModal.jsx';
 import KineticButton from './KineticButton.jsx';
@@ -74,6 +75,10 @@ export default function JournalView({
   onToggleImmersive,
   cardsById,
   suitsById,
+  apiKey = '',
+  serverAiConfigured = false,
+  isOnline = true,
+  onMissingKey,
   resetSignal = 0,
 }) {
   const [expandedId, setExpandedId] = useState(null);
@@ -649,6 +654,14 @@ export default function JournalView({
                                   <Sparkles size={17} /> Síntese com IA
                                 </h3>
                               </div>
+                              <TtsReaderBar
+                                text={entry.aiAnalysis}
+                                apiKey={apiKey}
+                                serverAiConfigured={serverAiConfigured}
+                                isOnline={isOnline}
+                                onMissingKey={onMissingKey}
+                                compact
+                              />
                               <MarkdownView content={entry.aiAnalysis} />
                             </div>
                           )}

@@ -289,6 +289,222 @@ ${effectiveInstructions}`;
   }
 });
 
+const TTS_VOICES = {
+  female: 'Aoede',
+  male: 'Charon',
+};
+
+function stripMarkdownForSpeech(raw) {
+  return String(raw || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s*(.+)$/gm, '$1.')
+    .replace(/^\s*[-*+•]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/^>{1,}\s*/gm, '')
+    .replace(/(\*\*|__|\*|_)/g, '')
+    .replace(/[-—–]{3,}/g, ' ')
+    .replace(/↔/g, ' e ')
+    .replace(/→/g, ' para ')
+    .replace(/[✦★☆◆◇▸►•]/g, ' ')
+    .replace(/\n{2,}/g, '. ')
+    .replace(/\n/g, ' ')
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function truncateAtSentence(text, maxChars = 6000) {
+  if (text.length <= maxChars) return text;
+  const sliced = text.slice(0, maxChars);
+  const lastStop = Math.max(sliced.lastIndexOf('.'), sliced.lastIndexOf('!'), sliced.lastIndexOf('?'));
+  if (lastStop > maxChars * 0.6) {
+    return sliced.slice(0, lastStop + 1).trim();
+  }
+  return sliced.trim();
+}
+
+function parseSampleRate(mimeType) {
+  const m = /rate=(\d+)/i.exec(mimeType || '');
+  const parsed = m ? Number(m[1]) : 24000;
+  return Number.isFinite(parsed) && parsed >= 8000 && parsed <= 48000 ? parsed : 24000;
+}
+
+function wrapPcmAsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16); // PCM chunk size
+  header.writeUInt16LE(1, 20); // Linear PCM
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+app.post('/api/tts', async (req, res) => {
+  try {
+    const headerKey =
+      typeof req.headers['x-gemini-api-key'] === 'string'
+        ? req.headers['x-gemini-api-key'].trim()
+        : '';
+    const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+
+    if (!apiKey) {
+      return res.status(400).json({
+        error: 'Chave da API do Gemini não configurada. Adicione sua chave em Conta & Ajustes.',
+        code: 'MISSING_API_KEY',
+      });
+    }
+
+    const { text, voice = 'female' } = req.body || {};
+    const voiceKey = voice === 'male' ? 'male' : 'female';
+    const voiceName = TTS_VOICES[voiceKey];
+
+    const cleaned = truncateAtSentence(stripMarkdownForSpeech(text), 6000);
+    if (!cleaned || cleaned.length < 2) {
+      return res.status(400).json({ error: 'Texto vazio para leitura em voz alta.' });
+    }
+
+    const modelsToTry = [
+      { id: 'gemini-3.8-flash-lite-tts', timeoutMs: 35000 },
+      { id: 'gemini-3.8-flash-tts', timeoutMs: 40000 },
+      { id: 'gemini-2.5-flash-preview-tts', timeoutMs: 35000 },
+      { id: 'gemini-3.1-flash-tts-preview', timeoutMs: 35000 },
+    ];
+
+    let lastErr = 'Não foi possível gerar o áudio agora.';
+    let lastStatus = 502;
+    const startedAt = Date.now();
+
+    for (const model of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const is38Model = model.id.startsWith('gemini-3.8-');
+      const promptText = is38Model
+        ? cleaned
+        : `Leia em voz alta em português do Brasil, com tom sereno, acolhedor, natural e boa dicção:\n\n${cleaned}`;
+
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(model.timeoutMs),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName },
+                },
+              },
+            },
+          }),
+        });
+      } catch (fetchErr) {
+        const isTimeout = fetchErr?.name === 'TimeoutError' || fetchErr?.name === 'AbortError';
+        lastErr = isTimeout
+          ? `Tempo esgotado ao gerar áudio em ${model.id}.`
+          : fetchErr?.message || 'Falha de rede ao consultar Gemini TTS.';
+        console.warn(`[tts] ${model.id} failed after ${Date.now() - startedAt}ms: ${lastErr}`);
+        continue;
+      }
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = data?.error?.message || `HTTP ${response.status}`;
+        lastErr = msg;
+        lastStatus = response.status;
+        console.warn(`[tts] ${model.id} HTTP ${response.status}: ${msg}`);
+        if (
+          response.status === 401 ||
+          response.status === 403 ||
+          (response.status === 400 && /API key/i.test(msg))
+        ) {
+          return res.status(response.status).json({
+            error: `Erro de autenticação na Gemini API: ${msg}`,
+            code: 'API_KEY_ERROR',
+          });
+        }
+        continue;
+      }
+
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const audioParts = parts.filter((p) => p?.inlineData?.data);
+      if (audioParts.length === 0) {
+        lastErr = 'O modelo de voz não retornou áudio.';
+        console.warn(`[tts] ${model.id} returned no inlineData audio.`);
+        continue;
+      }
+
+      const firstMime = String(audioParts[0].inlineData.mimeType || '').toLowerCase();
+      const rawBuffers = audioParts.map((p) => Buffer.from(p.inlineData.data, 'base64'));
+      const combined = rawBuffers.length === 1 ? rawBuffers[0] : Buffer.concat(rawBuffers);
+
+      if (combined.length < 44) {
+        lastErr = 'Áudio retornado incompleto.';
+        continue;
+      }
+
+      const hasRiffHeader =
+        combined.length >= 12 &&
+        combined.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        combined.subarray(8, 12).toString('ascii') === 'WAVE';
+
+      let outputBuf = combined;
+      let contentType = 'audio/wav';
+
+      if (hasRiffHeader || firstMime.includes('wav')) {
+        outputBuf = hasRiffHeader ? combined : wrapPcmAsWav(combined, parseSampleRate(firstMime));
+        contentType = 'audio/wav';
+      } else if (firstMime.includes('mpeg') || firstMime.includes('mp3')) {
+        contentType = 'audio/mpeg';
+      } else if (firstMime.includes('ogg')) {
+        contentType = 'audio/ogg';
+      } else if (firstMime.includes('mp4') || firstMime.includes('m4a') || firstMime.includes('aac')) {
+        contentType = 'audio/mp4';
+      } else {
+        // Default: raw linear PCM (audio/L16;codec=pcm;rate=24000)
+        outputBuf = wrapPcmAsWav(combined, parseSampleRate(firstMime));
+        contentType = 'audio/wav';
+      }
+
+      console.log(
+        `[tts] ok model=${model.id} voice=${voiceKey}(${voiceName}) mime=${contentType} chars=${cleaned.length} bytes=${outputBuf.length} ms=${Date.now() - startedAt}`
+      );
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Length', String(outputBuf.length));
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Tts-Model', model.id);
+      res.setHeader('X-Tts-Voice', voiceName);
+      return res.send(outputBuf);
+    }
+
+    const friendlyError =
+      lastStatus === 429 || /quota|rate limit/i.test(lastErr)
+        ? 'Limite temporário de uso do Gemini TTS atingido. Aguarde um minuto e tente novamente.'
+        : lastStatus === 503 || /high demand|overloaded|unavailable/i.test(lastErr)
+        ? 'O serviço de voz está temporariamente com alta demanda. Tente novamente em instantes.'
+        : lastErr;
+
+    return res.status(lastStatus === 429 ? 429 : 502).json({ error: friendlyError });
+  } catch (err) {
+    console.error('TTS route error:', err instanceof Error ? err.message : String(err));
+    return res.status(500).json({ error: 'Erro interno ao gerar o áudio.' });
+  }
+});
+
 app.use((_req, res) => {
   const indexFile = path.join(distDir, 'index.html');
   if (fs.existsSync(indexFile)) {

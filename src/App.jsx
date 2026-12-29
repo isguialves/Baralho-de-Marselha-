@@ -68,6 +68,7 @@ import {
   getCardGaze,
 } from './utils/marselhaMeta.js';
 import MarkdownView from './components/MarkdownView.jsx';
+import TtsReaderBar from './components/TtsReaderBar.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import HoloCard from './components/HoloCard.jsx';
 import CardInspectModal from './components/CardInspectModal.jsx';
@@ -2888,7 +2889,16 @@ export default function App() {
                               />
                             </Suspense>
                           ) : aiAnalysis ? (
-                            <MarkdownView content={aiAnalysis} />
+                            <>
+                              <TtsReaderBar
+                                text={aiAnalysis}
+                                apiKey={apiKey}
+                                serverAiConfigured={serverAiConfigured}
+                                isOnline={isOnline}
+                                onMissingKey={() => setSettingsOpen(true)}
+                              />
+                              <MarkdownView content={aiAnalysis} />
+                            </>
                           ) : (
                             <p className="breakdown-text" style={{ margin: 0 }}>
                               Conecta os Arcanos, os naipes, as posições na mesa e a sua pergunta em uma leitura clara de Tarot de Marselha.
@@ -3178,6 +3188,10 @@ export default function App() {
                   onToggleImmersive={toggleImmersive}
                   cardsById={cardsById}
                   suitsById={suitsById}
+                  apiKey={apiKey}
+                  serverAiConfigured={serverAiConfigured}
+                  isOnline={isOnline}
+                  onMissingKey={() => setSettingsOpen(true)}
                   resetSignal={tabResetSignals.journal}
                 />
               </Suspense>
