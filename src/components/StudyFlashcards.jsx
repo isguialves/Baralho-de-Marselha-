@@ -37,7 +37,7 @@ export default function StudyFlashcards({
       ...results,
       {
         topicId: current.arcana === 'major' ? 'majors' : 'minors',
-        itemKey: `card:${current.id}`,
+        itemKey: `card:${current._studyKey || current.id}`,
         correct: mastered,
       },
     ];
@@ -72,7 +72,7 @@ export default function StudyFlashcards({
         </div>
         <h2 className="study-summary-title">{title}</h2>
         <p className="study-summary-sub">
-          Você dominou {masteredCount} de {results.length} lâminas ({pct}%). As marcadas para revisar
+          Você dominou {masteredCount} de {results.length} cartas ({pct}%). As marcadas para revisar
           foram adicionadas ao seu Treino de Erros.
         </p>
         <div className="study-summary-actions">
@@ -93,6 +93,18 @@ export default function StudyFlashcards({
   if (!current) return null;
 
   const pct = Math.round(((idx + 1) / Math.max(1, cards.length)) * 100);
+  const backSubtitle = [current._deckShortName, current.suitPt, current.element]
+    .filter(Boolean)
+    .join(' · ')
+    .toUpperCase();
+  const backMeta = [
+    current.name && current.name !== current.pt ? current.name : null,
+    Array.isArray(current.keywords) && current.keywords.length > 0
+      ? current.keywords.join(' · ')
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <section className="study-session-shell">
@@ -121,11 +133,11 @@ export default function StudyFlashcards({
       </div>
 
       <div className="study-flash-stage">
-        <span className="mono-tag">FLASHCARD 3D // TOQUE NA LÂMINA PARA VIRAR</span>
+        <span className="mono-tag">FLASHCARD 3D // TOQUE NA CARTA PARA VIRAR</span>
 
         <AnimatePresence mode="wait">
           <m.div
-            key={current.id}
+            key={current._studyKey || current.id}
             className="study-flash-flip-wrap"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -143,7 +155,7 @@ export default function StudyFlashcards({
                   handleFlip();
                 }
               }}
-              aria-label={flipped ? 'Mostrar frente da lâmina' : 'Virar lâmina para ver significado'}
+              aria-label={flipped ? 'Mostrar frente da carta' : 'Virar carta para ver significado'}
             >
               <div className="study-flash-face study-flash-front">
                 <HoloCard card={current} interactive={!flipped} />
@@ -151,21 +163,17 @@ export default function StudyFlashcards({
 
               <div
                 className="study-flash-face study-flash-back"
-                style={{ '--flash-hex': current.hex }}
+                style={{ '--flash-hex': current.hex || current._deckHex || '#C99B3B' }}
               >
                 <div className="study-flash-back-head">
                   <span
                     className="study-option-swatch"
-                    style={{ backgroundColor: current.hex }}
+                    style={{ backgroundColor: current.hex || current._deckHex || '#C99B3B' }}
                   />
-                  <span className="mono-tag">
-                    {current.suitPt.toUpperCase()} · {current.element.toUpperCase()}
-                  </span>
+                  <span className="mono-tag">{backSubtitle}</span>
                 </div>
                 <h3 className="study-flash-back-title">{current.pt}</h3>
-                <span className="study-flash-back-en">
-                  {current.name} · {(current.keywords || []).join(' · ')}
-                </span>
+                {backMeta && <span className="study-flash-back-en">{backMeta}</span>}
                 <p className="study-flash-back-meaning">{current.meaning}</p>
                 {current.reversedMeaning && (
                   <p className="study-flash-back-color">

@@ -207,7 +207,7 @@ export default function StudyQuizSession({
         <h2 className="study-summary-title">{session.title}</h2>
         <p className="study-summary-sub">
           {summary.accuracy >= 85
-            ? 'Excelente domínio do Tarot de Marselha!'
+            ? 'Excelente domínio das cartas e significados!'
             : summary.accuracy >= 60
               ? 'Bom avanço! Os pontos mais difíceis já foram salvos para revisão.'
               : 'Cada erro mapeia o que revisar. Volte no treino de erros para fixar.'}

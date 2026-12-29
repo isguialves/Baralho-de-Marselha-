@@ -11661,3 +11661,158 @@ html {
   margin-bottom: 0;
 }
 
+/* ==========================================================================
+   Study Multi-Deck Selector (Individual / Mesclar / Todos)
+   ========================================================================== */
+.study-deck-selector-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.study-deck-selector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.study-deck-selector-summary {
+  margin-top: 3px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+.study-deck-selector-summary strong {
+  color: var(--ink-primary);
+}
+
+.study-deck-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+}
+
+.study-deck-mode-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.study-deck-mode-btn.is-active {
+  background: var(--bg-elevated-solid);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.study-deck-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .study-deck-chip-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.study-deck-chip {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.study-deck-chip.is-selected {
+  border-color: var(--study-deck-hex, var(--accent-gold));
+  background: var(--bg-elevated-solid);
+  color: var(--ink-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--study-deck-hex, var(--accent-gold)) 35%, transparent);
+}
+
+.study-deck-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--study-deck-hex, var(--accent-gold));
+  flex-shrink: 0;
+}
+
+.study-deck-chip-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.study-deck-chip-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.study-deck-chip-count {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.study-deck-chip-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--study-deck-hex, var(--accent-gold));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.study-deck-selector-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.study-deck-mode-btn:focus-visible,
+.study-deck-chip:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+

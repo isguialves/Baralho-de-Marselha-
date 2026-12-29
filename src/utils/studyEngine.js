@@ -2,6 +2,14 @@
 // Generates Duolingo-style exercises from the 78 Tarot de Marselha (CBD / Conver 1760) cards, 5 families & 6 classical spreads.
 
 import { CARDS, SUITS } from '../data/deckData.js';
+import {
+  DECK_BADGE_META,
+  DECK_CATALOG,
+  DECK_LIST,
+  PRISM_COLORS,
+  buildDeckCards,
+  getCompatibleDeckIdsForSpread,
+} from '../data/decks/index.js';
 import { SPREADS } from '../data/spreads.js';
 import { cryptoRandomFloat } from './cryptoRandom.js';
 
@@ -276,77 +284,182 @@ function buildSuitPairsQuestion(rng, idxSeed) {
   };
 }
 
+function getCardStudyKey(card) {
+  if (!card) return '';
+  if (card._studyKey) return card._studyKey;
+  return card.deckId && card.deckId !== 'marselha' ? `${card.deckId}:${card.id}` : card.id;
+}
+
+function getCardDeckBadgeLabel(card) {
+  const deckId = card?.deckId || 'marselha';
+  return (DECK_BADGE_META[deckId]?.shortName || 'Marselha').toUpperCase();
+}
+
+function getCardDisplayTitle(card) {
+  if (!card) return '';
+  if ((card.arcana === 'major' || card.deckId === 'lenormand') && card.numeral) {
+    return `${card.numeral} · ${card.pt}`;
+  }
+  return card.pt;
+}
+
 function buildTeachCard(card, badge, idxSeed, topicId) {
+  const deckLabel = getCardDeckBadgeLabel(card);
   return {
-    id: `teach-${card.id}-${idxSeed}`,
+    id: `teach-${getCardStudyKey(card)}-${idxSeed}`,
     type: 'teach',
     topicId: topicId || (card.arcana === 'major' ? 'majors' : 'minors'),
-    badge: badge || (card.arcana === 'major' ? 'NOVA LÂMINA · ARCANO MAIOR' : `NOVA LÂMINA · ${card.suitPt.toUpperCase()}`),
+    badge:
+      badge ||
+      `${deckLabel} · ${
+        card.arcana === 'major'
+          ? 'ARCANO MAIOR'
+          : (card.suitPt || 'NOVA CARTA').toUpperCase()
+      }`,
     card,
-    prompt: card.arcana === 'major' ? `${card.numeral} · ${card.pt}` : card.pt,
+    prompt: getCardDisplayTitle(card),
     summary: firstSentence(card.meaning, 175),
-    tip: card.advice ? firstSentence(card.advice, 120) : '',
+    tip: card.advice
+      ? firstSentence(card.advice, 120)
+      : card.herbs
+      ? `Correspondências: ${[card.sign, card.planet, card.herbs].filter(Boolean).join(' · ')}`
+      : '',
   };
 }
 
+function pickSameDeckDistractors(card, pool, count, rng) {
+  const cardKey = getCardStudyKey(card);
+  const sameDeck = pool.filter(
+    (c) => (c.deckId || 'marselha') === (card.deckId || 'marselha') && getCardStudyKey(c) !== cardKey
+  );
+  const primary = shuffleWith(sameDeck, rng).slice(0, count);
+  if (primary.length >= count) return primary;
+  const used = new Set([cardKey, ...primary.map(getCardStudyKey)]);
+  const fallback = shuffleWith(
+    pool.filter((c) => !used.has(getCardStudyKey(c))),
+    rng
+  ).slice(0, count - primary.length);
+  return [...primary, ...fallback];
+}
+
 function buildBlindCardQuestion(card, pool, topicId, rng, idxSeed, optionCount = 4) {
-  const distractors = pickMany(pool, Math.max(1, optionCount - 1), rng, new Set([card.id]));
+  const studyKey = getCardStudyKey(card);
+  const deckLabel = getCardDeckBadgeLabel(card);
+  const distractors = pickSameDeckDistractors(card, pool, Math.max(1, optionCount - 1), rng);
+  const deckPromptName = DECK_BADGE_META[card.deckId || 'marselha']?.name || 'Tarot de Marselha';
   return {
-    id: `q-blind-${card.id}-${idxSeed}`,
+    id: `q-blind-${studyKey}-${idxSeed}`,
     type: 'blind-3d',
     topicId,
-    itemKey: `card:${card.id}`,
-    badge: topicId === 'majors' ? 'XILOGRAVURA 3D · ARCANO MAIOR' : 'XILOGRAVURA 3D · ARCANO MENOR',
-    prompt: 'Observe a lâmina clássica de Marselha em 3D. Qual carta é esta?',
+    itemKey: `card:${studyKey}`,
+    badge: `${deckLabel} · CARTA 3D`,
+    prompt: `Observe esta carta de ${deckPromptName} em 3D. Qual carta é esta?`,
     card,
     options: shuffleWith([card, ...distractors], rng).map((c) => ({
-      id: c.id,
-      label: c.arcana === 'major' ? `${c.numeral} · ${c.pt}` : c.pt,
-      sublabel: c.name,
+      id: getCardStudyKey(c),
+      label: getCardDisplayTitle(c),
+      sublabel: c.name && c.name !== c.pt ? c.name : c.suitPt || '',
       hex: c.hex,
     })),
-    correctId: card.id,
-    explanation: `${card.pt} (${card.name}): ${firstSentence(card.meaning)}`,
+    correctId: studyKey,
+    explanation: `${card.pt}${card.name && card.name !== card.pt ? ` (${card.name})` : ''}: ${firstSentence(card.meaning)}`,
   };
 }
 
 function buildCardMeaningQuestion(card, pool, topicId, rng, idxSeed, optionCount = 4) {
-  const distractors = pickMany(pool, Math.max(1, optionCount - 1), rng, new Set([card.id]));
-  const askKeywords = rng() < 0.45;
+  const studyKey = getCardStudyKey(card);
+  const deckLabel = getCardDeckBadgeLabel(card);
+  const distractors = pickSameDeckDistractors(card, pool, Math.max(1, optionCount - 1), rng);
+  const hasKeywords = Array.isArray(card.keywords) && card.keywords.length > 0;
+  const allHaveKeywords =
+    hasKeywords && distractors.every((d) => Array.isArray(d.keywords) && d.keywords.length > 0);
 
-  if (askKeywords) {
+  // Prism Oracle: can ask Color Family question
+  if (card.deckId === 'prism' && rng() < 0.38) {
+    const colorObj = PRISM_COLORS.find((c) => c.id === card.suitId);
+    if (colorObj) {
+      const otherColors = pickMany(PRISM_COLORS, Math.max(1, optionCount - 1), rng, new Set([colorObj.id]));
+      return {
+        id: `q-prism-color-${studyKey}-${idxSeed}`,
+        type: 'multiple-choice',
+        topicId: 'suits',
+        itemKey: `card:${studyKey}`,
+        badge: 'PRISM ORACLE · FAMÍLIA DE COR',
+        prompt: `A qual família de cor pertence a carta "${card.pt}" (${card.name})?`,
+        options: shuffleWith([colorObj, ...otherColors], rng).map((c) => ({
+          id: c.id,
+          label: c.pt,
+          sublabel: c.name,
+          hex: c.hex,
+        })),
+        correctId: colorObj.id,
+        explanation: `${card.pt} pertence à família ${colorObj.pt}: ${firstSentence(card.meaning)}`,
+      };
+    }
+  }
+
+  if (allHaveKeywords && rng() < 0.45) {
     return {
-      id: `q-card-kw-${card.id}-${idxSeed}`,
+      id: `q-card-kw-${studyKey}-${idxSeed}`,
       type: 'multiple-choice',
       topicId,
-      itemKey: `card:${card.id}`,
-      badge: topicId === 'majors' ? 'ARCANOS MAIORES · PALAVRAS-CHAVE' : 'ARCANOS MENORES · PALAVRAS-CHAVE',
-      prompt: `Quais palavras-chave melhor resumem "${card.pt}" (${card.suitPt})?`,
+      itemKey: `card:${studyKey}`,
+      badge: `${deckLabel} · PALAVRAS-CHAVE`,
+      prompt: `Quais palavras-chave melhor resumem "${card.pt}" (${card.suitPt || deckLabel})?`,
       options: shuffleWith([card, ...distractors], rng).map((c) => ({
-        id: c.id,
+        id: getCardStudyKey(c),
         label: (c.keywords || []).join(' · '),
       })),
-      correctId: card.id,
+      correctId: studyKey,
       explanation: `${card.pt}: ${firstSentence(card.meaning)}`,
     };
   }
 
   return {
-    id: `q-card-meaning-${card.id}-${idxSeed}`,
+    id: `q-card-meaning-${studyKey}-${idxSeed}`,
     type: 'multiple-choice',
     topicId,
-    itemKey: `card:${card.id}`,
-    badge: topicId === 'majors' ? 'ARCANOS MAIORES · SIGNIFICADO' : 'ARCANOS MENORES · SIGNIFICADO',
+    itemKey: `card:${studyKey}`,
+    badge: `${deckLabel} · SIGNIFICADO`,
     quote: firstSentence(card.meaning, 175),
-    prompt: 'A qual lâmina pertence este significado?',
+    prompt: `A qual carta (${DECK_BADGE_META[card.deckId || 'marselha']?.shortName || 'Marselha'}) pertence este significado?`,
     options: shuffleWith([card, ...distractors], rng).map((c) => ({
-      id: c.id,
-      label: c.pt,
-      sublabel: `${c.suitPt} · ${c.name}`,
+      id: getCardStudyKey(c),
+      label: getCardDisplayTitle(c),
+      sublabel: `${c.suitPt || ''}${c.name && c.name !== c.pt ? ` · ${c.name}` : ''}`.replace(/^ · /, ''),
       hex: c.hex,
     })),
-    correctId: card.id,
-    explanation: `${card.pt} (${card.suitPt}) — ${(card.keywords || []).join(', ')}.`,
+    correctId: studyKey,
+    explanation: `${card.pt}${card.suitPt ? ` (${card.suitPt})` : ''}${
+      hasKeywords ? ` — ${card.keywords.join(', ')}.` : `: ${firstSentence(card.meaning)}`
+    }`,
+  };
+}
+
+function buildCardsPairsQuestion(pool, topicId, badge, prompt, rng, idxSeed) {
+  const usable = pool.filter((c) => (Array.isArray(c.keywords) && c.keywords.length > 0) || c.meaning);
+  const chosen = shuffleWith(usable, rng).slice(0, 4);
+  return {
+    id: `q-cards-pairs-${idxSeed}`,
+    type: 'match-pairs',
+    topicId: topicId || 'majors',
+    badge: badge || 'CONECTE OS PARES · CARTAS',
+    prompt: prompt || 'Associe cada carta ao seu significado principal:',
+    pairs: chosen.map((c) => {
+      const sk = getCardStudyKey(c);
+      const right =
+        Array.isArray(c.keywords) && c.keywords.length > 0
+          ? c.keywords.slice(0, 2).join(' · ')
+          : c.suitPt || firstSentence(c.meaning, 42);
+      return {
+        pairId: sk,
+        itemKey: `card:${sk}`,
+        leftLabel: getCardDisplayTitle(c),
+        leftHex: c.hex || DECK_BADGE_META[c.deckId || 'marselha']?.hex || '#C99B3B',
+        rightLabel: right,
+      };
+    }),
+    explanation: 'Associar nomes, símbolos e temas acelera a leitura intuitiva na mesa.',
   };
 }
 
@@ -869,61 +982,394 @@ export function generateLevelSession(levelId, progress) {
   };
 }
 
-export function generateDailySession(todayKey, progress = null) {
-  const unlockedIdx = progress ? getUnlockedLevelIndex(progress) : 0;
-  const rng = makeSeededRng(`lamina-daily-${todayKey}-u${unlockedIdx <= 2 ? 1 : unlockedIdx <= 6 ? 2 : 3}`);
-  const suits = shuffleWith(SUITS, rng);
+export function normalizeStudyDeckIds(deckIds) {
+  const valid = (Array.isArray(deckIds) ? deckIds : ['marselha']).filter((id) => DECK_CATALOG[id]);
+  const deduped = [...new Set(valid)];
+  return deduped.length > 0 ? deduped : ['marselha'];
+}
 
-  // Unidade 1 (índices 0–2): 5 questões fáceis (3 opções) com Naipes + Maiores 0–VII
-  if (unlockedIdx <= 2) {
-    const earlyMajors = getMajorRange(0, 7);
-    const pickedMajors = shuffleWith(earlyMajors, rng);
+export function getStudyCardPool(selectedDeckIds = ['marselha']) {
+  const ids = normalizeStudyDeckIds(selectedDeckIds);
+  return ids.flatMap((deckId) => {
+    const badge = DECK_BADGE_META[deckId] || DECK_BADGE_META.marselha;
+    return buildDeckCards(deckId).map((card) => ({
+      ...card,
+      deckId,
+      _studyKey: deckId === 'marselha' ? card.id : `${deckId}:${card.id}`,
+      _deckShortName: badge.shortName,
+      _deckName: badge.name,
+      _deckHex: badge.hex,
+    }));
+  });
+}
+
+export function getStudySpreadsPool(selectedDeckIds = ['marselha']) {
+  const ids = normalizeStudyDeckIds(selectedDeckIds);
+  const idSet = new Set(ids);
+  return SPREADS.filter((sp) =>
+    getCompatibleDeckIdsForSpread(sp).some((dId) => idSet.has(dId))
+  );
+}
+
+export function getStudyDecksSummary(selectedDeckIds = ['marselha']) {
+  const ids = normalizeStudyDeckIds(selectedDeckIds);
+  const allIds = DECK_LIST.map((d) => d.id);
+  const isAll = ids.length === allIds.length;
+  const isMarselhaOnly = ids.length === 1 && ids[0] === 'marselha';
+  const isSingle = ids.length === 1;
+  const totalCards = ids.reduce((sum, id) => sum + (DECK_CATALOG[id]?.cardCount || 0), 0);
+  const label = isAll
+    ? 'Todos os 4 baralhos'
+    : ids.map((id) => DECK_BADGE_META[id]?.shortName || id).join(' + ');
+  const fullLabel = isAll
+    ? 'Todos os 4 baralhos'
+    : isSingle
+    ? DECK_CATALOG[ids[0]]?.name || label
+    : ids.map((id) => DECK_BADGE_META[id]?.shortName || id).join(' · ');
+  return { ids, isAll, isMarselhaOnly, isSingle, totalCards, label, fullLabel };
+}
+
+export function getDeckPracticeBlocks(selectedDeckIds = ['marselha']) {
+  const { ids, isAll, isSingle, label } = getStudyDecksSummary(selectedDeckIds);
+  const blocks = [];
+
+  if (!isSingle) {
+    blocks.push({
+      id: 'multi-mixed-3d',
+      deckId: 'multi',
+      title: isAll ? 'Reconhecimento 3D · Todos os Baralhos' : `Reconhecimento 3D · ${label}`,
+      subtitle: 'Identifique cartas em 3D, significados e pares misturando os baralhos selecionados',
+      badge: '6 questões · misto',
+      accentHex: '#C99B3B',
+    });
+    blocks.push({
+      id: 'multi-spreads',
+      deckId: 'multi',
+      title: isAll ? 'Tiragens de Todos os Baralhos' : `Tiragens · ${label}`,
+      subtitle: 'Quando usar cada método e o papel das posições nos baralhos escolhidos',
+      badge: '6 questões · tiragens',
+      accentHex: '#2B6E4F',
+    });
+  }
+
+  if (ids.includes('lilifer')) {
+    blocks.push(
+      {
+        id: 'lilifer-majors',
+        deckId: 'lilifer',
+        title: 'Lilifer · 24 Arcanos Maiores (incl. Lilith & Lúcifer)',
+        subtitle: 'Mini-aulas + cartas em 3D, arquétipos e sombras luminosas',
+        badge: '2 mini-aulas + 5 questões',
+        accentHex: '#9B4D6A',
+      },
+      {
+        id: 'lilifer-minors',
+        deckId: 'lilifer',
+        title: 'Lilifer · 56 Arcanos Menores',
+        subtitle: 'Paus, Copas, Espadas e Ouros com simbolismo e correspondências',
+        badge: '6 questões · menores',
+        accentHex: '#7B3E57',
+      },
+      {
+        id: 'lilifer-spreads',
+        deckId: 'lilifer',
+        title: 'Lilifer · Tiragens Exclusivas',
+        subtitle: 'Bruxa Interior, Luz dos Ancestrais, Guardiões, Fim de Ciclo e mais',
+        badge: '5 questões · tiragens',
+        accentHex: '#B85D7A',
+      }
+    );
+  }
+
+  if (ids.includes('lenormand')) {
+    blocks.push(
+      {
+        id: 'lenormand-1-18',
+        deckId: 'lenormand',
+        title: 'Baralho Cigano · Cartas 1 a 18',
+        subtitle: 'Do Cavaleiro ao Cão: símbolos cotidianos e combinações diretas',
+        badge: '2 mini-aulas + 5 questões',
+        accentHex: '#2B6E4F',
+      },
+      {
+        id: 'lenormand-19-36',
+        deckId: 'lenormand',
+        title: 'Baralho Cigano · Cartas 19 a 36',
+        subtitle: 'Da Torre à Cruz: decisões, destino, trabalho e afetos',
+        badge: '2 mini-aulas + 5 questões',
+        accentHex: '#1F563D',
+      },
+      {
+        id: 'lenormand-spreads',
+        deckId: 'lenormand',
+        title: 'Baralho Cigano · Tiragens & Revisão 36 Cartas',
+        subtitle: 'Par Cigano, Linhas de 3 e 5, Cruz Cigana e Bloco de 9',
+        badge: '6 questões · revisão',
+        accentHex: '#3B8A65',
+      }
+    );
+  }
+
+  if (ids.includes('prism')) {
+    blocks.push(
+      {
+        id: 'prism-warm',
+        deckId: 'prism',
+        title: 'Prism Oracle · Cores Quentes',
+        subtitle: 'Vermelho, Laranja e Amarelo: impulso, coragem, energia e alegria',
+        badge: '2 mini-aulas + 5 questões',
+        accentHex: '#E86A33',
+      },
+      {
+        id: 'prism-cool',
+        deckId: 'prism',
+        title: 'Prism Oracle · Cores Frias',
+        subtitle: 'Verde, Azul, Roxo e Rosa: cura, calma, intuição e afeto',
+        badge: '2 mini-aulas + 5 questões',
+        accentHex: '#6842F4',
+      },
+      {
+        id: 'prism-neutral-spreads',
+        deckId: 'prism',
+        title: 'Prism Oracle · Neutras & 7 Tiragens Oficiais',
+        subtitle: 'Branco, Preto, Leitura da Aura, Lua Nova, Lua Cheia e Escolhas',
+        badge: '6 questões · revisão',
+        accentHex: '#4A5568',
+      }
+    );
+  }
+
+  if (ids.includes('marselha') && !isSingle) {
+    blocks.push({
+      id: 'marselha-review',
+      deckId: 'marselha',
+      title: 'Tarot de Marselha · Revisão Rápida (78 Lâminas)',
+      subtitle: 'Maiores, Menores, 4 Naipes e tiragens clássicas',
+      badge: '6 questões · revisão',
+      accentHex: '#C99B3B',
+    });
+  }
+
+  return blocks;
+}
+
+export function generateDeckBlockSession(blockId, selectedDeckIds = ['marselha'], progress = null) {
+  const rng = () => cryptoRandomFloat();
+  const pool = getStudyCardPool(selectedDeckIds);
+  const spreadsPool = getStudySpreadsPool(selectedDeckIds);
+  const summary = getStudyDecksSummary(selectedDeckIds);
+
+  const buildMixedCardQuestions = (cardsSlice, title, { teachCount = 0, count = 6, topicId = 'majors' } = {}) => {
+    const ordered = prioritizeItems(cardsSlice, 'card:', progress, rng);
+    const questions = [];
+    if (teachCount > 0) {
+      ordered.slice(0, teachCount).forEach((card, idx) => {
+        questions.push(buildTeachCard(card, null, `t${idx + 1}`, topicId));
+      });
+    }
+    for (let i = 0; i < count; i++) {
+      const card = ordered[i % ordered.length];
+      if (!card) break;
+      if (i === 2 && ordered.length >= 4) {
+        questions.push(
+          buildCardsPairsQuestion(
+            ordered,
+            topicId,
+            `${getCardDeckBadgeLabel(card)} · CONECTE OS PARES`,
+            'Associe cada carta ao seu tema principal:',
+            rng,
+            i + 1
+          )
+        );
+      } else if (i % 2 === 0) {
+        questions.push(buildBlindCardQuestion(card, cardsSlice, topicId, rng, i + 1, 4));
+      } else {
+        questions.push(buildCardMeaningQuestion(card, cardsSlice, topicId, rng, i + 1, 4));
+      }
+    }
+    return { mode: `block-${blockId}`, title, questions };
+  };
+
+  if (blockId === 'multi-mixed-3d') {
+    return buildMixedCardQuestions(pool, `Prática Mista · ${summary.label}`, { count: 6 });
+  }
+
+  if (blockId === 'multi-spreads') {
+    const orderedSpreads = shuffleWith(spreadsPool, rng);
+    const questions = orderedSpreads.slice(0, 6).map((sp, i) => buildSpreadQuestion(sp, rng, i + 1));
+    return { mode: 'block-multi-spreads', title: `Tiragens · ${summary.label}`, questions };
+  }
+
+  if (blockId === 'lilifer-majors') {
+    const slice = getStudyCardPool(['lilifer']).filter((c) => c.arcana === 'major');
+    return buildMixedCardQuestions(slice, 'Lilifer · 24 Arcanos Maiores', { teachCount: 2, count: 5, topicId: 'majors' });
+  }
+
+  if (blockId === 'lilifer-minors') {
+    const slice = getStudyCardPool(['lilifer']).filter((c) => c.arcana !== 'major');
+    return buildMixedCardQuestions(slice, 'Lilifer · 56 Arcanos Menores', { count: 6, topicId: 'minors' });
+  }
+
+  if (blockId === 'lilifer-spreads') {
+    const lilSpreads = SPREADS.filter((s) => s.deckTag === 'lilifer');
+    const questions = shuffleWith(lilSpreads, rng)
+      .slice(0, 5)
+      .map((sp, i) => buildSpreadQuestion(sp, rng, i + 1));
+    return { mode: 'block-lilifer-spreads', title: 'Lilifer · Tiragens Exclusivas', questions };
+  }
+
+  if (blockId === 'lenormand-1-18') {
+    const slice = getStudyCardPool(['lenormand']).filter((c) => (c.number || 0) <= 18);
+    return buildMixedCardQuestions(slice, 'Baralho Cigano · Cartas 1 a 18', { teachCount: 2, count: 5, topicId: 'majors' });
+  }
+
+  if (blockId === 'lenormand-19-36') {
+    const slice = getStudyCardPool(['lenormand']).filter((c) => (c.number || 0) >= 19);
+    return buildMixedCardQuestions(slice, 'Baralho Cigano · Cartas 19 a 36', { teachCount: 2, count: 5, topicId: 'majors' });
+  }
+
+  if (blockId === 'lenormand-spreads') {
+    const lenCards = getStudyCardPool(['lenormand']);
+    const lenSpreads = SPREADS.filter((s) => s.deckTag === 'lenormand');
+    const pickedCards = shuffleWith(lenCards, rng);
+    const pickedSpreads = shuffleWith(lenSpreads, rng);
     return {
-      mode: 'daily',
-      title: 'Desafio Diário · Iniciante',
+      mode: 'block-lenormand-spreads',
+      title: 'Baralho Cigano · Tiragens & Revisão',
       questions: [
-        buildSuitQuestion(suits[0], rng, 1, 3),
-        buildBlindCardQuestion(pickedMajors[0], earlyMajors, 'majors', rng, 2, 3),
-        buildSuitPairsQuestion(rng, 3),
-        buildCardMeaningQuestion(pickedMajors[1], earlyMajors, 'majors', rng, 4, 3),
-        buildSuitQuestion(suits[1], rng, 5, 3),
+        buildBlindCardQuestion(pickedCards[0], lenCards, 'majors', rng, 1, 4),
+        buildSpreadQuestion(pickedSpreads[0], rng, 2),
+        buildCardMeaningQuestion(pickedCards[1], lenCards, 'majors', rng, 3, 4),
+        buildSpreadQuestion(pickedSpreads[1], rng, 4),
+        buildCardsPairsQuestion(lenCards, 'majors', 'CIGANO · CONECTE OS PARES', 'Associe cada carta cigana às suas palavras-chave:', rng, 5),
+        buildSpreadQuestion(pickedSpreads[2], rng, 6),
       ],
     };
   }
 
-  // Unidade 2 (índices 3–6): 5 questões (3–4 opções) com Naipes + todos os 22 Maiores
-  if (unlockedIdx <= 6) {
-    const pickedMajors = shuffleWith(MAJOR_CARDS, rng);
+  if (blockId === 'prism-warm') {
+    const slice = getStudyCardPool(['prism']).filter((c) => ['red', 'orange', 'yellow'].includes(c.suitId));
+    return buildMixedCardQuestions(slice, 'Prism Oracle · Cores Quentes', { teachCount: 2, count: 5, topicId: 'majors' });
+  }
+
+  if (blockId === 'prism-cool') {
+    const slice = getStudyCardPool(['prism']).filter((c) => ['green', 'blue', 'purple', 'pink'].includes(c.suitId));
+    return buildMixedCardQuestions(slice, 'Prism Oracle · Cores Frias', { teachCount: 2, count: 5, topicId: 'majors' });
+  }
+
+  if (blockId === 'prism-neutral-spreads') {
+    const prismAll = getStudyCardPool(['prism']);
+    const neutral = prismAll.filter((c) => ['white', 'black'].includes(c.suitId));
+    const prismSpreads = SPREADS.filter((s) => s.deckTag === 'prism');
+    const pickedNeutral = shuffleWith(neutral, rng);
+    const pickedSpreads = shuffleWith(prismSpreads, rng);
+    return {
+      mode: 'block-prism-neutral-spreads',
+      title: 'Prism Oracle · Neutras & Tiragens',
+      questions: [
+        buildBlindCardQuestion(pickedNeutral[0], prismAll, 'majors', rng, 1, 4),
+        buildSpreadQuestion(pickedSpreads[0], rng, 2),
+        buildCardMeaningQuestion(pickedNeutral[1], prismAll, 'majors', rng, 3, 4),
+        buildSpreadQuestion(pickedSpreads[1], rng, 4),
+        buildBlindCardQuestion(pickedNeutral[2] || prismAll[0], prismAll, 'majors', rng, 5, 4),
+        buildSpreadQuestion(pickedSpreads[2], rng, 6),
+      ],
+    };
+  }
+
+  // Fallback / marselha-review
+  const marsPool = getStudyCardPool(['marselha']);
+  return buildMixedCardQuestions(marsPool, 'Tarot de Marselha · Revisão Rápida', { count: 6 });
+}
+
+export function generateDailySession(todayKey, progress = null, selectedDeckIds = ['marselha']) {
+  const summary = getStudyDecksSummary(selectedDeckIds);
+
+  // Classic Marselha progressive daily session when only Marselha is selected
+  if (summary.isMarselhaOnly) {
+    const unlockedIdx = progress ? getUnlockedLevelIndex(progress) : 0;
+    const rng = makeSeededRng(`lamina-daily-${todayKey}-u${unlockedIdx <= 2 ? 1 : unlockedIdx <= 6 ? 2 : 3}`);
+    const suits = shuffleWith(SUITS, rng);
+
+    if (unlockedIdx <= 2) {
+      const earlyMajors = getMajorRange(0, 7);
+      const pickedMajors = shuffleWith(earlyMajors, rng);
+      return {
+        mode: 'daily',
+        title: 'Desafio Diário · Iniciante',
+        questions: [
+          buildSuitQuestion(suits[0], rng, 1, 3),
+          buildBlindCardQuestion(pickedMajors[0], earlyMajors, 'majors', rng, 2, 3),
+          buildSuitPairsQuestion(rng, 3),
+          buildCardMeaningQuestion(pickedMajors[1], earlyMajors, 'majors', rng, 4, 3),
+          buildSuitQuestion(suits[1], rng, 5, 3),
+        ],
+      };
+    }
+
+    if (unlockedIdx <= 6) {
+      const pickedMajors = shuffleWith(MAJOR_CARDS, rng);
+      return {
+        mode: 'daily',
+        title: 'Desafio Diário · Arcanos Maiores',
+        questions: [
+          buildBlindCardQuestion(pickedMajors[0], MAJOR_CARDS, 'majors', rng, 1, 3),
+          buildSuitQuestion(suits[0], rng, 2, 4),
+          buildCardMeaningQuestion(pickedMajors[1], MAJOR_CARDS, 'majors', rng, 3, 4),
+          buildMajorPairsQuestion(rng, 4),
+          buildBlindCardQuestion(pickedMajors[2], MAJOR_CARDS, 'majors', rng, 5, 4),
+        ],
+      };
+    }
+
+    const majors = shuffleWith(MAJOR_CARDS, rng);
+    const minors = shuffleWith(MINOR_CARDS, rng);
+    const spreads = shuffleWith(SPREADS.filter((s) => !s.deckTag), rng);
+    const scenarios = shuffleWith(PRACTICE_SCENARIOS, rng);
+
     return {
       mode: 'daily',
-      title: 'Desafio Diário · Arcanos Maiores',
+      title: 'Desafio Diário · Marselha',
       questions: [
-        buildBlindCardQuestion(pickedMajors[0], MAJOR_CARDS, 'majors', rng, 1, 3),
+        buildBlindCardQuestion(majors[0], MAJOR_CARDS, 'majors', rng, 1, 4),
         buildSuitQuestion(suits[0], rng, 2, 4),
-        buildCardMeaningQuestion(pickedMajors[1], MAJOR_CARDS, 'majors', rng, 3, 4),
-        buildMajorPairsQuestion(rng, 4),
-        buildBlindCardQuestion(pickedMajors[2], MAJOR_CARDS, 'majors', rng, 5, 4),
+        buildCardMeaningQuestion(minors[0], MINOR_CARDS, 'minors', rng, 3, 4),
+        buildSuitPairsQuestion(rng, 4),
+        buildSpreadQuestion(spreads[0], rng, 5),
+        buildScenarioQuestion(scenarios[0], rng, 6),
       ],
     };
   }
 
-  // Unidade 3+ (índice >= 7): baralho completo com 6 questões variadas
-  const majors = shuffleWith(MAJOR_CARDS, rng);
-  const minors = shuffleWith(MINOR_CARDS, rng);
-  const spreads = shuffleWith(SPREADS, rng);
-  const scenarios = shuffleWith(PRACTICE_SCENARIOS, rng);
+  // Multi-deck or non-Marselha daily session
+  const seedKey = `lamina-daily-${todayKey}-${summary.ids.slice().sort().join(',')}`;
+  const rng = makeSeededRng(seedKey);
+  const pool = shuffleWith(getStudyCardPool(summary.ids), rng);
+  const spreads = shuffleWith(getStudySpreadsPool(summary.ids), rng);
+
+  const questions = [
+    buildBlindCardQuestion(pool[0], pool, 'majors', rng, 1, 4),
+    buildCardMeaningQuestion(pool[1], pool, 'majors', rng, 2, 4),
+    buildCardsPairsQuestion(
+      pool,
+      'majors',
+      `CONECTE OS PARES · ${summary.label.toUpperCase()}`,
+      'Associe cada carta ao seu significado:',
+      rng,
+      3
+    ),
+    buildBlindCardQuestion(pool[2], pool, 'minors', rng, 4, 4),
+    buildCardMeaningQuestion(pool[3], pool, 'minors', rng, 5, 4),
+  ];
+
+  if (spreads[0]) {
+    questions.push(buildSpreadQuestion(spreads[0], rng, 6));
+  }
 
   return {
     mode: 'daily',
-    title: 'Desafio Diário · Marselha',
-    questions: [
-      buildBlindCardQuestion(majors[0], MAJOR_CARDS, 'majors', rng, 1, 4),
-      buildSuitQuestion(suits[0], rng, 2, 4),
-      buildCardMeaningQuestion(minors[0], MINOR_CARDS, 'minors', rng, 3, 4),
-      buildSuitPairsQuestion(rng, 4),
-      buildSpreadQuestion(spreads[0], rng, 5),
-      buildScenarioQuestion(scenarios[0], rng, 6),
-    ],
+    title: `Desafio Diário · ${summary.label}`,
+    questions,
   };
 }
 
@@ -977,7 +1423,6 @@ export function generateModuleSession(moduleId, progress) {
     };
   }
 
-  // spreads & practice
   const orderedSpreads = prioritizeItems(SPREADS, 'spread:', progress, rng);
   const scenarios = shuffleWith(PRACTICE_SCENARIOS, rng);
   return {
@@ -996,6 +1441,8 @@ export function generateModuleSession(moduleId, progress) {
 
 export function generateMistakesSession(weakItems = []) {
   const rng = () => cryptoRandomFloat();
+  const allPool = getStudyCardPool(DECK_LIST.map((d) => d.id));
+  const byStudyKey = new Map(allPool.map((c) => [c._studyKey, c]));
   const questions = [];
   let i = 0;
 
@@ -1005,9 +1452,11 @@ export function generateMistakesSession(weakItems = []) {
       const s = SUITS.find((x) => x.id === key.slice(5));
       if (s) questions.push(buildSuitQuestion(s, rng, i));
     } else if (key.startsWith('card:')) {
-      const c = CARDS.find((x) => x.id === key.slice(5));
+      const studyKey = key.slice(5);
+      const c = byStudyKey.get(studyKey) || CARDS.find((x) => x.id === studyKey);
       if (c) {
-        const pool = c.arcana === 'major' ? MAJOR_CARDS : MINOR_CARDS;
+        const sameDeckPool = allPool.filter((x) => (x.deckId || 'marselha') === (c.deckId || 'marselha'));
+        const pool = sameDeckPool.length >= 4 ? sameDeckPool : allPool;
         const tid = c.arcana === 'major' ? 'majors' : 'minors';
         questions.push(
           i % 2 === 0
@@ -1032,19 +1481,26 @@ export function generateMistakesSession(weakItems = []) {
 }
 
 export function generateFlashcardDeck({
+  selectedDeckIds = ['marselha'],
   filterSuitId = 'all',
+  filterDeckId = 'all',
   onlyWeak = false,
   weakItems = [],
 } = {}) {
   const rng = () => cryptoRandomFloat();
-  let pool = CARDS;
+  let pool = getStudyCardPool(selectedDeckIds);
   if (onlyWeak) {
-    const weakCardIds = new Set(
+    const weakCardKeys = new Set(
       weakItems.filter((k) => k.startsWith('card:')).map((k) => k.slice(5))
     );
-    pool = CARDS.filter((c) => weakCardIds.has(c.id));
-  } else if (filterSuitId && filterSuitId !== 'all') {
-    pool = CARDS.filter((c) => c.suitId === filterSuitId);
+    pool = pool.filter((c) => weakCardKeys.has(c._studyKey) || weakCardKeys.has(c.id));
+  } else {
+    if (filterDeckId && filterDeckId !== 'all') {
+      pool = pool.filter((c) => c.deckId === filterDeckId);
+    }
+    if (filterSuitId && filterSuitId !== 'all') {
+      pool = pool.filter((c) => c.suitId === filterSuitId);
+    }
   }
   return shuffleWith(pool, rng).slice(0, 14);
 }
