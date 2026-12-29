@@ -59,6 +59,8 @@ import {
   DECK_CATALOG,
   PRISM_COLORS,
   buildDeckCards,
+  deckHasCardAudio,
+  getCompatibleDeckIdsForSpread,
   getDeckMeta,
 } from './data/decks/index.js';
 import { SPREADS, MANUAL_NOTES } from './data/spreads.js';
@@ -575,6 +577,61 @@ export default function App() {
       );
     },
     [activeDeckId, immersiveEnabled, selectedSpreadId, showToast]
+  );
+
+  const handleStartSpreadWithDeck = useCallback(
+    (spreadId, targetDeckId) => {
+      const spread = SPREADS.find((s) => s.id === spreadId);
+      const compatible = getCompatibleDeckIdsForSpread(spread);
+      const chosenDeckId =
+        targetDeckId && DECK_CATALOG[targetDeckId]
+          ? targetDeckId
+          : compatible.includes(activeDeckId)
+          ? activeDeckId
+          : compatible[0] || 'marselha';
+
+      triggerImmersive('tap', immersiveEnabled);
+
+      if (chosenDeckId !== activeDeckId) {
+        const nextMeta = getDeckMeta(chosenDeckId);
+        if (!nextMeta.hasCardAudio) {
+          stopCardAmbient({ fadeMs: 180 });
+        }
+        if (chosenDeckId !== 'marselha') {
+          setShowGazeMode(false);
+        }
+        setActiveDeckId(chosenDeckId);
+        showToast(
+          `Baralho selecionado: ${nextMeta.name}`,
+          'info'
+        );
+      }
+
+      setSelectedSpreadId(spreadId);
+      resetReading('configure');
+      setActiveTab('reading');
+    },
+    [activeDeckId, immersiveEnabled, showToast]
+  );
+
+  const handleSearchAppShortcut = useCallback(
+    (shortcutId) => {
+      triggerImmersive('tap', immersiveEnabled);
+      if (shortcutId === 'spreads-guide') {
+        openSpreadsGuide();
+      } else if (shortcutId === 'tutorial') {
+        openWelcomeGuide();
+      } else if (shortcutId === 'deck-explorer') {
+        setActiveTab('deck');
+      } else if (shortcutId === 'study') {
+        setActiveTab('study');
+      } else if (shortcutId === 'journal') {
+        setActiveTab('journal');
+      } else if (shortcutId === 'account') {
+        setActiveTab('account');
+      }
+    },
+    [immersiveEnabled]
   );
 
   const suitsById = useMemo(() => {
@@ -2459,7 +2516,11 @@ export default function App() {
                         });
                       }}
                       onInspectCardFromSearch={(card) => {
-                        startCardAmbient(card.id, immersiveEnabled);
+                        if (deckHasCardAudio(card.deckId || 'marselha')) {
+                          startCardAmbient(card.id, immersiveEnabled);
+                        } else {
+                          stopCardAmbient({ fadeMs: 180 });
+                        }
                         triggerImmersive('modal', immersiveEnabled);
                         setInspectItem({
                           card,
@@ -2467,6 +2528,9 @@ export default function App() {
                           positionTitle: '✦ Consulta Rápida',
                         });
                       }}
+                      onSelectSpreadFromSearch={handleStartSpreadWithDeck}
+                      onSelectAppShortcut={handleSearchAppShortcut}
+                      journalEntries={readings}
                       onOpenSpreadsGuide={openSpreadsGuide}
                       onTapFeedback={() => triggerImmersive('tap', immersiveEnabled)}
                     />
@@ -3261,12 +3325,7 @@ export default function App() {
                   immersiveEnabled={immersiveEnabled}
                   onToggleImmersive={toggleImmersive}
                   resetSignal={tabResetSignals.deck}
-                  onSelectSpread={(spreadId) => {
-                    triggerImmersive('tap', immersiveEnabled);
-                    setSelectedSpreadId(spreadId);
-                    resetReading('configure');
-                    setActiveTab('reading');
-                  }}
+                  onSelectSpread={handleStartSpreadWithDeck}
                 />
               </Suspense>
             </m.div>
@@ -3595,12 +3654,7 @@ export default function App() {
             open={spreadsGuideOpen}
             spreads={SPREADS}
             onClose={() => setSpreadsGuideOpen(false)}
-            onStartSpread={(spreadId) => {
-              triggerImmersive('tap', immersiveEnabled);
-              setSelectedSpreadId(spreadId);
-              resetReading('configure');
-              setActiveTab('reading');
-            }}
+            onStartSpread={handleStartSpreadWithDeck}
           />
         </Suspense>
       )}

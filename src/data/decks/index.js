@@ -59,6 +59,50 @@ export function resolveCardForDeck(cardId, deckId = 'marselha') {
   return base;
 }
 
+export const DECK_BADGE_META = {
+  marselha: { id: 'marselha', shortName: 'Marselha', name: 'Tarot de Marselha', hex: '#C99B3B' },
+  lilifer: { id: 'lilifer', shortName: 'Lilifer', name: 'The Lilifer Tarot', hex: '#9B4D6A' },
+  lenormand: { id: 'lenormand', shortName: 'Cigano', name: 'Baralho Cigano', hex: '#2B6E4F' },
+  prism: { id: 'prism', shortName: 'Prism', name: 'Prism Oracle', hex: '#6842F4' },
+};
+
+export function getCompatibleDeckIdsForSpread(spread) {
+  if (!spread) return ['marselha'];
+  if (spread.deckTag && DECK_CATALOG[spread.deckTag]) {
+    return [spread.deckTag];
+  }
+  return DECK_LIST.filter((d) => !d.exclusiveSpreadsOnly).map((d) => d.id);
+}
+
+export function getDefaultDeckIdForSpread(spread) {
+  const compatible = getCompatibleDeckIdsForSpread(spread);
+  return compatible[0] || 'marselha';
+}
+
+let cachedAllDecksCards = null;
+
+export function getAllDecksCards() {
+  if (cachedAllDecksCards) return cachedAllDecksCards;
+  cachedAllDecksCards = DECK_LIST.flatMap((deck) => {
+    const cards = buildDeckCards(deck.id);
+    const badge = DECK_BADGE_META[deck.id] || {
+      id: deck.id,
+      shortName: deck.shortName || deck.name,
+      name: deck.name,
+      hex: '#C99B3B',
+    };
+    return cards.map((card) => ({
+      ...card,
+      deckId: deck.id,
+      _searchKey: `${deck.id}:${card.id}`,
+      _deckShortName: badge.shortName,
+      _deckName: badge.name,
+      _deckHex: badge.hex,
+    }));
+  });
+  return cachedAllDecksCards;
+}
+
 export {
   LILIFER_META_BY_ID,
   LILIFER_EXTRA_CARDS,

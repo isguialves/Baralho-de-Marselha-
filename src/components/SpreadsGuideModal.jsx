@@ -1,9 +1,36 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Layers, Sparkles, X } from 'lucide-react';
 import { MANUAL_NOTES } from '../data/spreads.js';
+import {
+  DECK_BADGE_META,
+  DECK_CATALOG,
+  DECK_LIST,
+  getCompatibleDeckIdsForSpread,
+} from '../data/decks/index.js';
 
 const LIGHT_ACCENT_HEXES = new Set(['#C99B3B', '#E6C26B']);
+
+function SpreadDeckTags({ deckIds }) {
+  return (
+    <span className="spread-deck-tags" aria-label="Baralhos compatíveis">
+      {deckIds.map((deckId) => {
+        const badge = DECK_BADGE_META[deckId];
+        return (
+          <span
+            key={deckId}
+            className="spread-deck-tag"
+            style={{ '--deck-dot': badge?.hex || '#C99B3B' }}
+          >
+            <span className="spread-deck-tag-dot" aria-hidden="true" />
+            {badge?.shortName || deckId}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
   const { aspectHeight = 180, cards = [], isCircular = false } = spread.diagram || {};
@@ -12,7 +39,7 @@ function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
     <div className="spread-diagram-box">
       <div className="spread-diagram-header">
         <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-          {isCircular ? 'Disposição em relógio (12 meses + centro)' : 'Disposição clássica na mesa'}
+          {isCircular ? 'Disposição em relógio (12 meses + centro)' : 'Disposição na mesa'}
         </span>
         <span className="spread-diagram-hint">Toque em uma posição</span>
       </div>
@@ -74,17 +101,26 @@ function SpreadDiagram({ spread, highlightedIndex, onSelectIndex }) {
   );
 }
 
-export default function SpreadsGuideModal({ open, spreads, onClose, onStartSpread }) {
+export default function SpreadsGuideModal({ open, spreads = [], onClose, onStartSpread }) {
   const dragControls = useDragControls();
   const [selectedSpreadId, setSelectedSpreadId] = useState(null);
   const [highlightedPos, setHighlightedPos] = useState(null);
+  const [deckFilter, setDeckFilter] = useState('all');
+  const [pendingDeckChoice, setPendingDeckChoice] = useState(null);
 
   const activeSpread = spreads.find((s) => s.id === selectedSpreadId) || null;
+
+  const filteredSpreads = useMemo(() => {
+    if (deckFilter === 'all') return spreads;
+    return spreads.filter((sp) => getCompatibleDeckIdsForSpread(sp).includes(deckFilter));
+  }, [spreads, deckFilter]);
 
   useEffect(() => {
     if (!open) {
       setSelectedSpreadId(null);
       setHighlightedPos(null);
+      setDeckFilter('all');
+      setPendingDeckChoice(null);
     }
   }, [open]);
 
@@ -92,7 +128,9 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
     if (!open) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        if (selectedSpreadId) {
+        if (pendingDeckChoice) {
+          setPendingDeckChoice(null);
+        } else if (selectedSpreadId) {
           setSelectedSpreadId(null);
           setHighlightedPos(null);
         } else {
@@ -102,26 +140,41 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, selectedSpreadId, onClose]);
+  }, [open, selectedSpreadId, pendingDeckChoice, onClose]);
 
   const handleSelectSpread = (id) => {
     setSelectedSpreadId(id);
     setHighlightedPos(null);
+    setPendingDeckChoice(null);
   };
 
   const handleBackToList = () => {
     setSelectedSpreadId(null);
     setHighlightedPos(null);
+    setPendingDeckChoice(null);
   };
 
-  const handleStart = (spreadId) => {
+  const launchSpreadWithDeck = (spreadId, deckId) => {
+    setPendingDeckChoice(null);
     onClose();
     if (onStartSpread) {
-      onStartSpread(spreadId);
+      onStartSpread(spreadId, deckId);
     }
   };
 
-  return (
+  const handleStart = (spread) => {
+    if (!spread) return;
+    const compatibleDeckIds = getCompatibleDeckIdsForSpread(spread);
+    if (compatibleDeckIds.length > 1) {
+      setPendingDeckChoice({ spread, deckIds: compatibleDeckIds });
+      return;
+    }
+    launchSpreadWithDeck(spread.id, compatibleDeckIds[0] || 'marselha');
+  };
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <m.div
@@ -133,7 +186,7 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label="Guia das Tiragens Clássicas de Marselha"
+          aria-label="Guia das Tiragens"
         >
           <m.div
             className="modal-sheet spread-guide-sheet"
@@ -174,7 +227,7 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
                 </m.button>
               ) : (
                 <span className="stage-pill stage-pill-dark">
-                  <BookOpen size={13} /> Guia de Marselha
+                  <BookOpen size={13} /> Guia de Tiragens
                 </span>
               )}
 
@@ -198,18 +251,54 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
                   exit={{ opacity: 0, x: -16 }}
                   transition={{ duration: 0.18 }}
                 >
-                  <div style={{ marginBottom: 16 }}>
-                    <h2 className="modal-title">As {spreads.length} Tiragens Clássicas</h2>
+                  <div style={{ marginBottom: 14 }}>
+                    <h2 className="modal-title">Todas as {spreads.length} Tiragens</h2>
                     <p className="spread-guide-lead">
-                      Escolha um método abaixo para ver a disposição das lâminas na mesa e o papel de cada posição.
+                      Veja em qual baralho cada método pode ser usado, a disposição das cartas na mesa e o papel de cada posição.
                     </p>
                   </div>
 
+                  <div className="spread-guide-filter-row" role="tablist" aria-label="Filtrar tiragens por baralho">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={deckFilter === 'all'}
+                      className={`spread-guide-filter-chip ${deckFilter === 'all' ? 'is-active' : ''}`}
+                      onClick={() => setDeckFilter('all')}
+                    >
+                      Todos ({spreads.length})
+                    </button>
+                    {DECK_LIST.map((deck) => {
+                      const badge = DECK_BADGE_META[deck.id];
+                      const count = spreads.filter((sp) =>
+                        getCompatibleDeckIdsForSpread(sp).includes(deck.id)
+                      ).length;
+                      return (
+                        <button
+                          key={deck.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={deckFilter === deck.id}
+                          className={`spread-guide-filter-chip ${deckFilter === deck.id ? 'is-active' : ''}`}
+                          onClick={() => setDeckFilter(deck.id)}
+                        >
+                          <span
+                            className="spread-deck-tag-dot"
+                            style={{ backgroundColor: badge?.hex || '#C99B3B' }}
+                            aria-hidden="true"
+                          />
+                          {badge?.shortName || deck.shortName} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <div className="spread-guide-list">
-                    {spreads.map((spread) => {
+                    {filteredSpreads.map((spread) => {
                       const badgeInk = LIGHT_ACCENT_HEXES.has(spread.accentHex)
                         ? '#17130B'
                         : '#FFFFFF';
+                      const compatibleDeckIds = getCompatibleDeckIdsForSpread(spread);
                       return (
                         <m.button
                           key={spread.id}
@@ -225,7 +314,10 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
                             {spread.cardCount}
                           </span>
                           <div className="spread-guide-item-body">
-                            <div className="spread-guide-item-title">{spread.pt}</div>
+                            <div className="spread-guide-item-title-row">
+                              <span className="spread-guide-item-title">{spread.pt}</span>
+                              <SpreadDeckTags deckIds={compatibleDeckIds} />
+                            </div>
                             <div className="spread-guide-item-meta">
                               {spread.name} · {spread.whenToUsePt}
                             </div>
@@ -240,7 +332,7 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
                   </div>
 
                   <div className="spread-guide-notes">
-                    <span className="section-eyebrow">Notas do Tarot de Marselha</span>
+                    <span className="section-eyebrow">Notas de Leitura</span>
                     <p>{MANUAL_NOTES.reversals}</p>
                     <p style={{ marginTop: 6 }}>{MANUAL_NOTES.dominantSuit}</p>
                   </div>
@@ -253,101 +345,196 @@ export default function SpreadsGuideModal({ open, spreads, onClose, onStartSprea
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="spread-detail-header">
-                    <div className="spread-detail-pills">
-                      <span
-                        className="stage-pill"
-                        style={{
-                          background: activeSpread.accentHex,
-                          color: LIGHT_ACCENT_HEXES.has(activeSpread.accentHex)
-                            ? '#17130B'
-                            : '#FFFFFF',
-                        }}
+                  {(() => {
+                    const compatibleDeckIds = getCompatibleDeckIdsForSpread(activeSpread);
+                    const compatibleDeckNames = compatibleDeckIds
+                      .map((id) => DECK_CATALOG[id]?.name || DECK_BADGE_META[id]?.name || id)
+                      .join(' ou ');
+                    return (
+                      <>
+                        <div className="spread-detail-header">
+                          <div className="spread-detail-pills">
+                            <span
+                              className="stage-pill"
+                              style={{
+                                background: activeSpread.accentHex,
+                                color: LIGHT_ACCENT_HEXES.has(activeSpread.accentHex)
+                                  ? '#17130B'
+                                  : '#FFFFFF',
+                              }}
+                            >
+                              {activeSpread.cardCount}{' '}
+                              {activeSpread.cardCount === 1 ? 'carta' : 'cartas'}
+                            </span>
+                            <span className="stage-pill stage-pill-soft">
+                              {activeSpread.whenToUsePt}
+                            </span>
+                          </div>
+                          <div className="spread-detail-title-row">
+                            <h2 className="modal-title" style={{ marginTop: 10 }}>
+                              {activeSpread.pt}
+                            </h2>
+                            <SpreadDeckTags deckIds={compatibleDeckIds} />
+                          </div>
+                          <div className="spread-detail-subtitle">
+                            {activeSpread.name} · Compatível com {compatibleDeckNames}
+                          </div>
+                        </div>
+
+                        <SpreadDiagram
+                          spread={activeSpread}
+                          highlightedIndex={highlightedPos}
+                          onSelectIndex={setHighlightedPos}
+                        />
+
+                        <div className="detail-white-card" style={{ marginTop: 14 }}>
+                          <span className="section-eyebrow">Sobre esta tiragem</span>
+                          <p className="breakdown-text" style={{ marginBottom: 12 }}>
+                            {activeSpread.fullGuidePt}
+                          </p>
+                          {activeSpread.ritualTipPt && (
+                            <p className="breakdown-color-note">
+                              <strong>Dica de leitura:</strong> {activeSpread.ritualTipPt}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="detail-white-card" style={{ marginTop: 14 }}>
+                          <span className="section-eyebrow">Posições das lâminas</span>
+                          <ol className="spread-positions-list">
+                            {activeSpread.positions.map((pos) => {
+                              const isHighlighted = highlightedPos === pos.index;
+                              return (
+                                <li
+                                  key={pos.index}
+                                  className={`spread-position-row ${isHighlighted ? 'is-highlighted' : ''}`}
+                                  onMouseEnter={() => setHighlightedPos(pos.index)}
+                                  onMouseLeave={() => setHighlightedPos(null)}
+                                  onClick={() =>
+                                    setHighlightedPos(isHighlighted ? null : pos.index)
+                                  }
+                                >
+                                  <span className="spread-position-num">{pos.index}</span>
+                                  <div className="spread-position-text">
+                                    <div className="spread-position-pt">{pos.title}</div>
+                                    <div className="spread-position-en">{pos.en}</div>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+
+                        <div className="spread-detail-actions">
+                          <m.button
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            className="btn-primary"
+                            style={{ flex: 1 }}
+                            onClick={() => handleStart(activeSpread)}
+                          >
+                            <Sparkles size={16} /> Fazer esta tiragem
+                          </m.button>
+                          <m.button
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            className="btn-secondary"
+                            onClick={handleBackToList}
+                          >
+                            <ArrowLeft size={16} /> Outras tiragens
+                          </m.button>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </m.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {pendingDeckChoice && (
+                <m.div
+                  className="spread-deck-popup-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16 }}
+                  onClick={() => setPendingDeckChoice(null)}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Escolha o baralho para esta tiragem"
+                >
+                  <m.div
+                    className="spread-deck-popup-card"
+                    initial={{ scale: 0.94, opacity: 0, y: 12 }}
+                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                    exit={{ scale: 0.94, opacity: 0, y: 12 }}
+                    transition={{ type: 'spring', damping: 28, stiffness: 360 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="spread-deck-popup-head">
+                      <span className="mono-tag">
+                        <Layers size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />
+                        ESCOLHA O BARALHO
+                      </span>
+                      <button
+                        type="button"
+                        className="circle-btn-white"
+                        style={{ width: 34, height: 34 }}
+                        onClick={() => setPendingDeckChoice(null)}
+                        aria-label="Cancelar escolha de baralho"
                       >
-                        {activeSpread.cardCount}{' '}
-                        {activeSpread.cardCount === 1 ? 'carta' : 'cartas'}
-                      </span>
-                      <span className="stage-pill stage-pill-soft">
-                        {activeSpread.whenToUsePt}
-                      </span>
+                        <X size={15} />
+                      </button>
                     </div>
-                    <h2 className="modal-title" style={{ marginTop: 10 }}>
-                      {activeSpread.pt}
-                    </h2>
-                    <div className="spread-detail-subtitle">
-                      {activeSpread.name} · Tradição de Marselha
-                    </div>
-                  </div>
-
-                  <SpreadDiagram
-                    spread={activeSpread}
-                    highlightedIndex={highlightedPos}
-                    onSelectIndex={setHighlightedPos}
-                  />
-
-                  <div className="detail-white-card" style={{ marginTop: 14 }}>
-                    <span className="section-eyebrow">Sobre esta tiragem</span>
-                    <p className="breakdown-text" style={{ marginBottom: 12 }}>
-                      {activeSpread.fullGuidePt}
+                    <h3 className="spread-deck-popup-title">
+                      Qual baralho deseja usar em “{pendingDeckChoice.spread.pt}”?
+                    </h3>
+                    <p className="spread-deck-popup-sub">
+                      Esta tiragem funciona com mais de um baralho. Escolha com qual deseja iniciar:
                     </p>
-                    {activeSpread.ritualTipPt && (
-                      <p className="breakdown-color-note">
-                        <strong>Dica de leitura:</strong> {activeSpread.ritualTipPt}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="detail-white-card" style={{ marginTop: 14 }}>
-                    <span className="section-eyebrow">Posições das lâminas</span>
-                    <ol className="spread-positions-list">
-                      {activeSpread.positions.map((pos) => {
-                        const isHighlighted = highlightedPos === pos.index;
+                    <div className="spread-deck-popup-options">
+                      {pendingDeckChoice.deckIds.map((deckId, idx) => {
+                        const deckMeta = DECK_CATALOG[deckId];
+                        const badge = DECK_BADGE_META[deckId];
                         return (
-                          <li
-                            key={pos.index}
-                            className={`spread-position-row ${isHighlighted ? 'is-highlighted' : ''}`}
-                            onMouseEnter={() => setHighlightedPos(pos.index)}
-                            onMouseLeave={() => setHighlightedPos(null)}
+                          <button
+                            key={deckId}
+                            type="button"
+                            className="spread-deck-popup-option"
                             onClick={() =>
-                              setHighlightedPos(isHighlighted ? null : pos.index)
+                              launchSpreadWithDeck(pendingDeckChoice.spread.id, deckId)
                             }
                           >
-                            <span className="spread-position-num">{pos.index}</span>
-                            <div className="spread-position-text">
-                              <div className="spread-position-pt">{pos.title}</div>
-                              <div className="spread-position-en">{pos.en}</div>
-                            </div>
-                          </li>
+                            <span
+                              className="spread-deck-popup-dot"
+                              style={{ backgroundColor: badge?.hex || '#C99B3B' }}
+                              aria-hidden="true"
+                            />
+                            <span className="spread-deck-popup-option-text">
+                              <strong>
+                                {deckMeta?.name || badge?.name || deckId}
+                                {idx === 0 && (
+                                  <span className="spread-deck-default-pill">Padrão</span>
+                                )}
+                              </strong>
+                              <span>
+                                {deckMeta?.cardCount || 78} cartas · {deckMeta?.subtitle || ''}
+                              </span>
+                            </span>
+                            <ArrowUpRight size={16} aria-hidden="true" />
+                          </button>
                         );
                       })}
-                    </ol>
-                  </div>
-
-                  <div className="spread-detail-actions">
-                    <m.button
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      className="btn-primary"
-                      style={{ flex: 1 }}
-                      onClick={() => handleStart(activeSpread.id)}
-                    >
-                      <Sparkles size={16} /> Fazer esta tiragem
-                    </m.button>
-                    <m.button
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      className="btn-secondary"
-                      onClick={handleBackToList}
-                    >
-                      <ArrowLeft size={16} /> Outras tiragens
-                    </m.button>
-                  </div>
+                    </div>
+                  </m.div>
                 </m.div>
               )}
             </AnimatePresence>
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

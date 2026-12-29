@@ -140,6 +140,9 @@ export default function ReadingHub({
   onUnpinMandala,
   onInspectPinnedCard,
   onInspectCardFromSearch,
+  onSelectSpreadFromSearch,
+  onSelectAppShortcut,
+  journalEntries = [],
   onOpenSpreadsGuide,
   onTapFeedback,
 }) {
@@ -205,10 +208,18 @@ export default function ReadingHub({
         >
           {/* 1. Busca Rápida Global */}
           <QuickSearchBar
-            cards={cards}
-            spreads={spreads}
+            activeDeckId={activeDeckId}
+            journalEntries={journalEntries}
             onSelectCard={onInspectCardFromSearch}
-            onSelectSpread={handlePickSpread}
+            onSelectSpread={(spreadId, targetDeckId) => {
+              if (onSelectSpreadFromSearch) {
+                onSelectSpreadFromSearch(spreadId, targetDeckId);
+              } else {
+                handlePickSpread(spreadId);
+              }
+            }}
+            onSelectDeck={onChangeDeckId}
+            onSelectAppShortcut={onSelectAppShortcut}
           />
 
           {/* 2. Lâmina do Dia (Acima da dobra) */}
