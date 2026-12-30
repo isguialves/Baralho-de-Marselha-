@@ -369,17 +369,85 @@ app.post('/api/analyze', async (req, res) => {
       return res.status(400).json({ error: 'Dados da tiragem inválidos ou incompletos.' });
     }
 
+    const isLilifer = req.body?.deckId === 'lilifer';
+    const isLenormand = req.body?.deckId === 'lenormand';
+    const isPrism = req.body?.deckId === 'prism';
+    const deckLabel =
+      req.body?.deckName ||
+      (isPrism
+        ? 'Prism Oracle (Nicole Pivirotto · 45 cartas cromáticas em 9 famílias de cores)'
+        : isLenormand
+        ? 'Baralho Cigano · Petit Lenormand (36 cartas · BnF)'
+        : isLilifer
+        ? 'The Lilifer Tarot (Marion Costentin · 80 cartas, incluindo Lilith e Lúcifer)'
+        : 'Tarot de Marselha (CBD de Yoav Ben-Dov · Nicolas Conver 1760)');
+
     const cardsBlock = cards
       .map((item, idx) => {
         const posTitle = item.positionTitle || `Posição ${idx + 1}`;
         const c = item.card;
+
+        if (isPrism) {
+          const colorFamily = c.colorPt || c.suitPt || c.colorName || 'Cor';
+          return [
+            `Posição ${idx + 1} (${posTitle}): ${c.pt}${c.name && c.name !== c.pt ? ` (${c.name})` : ''} — Família de Cor: ${colorFamily}`,
+            `Significado cromático/emocional: ${c.meaning}`,
+            c.advice ? `Reflexão: ${c.advice}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+        }
+
+        if (isLenormand) {
+          const numPrefix = c.numeral ? `${c.numeral} · ` : '';
+          return [
+            `Posição ${idx + 1} (${posTitle}): ${numPrefix}${c.pt}${c.name && c.name !== c.pt ? ` (${c.name})` : ''}${c.playingCard ? ` · Naipe: ${c.playingCard}` : ''}${c.polarityLabel ? ` · Polaridade: ${c.polarityLabel}` : ''}`,
+            c.keywords?.length ? `Palavras-chave: ${c.keywords.join(', ')}` : '',
+            `Significado: ${c.meaning}`,
+            c.symbolism ? `Simbolismo cigano: ${c.symbolism}` : '',
+            c.advice ? `Conselho: ${c.advice}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+        }
+
+        if (isLilifer) {
+          const isPolarityCard = c.id === 'm22' || c.id === 'm23' || c.isLiliferExclusive;
+          const orientation = isPolarityCard
+            ? 'Carta de polaridade Lilifer (mesma energia direita ou invertida)'
+            : item.reversed
+            ? 'INVERTIDA (de ponta-cabeça)'
+            : 'Posição normal (direita)';
+          const activeMeaning =
+            !isPolarityCard && item.reversed && c.reversedMeaning ? c.reversedMeaning : c.meaning;
+          const elem = c.liliferElement || c.element || 'Éter';
+          const correspondences = [
+            c.planet ? `Astrologia/Planeta: ${c.planet}` : '',
+            c.stones ? `Pedras: ${c.stones}` : '',
+            c.herbs ? `Ervas: ${c.herbs}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return [
+            `Posição ${idx + 1} (${posTitle}): ${c.pt}${c.name && c.name !== c.pt ? ` (${c.name})` : ''} — ${c.suitPt} · Elemento: ${elem} · Orientação: ${orientation}`,
+            c.keywords?.length ? `Palavras-chave: ${c.keywords.join(', ')}` : '',
+            `Significado (${!isPolarityCard && item.reversed ? 'invertido' : 'direito'}): ${activeMeaning}`,
+            correspondences ? `Correspondências Lilifer: ${correspondences}` : '',
+            c.affirmation ? `Afirmação do manual: "${c.affirmation}"` : '',
+            c.symbolism ? `Simbolismo da carta: ${c.symbolism}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+        }
+
         const orientation = item.reversed ? 'INVERTIDA (de ponta-cabeça)' : 'Posição normal (direita)';
         const activeMeaning = item.reversed && c.reversedMeaning ? c.reversedMeaning : c.meaning;
         return [
           `Posição ${idx + 1} (${posTitle}): ${c.pt} (${c.name}) — ${c.suitPt} · Elemento: ${c.element || 'Éter'} · Orientação: ${orientation}`,
-          `Palavras-chave: ${(c.keywords || []).join(', ')}`,
+          c.keywords?.length ? `Palavras-chave: ${c.keywords.join(', ')}` : '',
           `Significado-base (${item.reversed ? 'invertido' : 'direito'}): ${activeMeaning}`,
           c.symbolism ? `Nota iconográfica de Marselha: ${c.symbolism}` : '',
+          c.advice ? `Reflexão: ${c.advice}` : '',
         ]
           .filter(Boolean)
           .join('\n');
@@ -387,13 +455,24 @@ app.post('/api/analyze', async (req, res) => {
       .join('\n\n');
 
     const dominantBlock = dominantSuit
-      ? `\nFamília predominante na mesa: ${dominantSuit.pt} (${dominantSuit.element})\nContexto de predominância: ${dominantSuit.inReading}\n`
+      ? isPrism
+        ? `\nCor dominante na mesa: ${dominantSuit.pt}${dominantSuit.inReading ? ` — ${dominantSuit.inReading}` : ''}\n`
+        : isLenormand
+        ? `\nTendência predominante na mesa: ${dominantSuit.pt}${dominantSuit.inReading ? ` — ${dominantSuit.inReading}` : ''}\n`
+        : `\nFamília predominante na mesa: ${dominantSuit.pt} (${dominantSuit.element})\nContexto de predominância: ${dominantSuit.inReading}\n`
+      : isPrism
+      ? '\nAs cores se distribuem de forma equilibrada pela mesa; observe o contraste entre tons quentes, frios e neutros.\n'
+      : isLenormand
+      ? '\nAs cartas se distribuem entre diferentes polaridades; observe o equilíbrio entre cartas de fluxo e de alerta.\n'
       : '\nAs cartas se distribuem entre diferentes famílias/elementos; observe a conversa entre Arcanos Maiores e Menores.\n';
 
     const isMandala = spread.id === 'mandala-doze-meses';
     const isAstroMandala = spread.id === 'mandala-astrologica';
     const isFunnel = spread.id === 'leitura-em-funil';
     const isYesNo = spread.id === 'sim-ou-nao';
+    const artTraditionLabel = isLilifer
+      ? 'das ilustrações e correspondências do The Lilifer Tarot'
+      : 'das xilogravuras do Tarot de Marselha';
 
     const analysisInstructions = isMandala
       ? `INSTRUÇÕES ESPECÍFICAS PARA A MANDALA DOS DOZE MESES:
@@ -418,7 +497,7 @@ Em vez de entregar significados soltos de livro, leia o conjunto das lâminas de
 2. **### 2. A História (O Que Acontece?)** — traduza as cartas em sequência como cenas conectadas de uma única narrativa (em 3 a 4 palavras-síntese + explicação fluida).
 3. **### 3. Os Papéis (Quem Age, Quem Fica?)** — compare quem está parado/preso e quem está em movimento nas cartas, convidando o consulente a reconhecer qual papel está vivendo agora.
 4. **### 4. O Peso (Arcanos Maiores vs. Naipes)** — analise a proporção exata entre Arcanos Maiores e Naipes (Paus, Copas, Espadas, Ouros): mostre se é um ajuste pontual/cotidiano ou uma grande fase inteira da vida.
-5. **### 5. O Detalhe Escondido & Resposta Direta** — destaque um detalhe iconográfico sutil das xilogravuras de Marselha (um gesto, olhar, objeto ou símbolo que quase ninguém nota) e feche com a resposta direta e prática para a pergunta do consulente.`
+5. **### 5. O Detalhe Escondido & Resposta Direta** — destaque um detalhe simbólico sutil ${artTraditionLabel} e feche com a resposta direta e prática para a pergunta do consulente.`
       : isYesNo
       ? `INSTRUÇÕES ESPECÍFICAS PARA A TIRAGEM SIM OU NÃO:
 O consulente fez uma pergunta fechada e puxou ${cards.length === 1 ? '1 carta (resposta rápida)' : '3 cartas (confirmação por maioria)'}. Leia a tendência pelo contexto real da pergunta — nunca como sentença rígida ou fatalista. Estruture em 3 seções curtas em Markdown (###):
@@ -428,21 +507,8 @@ O consulente fez uma pergunta fechada e puxou ${cards.length === 1 ? '1 carta (r
       : `INSTRUÇÕES PARA A ANÁLISE:
 Estruture a resposta em seções limpas com títulos em Markdown (###):
 1. **Panorama da Mesa & Clima Elemental** — destaque a proporção entre Arcanos Maiores e Menores, a família predominante (se houver) e a atmosfera geral da tiragem diante da pergunta.
-2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões com a iconografia de Marselha quando enriquecer a compreensão.
+2. **Leitura Posição por Posição** — interprete cada lâmina exatamente dentro do papel da sua posição na tiragem, respeitando sua orientação (normal ou invertida) e trazendo sutis conexões ${artTraditionLabel} quando enriquecer a compreensão.
 3. **Diálogo entre as Lâminas & Conselho Prático** — conecte as cartas entre si como uma narrativa coerente e encerre com 2 a 3 ações concretas ou perguntas reflexivas para o consulente levar consigo.`;
-
-    const isLilifer = req.body?.deckId === 'lilifer';
-    const isLenormand = req.body?.deckId === 'lenormand';
-    const isPrism = req.body?.deckId === 'prism';
-    const deckLabel =
-      req.body?.deckName ||
-      (isPrism
-        ? 'Prism Oracle (Nicole Pivirotto · 45 cartas cromáticas em 9 famílias de cores)'
-        : isLenormand
-        ? 'Baralho Cigano · Petit Lenormand (36 cartas · BnF)'
-        : isLilifer
-        ? 'The Lilifer Tarot (Marion Costentin · 80 cartas, incluindo Lilith e Lúcifer)'
-        : 'Tarot de Marselha (CBD de Yoav Ben-Dov · Nicolas Conver 1760)');
 
     const effectiveInstructions = isPrism
       ? `INSTRUÇÕES PARA A ANÁLISE (PRISM ORACLE):
@@ -452,7 +518,7 @@ Use estritamente a linguagem de psicologia e magia das cores do Prism Oracle. N�
 3. **### 3. Síntese & Ação Reflexiva** — conecte a jornada cromática da tiragem e encerre com 2 a 3 perguntas ou pequenos rituais práticos de autocuidado.`
       : isLenormand
       ? `INSTRUÇÕES PARA A ANÁLISE (PETIT LENORMAND / BARALHO CIGANO):
-Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitura objetiva, concreta e combinatória (substantivo + qualificador em pares, linhas, colunas, diagonais, espelhamentos e carta central). NÃO use terminologia de Tarô (não fale em Arcanos Maiores, Menores ou cartas invertidas). Estruture em 3 seções claras em Markdown (###):
+Use estritamente o método clássico do Baralho Cigano (Petit Lenormand): leitura objetiva, concreta e combinatória (substantivo + qualificador em pares, linhas, colunas, diagonais, espelhamentos e carta central), considerando também a polaridade e o naipe de baralho comum quando enriquecer. NÃO use terminologia de Tarô (não fale em Arcanos Maiores, Menores ou cartas invertidas). Estruture em 3 seções claras em Markdown (###):
 1. **### 1. Panorama & Polaridade da Mesa** — aponte o clima geral entre cartas positivas, neutras e de desafio, destacando a carta central/eixo quando houver.
 2. **### 2. Combinações, Pares & Posições** — leia as cartas em diálogo direto (pares adjacentes, linhas/colunas/diagonais no Bloco de 9, ou eixos na Cruz Cigana), traduzindo os símbolos para fatos concretos do cotidiano diante da pergunta.
 3. **### 3. Síntese Direta & Conselho Prático** — resuma a resposta em linguagem clara e encerre com 2 a 3 passos práticos para o consulente.`
@@ -474,6 +540,7 @@ DADOS DA TIRAGEM:
 
 CARTAS TIRADAS:
 ${cardsBlock}
+${dominantBlock}
 
 ${effectiveInstructions}${synthesisClosingRule}`
       : isLenormand
@@ -489,12 +556,13 @@ DADOS DA TIRAGEM:
 
 CARTAS TIRADAS:
 ${cardsBlock}
+${dominantBlock}
 
 ${effectiveInstructions}${synthesisClosingRule}`
       : `Você é um estudioso sensível, claro e acolhedor de tarologia, escrevendo para o aplicativo "Lâmina" com base no baralho ${deckLabel}.
 ${
   isLilifer
-    ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo próprio, elementos, planetas, signos, pedras, ervas, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas). Enriquecer a leitura com os símbolos, ervas, pedras ou afirmações do manual Lilifer quando pertinente.'
+    ? 'Nesta sessão o consulente está usando o The Lilifer Tarot (80 lâminas em aquarela com simbolismo próprio, elementos, planetas, signos, pedras, ervas, afirmações e as duas cartas de polaridade Lilith e Lúcifer, que mantêm a mesma energia direitas ou invertidas). Integre naturalmente os símbolos, correspondências (planeta, pedras, ervas) ou afirmações fornecidas nas cartas abaixo quando enriquecerem a leitura — NÃO fale em xilogravuras de Marselha.'
     : 'Nesta sessão o consulente está usando a tradição clássica do Tarot de Marselha.'
 }
 Responda em Português do Brasil com linguagem elegante, acessível para iniciantes, direta e reflexiva — sem fatalismo, sem previsões rígidas de destino e sem clichês místicos vazios. Quando houver cartas invertidas, trate-as de forma construtiva (energia bloqueada, internalizada, em excesso ou em maturação, nunca "azar").
@@ -575,6 +643,13 @@ ${effectiveInstructions}${synthesisClosingRule}`;
           lastErr = msg;
           lastStatus = response.status;
           console.warn(`[analyze] ${model.id} (try ${attempt}) HTTP ${response.status}: ${msg}`);
+          if (response.status === 402 || /prepayment credits|billing/i.test(msg)) {
+            return res.status(402).json({
+              error:
+                'Os créditos pré-pagos da sua chave Gemini no Google AI Studio acabaram. Adicione saldo ou use uma chave no plano gratuito em aistudio.google.com/billing.',
+              code: 'API_KEY_ERROR',
+            });
+          }
           if (response.status === 401 || response.status === 403 || (response.status === 400 && /API key/i.test(msg))) {
             return res.status(response.status).json({
               error: `Erro de autenticação na Gemini API: ${msg}`,
@@ -739,6 +814,13 @@ app.post('/api/tts', async (req, res) => {
         lastErr = msg;
         lastStatus = response.status;
         console.warn(`[tts] ${model.id} HTTP ${response.status}: ${msg}`);
+        if (response.status === 402 || /prepayment credits|billing/i.test(msg)) {
+          return res.status(402).json({
+            error:
+              'Os créditos pré-pagos da sua chave Gemini no Google AI Studio acabaram. Adicione saldo ou use uma chave no plano gratuito em aistudio.google.com/billing.',
+            code: 'API_KEY_ERROR',
+          });
+        }
         if (
           response.status === 401 ||
           response.status === 403 ||

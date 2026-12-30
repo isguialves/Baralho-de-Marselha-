@@ -240,22 +240,69 @@ function getDominantSuit(drawnSlots, suitsById) {
   return null;
 }
 
-function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode, reversalsEnabled) {
+function buildCopyPrompt(
+  spread,
+  question,
+  slots,
+  suitsById,
+  dominantSuit,
+  mode,
+  reversalsEnabled,
+  deckId = 'marselha'
+) {
+  const isPrism = deckId === 'prism';
+  const isLenormand = deckId === 'lenormand';
+  const isLilifer = deckId === 'lilifer';
+  const intro = isPrism
+    ? 'Faça uma leitura sensível e clara baseada no Prism Oracle (45 cartas cromáticas em 9 famílias de cores) em português do Brasil, sem usar termos de Tarô.'
+    : isLenormand
+    ? 'Faça uma leitura objetiva, concreta e combinatória fiel ao Baralho Cigano (Petit Lenormand · 36 cartas) em português do Brasil, sem usar termos de Tarô.'
+    : isLilifer
+    ? 'Faça uma leitura clara e acolhedora fiel ao The Lilifer Tarot (80 lâminas, incluindo Lilith e Lúcifer, com suas correspondências de planetas, pedras, ervas e afirmações) em português do Brasil.'
+    : 'Faça uma leitura clara, acolhedora e fiel à tradição do Tarot de Marselha (CBD Tarot · Nicolas Conver 1760, por Yoav Ben-Dov) em português do Brasil.';
+
   const lines = [
-    `Faça uma leitura clara, acolhedora e fiel à tradição do Tarot de Marselha (CBD Tarot · Nicolas Conver 1760, por Yoav Ben-Dov) em português do Brasil.`,
-    `Tiragem: ${spread.pt} (${spread.name}) · Modo: ${mode === 'physical' ? 'Baralho físico' : 'Virtual'} · Cartas invertidas: ${reversalsEnabled ? 'Ativadas' : 'Desativadas'}`,
+    intro,
+    `Tiragem: ${spread.pt} (${spread.name}) · Modo: ${mode === 'physical' ? 'Baralho físico' : 'Virtual'}${
+      !isPrism && !isLenormand
+        ? ` · Cartas invertidas: ${reversalsEnabled ? 'Ativadas' : 'Desativadas'}`
+        : ''
+    }`,
     `Pergunta/Intenção: ${question.trim() || 'Leitura aberta / orientação reflexiva do momento'}`,
     '',
-    'Lâminas tiradas:',
+    'Cartas tiradas:',
   ];
   slots.forEach((slot, idx) => {
     if (!slot.card) return;
-    const suit = suitsById[slot.card.suitId];
-    const isRev = Boolean(slot.reversed);
-    const activeMeaning = isRev && slot.card.reversedMeaning ? slot.card.reversedMeaning : slot.card.meaning;
+    const c = slot.card;
+    const suit = suitsById[c.suitId];
+    if (isPrism) {
+      lines.push(
+        `${idx + 1}. [${slot.positionTitle}] ${c.pt}${c.name && c.name !== c.pt ? ` (${c.name})` : ''} — Cor: ${c.colorPt || c.suitPt}`,
+        `   Significado: ${c.meaning}`
+      );
+      return;
+    }
+    if (isLenormand) {
+      lines.push(
+        `${idx + 1}. [${slot.positionTitle}] ${c.numeral ? `${c.numeral} · ` : ''}${c.pt}${c.playingCard ? ` (${c.playingCard})` : ''}${c.polarityLabel ? ` · ${c.polarityLabel}` : ''}`,
+        `   Significado: ${c.meaning}`
+      );
+      return;
+    }
+    const isPolarity = isLilifer && (c.id === 'm22' || c.id === 'm23' || c.isLiliferExclusive);
+    const isRev = !isPolarity && Boolean(slot.reversed);
+    const activeMeaning = isRev && c.reversedMeaning ? c.reversedMeaning : c.meaning;
+    const corr = isLilifer
+      ? [c.planet && `Planeta: ${c.planet}`, c.stones && `Pedras: ${c.stones}`, c.herbs && `Ervas: ${c.herbs}`]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
     lines.push(
-      `${idx + 1}. [${slot.positionTitle}] ${slot.card.pt} (${slot.card.name}) — ${slot.card.suitPt} (${slot.card.element})${isRev ? ' · INVERTIDA' : ''}`,
+      `${idx + 1}. [${slot.positionTitle}] ${c.pt} (${c.name}) — ${c.suitPt} (${c.liliferElement || c.element})${isRev ? ' · INVERTIDA' : ''}`,
       `   Significado (${isRev ? 'invertido' : 'direito'}): ${activeMeaning}`,
+      corr ? `   Correspondências Lilifer: ${corr}` : '',
+      isLilifer && c.affirmation ? `   Afirmação: "${c.affirmation}"` : '',
       suit ? `   Família: ${suit.shortArchetype}` : ''
     );
   });
@@ -285,7 +332,7 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
       '2) A História — o que acontece lendo as cenas em sequência?',
       '3) Os Papéis — quem age, quem fica parado e qual deles representa o consulente?',
       '4) O Peso — quantos Arcanos Maiores e quais Naipes apareceram?',
-      '5) O Detalhe — qual símbolo sutil das gravuras de Marselha revela a chave final?'
+      `5) O Detalhe — qual símbolo sutil ${isLilifer ? 'do Lilifer Tarot' : 'das gravuras de Marselha'} revela a chave final?`
     );
   } else if (spread.id === 'sim-ou-nao') {
     lines.push(
@@ -297,7 +344,10 @@ function buildCopyPrompt(spread, question, slots, suitsById, dominantSuit, mode,
     );
   }
   if (dominantSuit) {
-    lines.push('', `Família predominante (${dominantSuit.pt}): ${dominantSuit.inReading}`);
+    lines.push(
+      '',
+      `${isPrism ? 'Cor predominante' : 'Família predominante'} (${dominantSuit.pt}): ${dominantSuit.inReading}`
+    );
   }
   return lines.filter(Boolean).join('\n');
 }
@@ -2070,7 +2120,8 @@ export default function App() {
       suitsById,
       dominantSuit,
       mode,
-      reversalsEnabled
+      reversalsEnabled,
+      activeDeckId
     );
     try {
       await navigator.clipboard.writeText(txt);
