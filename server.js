@@ -181,10 +181,11 @@ async function readDailyAiUsage(uid) {
   return buildQuotaResult(memCount || 0, dateKey);
 }
 
-async function recordDailyAiUsage(uid, previousUsed) {
+async function recordDailyAiUsage(uid, previousUsed, cost = 1) {
+  const safeCost = Math.max(1, Number(cost) || 1);
   const dateKey = getBrazilDateKey();
   const docKey = `${uid}_${dateKey}`;
-  const nextUsed = Math.max((memoryAiUsage.get(docKey) || 0) + 1, (previousUsed || 0) + 1);
+  const nextUsed = Math.max((memoryAiUsage.get(docKey) || 0) + safeCost, (previousUsed || 0) + safeCost);
   memoryAiUsage.set(docKey, nextUsed);
 
   // Prune old date keys from memory map occasionally
@@ -222,7 +223,8 @@ async function recordDailyAiUsage(uid, previousUsed) {
   return buildQuotaResult(nextUsed, dateKey);
 }
 
-async function resolveAiRequestAuth(req) {
+async function resolveAiRequestAuth(req, { cost = 1 } = {}) {
+  const safeCost = Math.max(1, Number(cost) || 1);
   const headerKey =
     typeof req.headers['x-gemini-api-key'] === 'string'
       ? req.headers['x-gemini-api-key'].trim()
@@ -268,27 +270,32 @@ async function resolveAiRequestAuth(req) {
   const quota = await readDailyAiUsage(verified.uid);
   const docKey = `${verified.uid}_${quota.dateKey}`;
   const inFlight = inFlightAiByKey.get(docKey) || 0;
-  if (quota.used + inFlight >= quota.limit) {
+  const effectiveUsed = quota.used + inFlight;
+  if (effectiveUsed + safeCost > quota.limit) {
+    const remaining = Math.max(0, quota.limit - effectiveUsed);
     return {
       ok: false,
       status: 429,
       body: {
-        error: `Você atingiu o limite de ${quota.limit} usos gratuitos de IA por hoje. O limite renova à meia-noite ou você pode usar sua própria chave em Conta & Ajustes.`,
+        error:
+          safeCost > 1 && remaining > 0
+            ? `A Análise Visual Avançada consome ${safeCost} usos da cota gratuita, mas restam apenas ${remaining} hoje. Use a leitura padrão ou adicione sua chave em Conta & Ajustes.`
+            : `Você atingiu o limite de ${quota.limit} usos gratuitos de IA por hoje. O limite renova à meia-noite ou você pode usar sua própria chave em Conta & Ajustes.`,
         code: 'DAILY_QUOTA_EXCEEDED',
-        quota: buildQuotaResult(Math.min(quota.limit, quota.used + inFlight), quota.dateKey),
+        quota: buildQuotaResult(Math.min(quota.limit, effectiveUsed), quota.dateKey),
       },
     };
   }
 
-  // Reserve slot synchronously before yielding to upstream Gemini/TTS call
-  inFlightAiByKey.set(docKey, inFlight + 1);
+  // Reserve slot(s) synchronously before yielding to upstream Gemini/TTS call
+  inFlightAiByKey.set(docKey, inFlight + safeCost);
   let released = false;
   const releaseQuota = () => {
     if (released) return;
     released = true;
     const cur = inFlightAiByKey.get(docKey) || 0;
-    if (cur <= 1) inFlightAiByKey.delete(docKey);
-    else inFlightAiByKey.set(docKey, cur - 1);
+    if (cur <= safeCost) inFlightAiByKey.delete(docKey);
+    else inFlightAiByKey.set(docKey, cur - safeCost);
   };
 
   return { ok: true, apiKey: serverKey, usingServerKey: true, user: verified, quota, releaseQuota };
@@ -347,10 +354,38 @@ app.get('/api/ai-quota', async (req, res) => {
   }
 });
 
+function loadCardImagePart(card, deckId) {
+  const id = typeof card?.id === 'string' ? card.id.trim() : '';
+  if (!/^[a-z0-9_-]{1,32}$/i.test(id)) return null;
+  if (deckId === 'prism') return null;
+  const relPath =
+    deckId === 'lilifer'
+      ? path.join('cards', 'lilifer', `${id}.webp`)
+      : deckId === 'lenormand'
+      ? path.join('cards', 'lenormand', `${id}.webp`)
+      : path.join('cards', `${id}.webp`);
+  const absPath = path.join(distDir, relPath);
+  try {
+    if (!fs.existsSync(absPath)) return null;
+    const buf = fs.readFileSync(absPath);
+    if (!buf || buf.length < 100) return null;
+    return {
+      inlineData: {
+        mimeType: 'image/webp',
+        data: buf.toString('base64'),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 app.post('/api/analyze', async (req, res) => {
   let releaseQuota = () => {};
   try {
-    const authCheck = await resolveAiRequestAuth(req);
+    const visualAnalysis = Boolean(req.body?.visualAnalysis);
+    const quotaCost = visualAnalysis ? 2 : 1;
+    const authCheck = await resolveAiRequestAuth(req, { cost: quotaCost });
     if (!authCheck.ok) {
       return res.status(authCheck.status).json(authCheck.body);
     }
@@ -581,12 +616,46 @@ ${dominantBlock}
 
 ${effectiveInstructions}${synthesisClosingRule}`;
 
-    const modelsToTry = [
-      { id: 'gemini-3.5-flash-lite', timeoutMs: 18000 },
-      { id: 'gemini-flash-lite-latest', timeoutMs: 16000 },
-      { id: 'gemini-flash-latest', timeoutMs: 15000 },
-      { id: 'gemini-3.5-flash', timeoutMs: 18000 },
-    ];
+    const visualExtraRule = visualAnalysis
+      ? `\n\nMODO ANÁLISE VISUAL AVANÇADA (IMAGENS ANEXADAS):
+Além da interpretação tradicional, examine atentamente as imagens reais anexadas de cada carta (na ordem das posições) e inclua uma seção dedicada **### Análise Visual Profunda** antes da conclusão, destacando:
+- Direção dos olhares, rostos e corpos (quem olha para quem, quem dá as costas, continuidade visual entre cartas vizinhas);
+- Gestos, posturas, expressões e contraste entre movimento e pausa;
+- Cores, iluminação, luz e sombra ao longo da mesa (se a paleta escurece, clareia ou se repete);
+- Objetos, animais, elementos naturais ou símbolos visuais recorrentes que criam conexões extras para a resposta.`
+      : '';
+
+    const fullPrompt = `${prompt}${visualExtraRule}`;
+    const contentParts = [{ text: fullPrompt }];
+    let attachedImagesCount = 0;
+
+    if (visualAnalysis) {
+      const activeDeck = req.body?.deckId || 'marselha';
+      cards.forEach((item, idx) => {
+        const imgPart = loadCardImagePart(item.card, activeDeck);
+        if (imgPart) {
+          attachedImagesCount += 1;
+          contentParts.push({
+            text: `[Imagem da Posição ${idx + 1} (${item.positionTitle || `Posição ${idx + 1}`}): ${item.card.pt}${item.reversed ? ' — INVERTIDA 180°' : ''}]`,
+          });
+          contentParts.push(imgPart);
+        }
+      });
+    }
+
+    const modelsToTry = visualAnalysis
+      ? [
+          { id: 'gemini-3.5-flash', timeoutMs: 32000 },
+          { id: 'gemini-flash-latest', timeoutMs: 28000 },
+          { id: 'gemini-3.5-flash-lite', timeoutMs: 28000 },
+          { id: 'gemini-flash-lite-latest', timeoutMs: 26000 },
+        ]
+      : [
+          { id: 'gemini-3.5-flash-lite', timeoutMs: 18000 },
+          { id: 'gemini-flash-lite-latest', timeoutMs: 16000 },
+          { id: 'gemini-flash-latest', timeoutMs: 15000 },
+          { id: 'gemini-3.5-flash', timeoutMs: 18000 },
+        ];
     let lastErr = 'Não foi possível conectar ao Gemini.';
     let lastStatus = 502;
     const startedAt = Date.now();
@@ -595,7 +664,14 @@ ${effectiveInstructions}${synthesisClosingRule}`;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
         temperature: 0.72,
-        maxOutputTokens: isMandala || isAstroMandala || cards.length >= 10 ? 3200 : 1800,
+        maxOutputTokens:
+          isMandala || isAstroMandala || cards.length >= 10
+            ? visualAnalysis
+              ? 3800
+              : 3200
+            : visualAnalysis
+            ? 2400
+            : 1800,
       };
 
       const maxAttempts = model.id === 'gemini-flash-lite-latest' ? 2 : 1;
@@ -607,7 +683,7 @@ ${effectiveInstructions}${synthesisClosingRule}`;
             headers: { 'Content-Type': 'application/json' },
             signal: AbortSignal.timeout(model.timeoutMs),
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              contents: [{ role: 'user', parts: contentParts }],
               generationConfig,
             }),
           });
@@ -629,12 +705,12 @@ ${effectiveInstructions}${synthesisClosingRule}`;
             .trim();
           if (text) {
             const nextQuota = usingServerKey && user
-              ? await recordDailyAiUsage(user.uid, quota?.used || 0)
+              ? await recordDailyAiUsage(user.uid, quota?.used || 0, quotaCost)
               : null;
             console.log(
-              `[analyze] ok model=${model.id} cards=${cards.length} ms=${Date.now() - startedAt}${nextQuota ? ` quota=${nextQuota.used}/${nextQuota.limit}` : ''}`
+              `[analyze] ok model=${model.id} visual=${visualAnalysis} imgs=${attachedImagesCount} cards=${cards.length} ms=${Date.now() - startedAt}${nextQuota ? ` quota=${nextQuota.used}/${nextQuota.limit}` : ''}`
             );
-            return res.json({ analysis: text, model: model.id, quota: nextQuota });
+            return res.json({ analysis: text, model: model.id, visualAnalysis, quota: nextQuota });
           }
           lastErr = 'O modelo retornou uma resposta vazia.';
           break;

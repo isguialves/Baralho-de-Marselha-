@@ -561,7 +561,15 @@ export async function exportSingleReadingPdf({
   const filename = `lamina-${slugify(spread?.id || spread?.pt)}-${dateStamp}.pdf`;
   const pdfBlob = doc.output('blob');
 
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+  const isMobileShareDevice =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+  if (
+    isMobileShareDevice &&
+    typeof navigator.share === 'function' &&
+    typeof File === 'function'
+  ) {
     try {
       const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
       if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
@@ -570,7 +578,7 @@ export async function exportSingleReadingPdf({
           title: `Lâmina · ${spread?.pt || 'Tiragem de Marselha'}`,
           text: question.trim()
             ? `Tiragem "${spread?.pt}" — ${question.trim()}`
-            : `Tiragem completa "${spread?.pt}" gerada no Lâmina — Tarot de Marselha.`,
+            : `Tiragem completa "${spread?.pt}" gerada no Lâmina.`,
         });
         return { shared: true, filename };
       }

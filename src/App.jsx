@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, MotionConfig, m } from 'motion/react';
 import {
   Sparkles,
@@ -411,6 +412,8 @@ export default function App() {
   });
   const [aiQuota, setAiQuota] = useState(null);
   const [aiConsentModalOpen, setAiConsentModalOpen] = useState(false);
+  const [visualConfirmOpen, setVisualConfirmOpen] = useState(false);
+  const lastAiVisualRef = useRef(false);
   const pendingAiActionRef = useRef(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -2034,7 +2037,7 @@ export default function App() {
     return true;
   };
 
-  const handleGenerateAi = async ({ skipGate = false } = {}) => {
+  const handleGenerateAi = async ({ skipGate = false, visualAnalysis = false } = {}) => {
     if (!allReady) return;
     if (!isOnline) {
       setAiError('Você está sem internet agora. Copie o resumo abaixo ou tente novamente quando reconectar.');
@@ -2045,9 +2048,10 @@ export default function App() {
       return;
     }
     if (!apiKey && serverAiConfigured && !skipGate) {
-      const allowed = ensureAiAccess(() => handleGenerateAi({ skipGate: true }));
+      const allowed = ensureAiAccess(() => handleGenerateAi({ skipGate: true, visualAnalysis }));
       if (!allowed) return;
     }
+    lastAiVisualRef.current = visualAnalysis;
     setAiLoading(true);
     setAiError('');
     startAttuneAudio(immersiveEnabled, { loop: true });
@@ -2077,6 +2081,7 @@ export default function App() {
           mode,
           reversalsEnabled,
           dominantSuit,
+          visualAnalysis,
           cards: slots.map((s) => ({
             positionTitle: s.positionTitle,
             reversed: Boolean(s.reversed),
@@ -3089,6 +3094,27 @@ export default function App() {
                                   ? 'Gerar nova interpretação'
                                   : 'Gerar interpretação com IA'}
                               </KineticButton>
+                              <KineticButton
+                                variant="secondary"
+                                size="sm"
+                                disabled={aiLoading || !isOnline}
+                                icon={
+                                  aiLoading ? (
+                                    <Loader2 size={15} className="spin" />
+                                  ) : (
+                                    <Eye size={15} />
+                                  )
+                                }
+                                onClick={() => {
+                                  if (!apiKey && serverAiConfigured) {
+                                    setVisualConfirmOpen(true);
+                                  } else {
+                                    handleGenerateAi({ visualAnalysis: true });
+                                  }
+                                }}
+                              >
+                                Análise Visual Avançada
+                              </KineticButton>
                             </div>
                           </div>
 
@@ -3105,7 +3131,9 @@ export default function App() {
                                 <button
                                   type="button"
                                   className="alert-retry-btn"
-                                  onClick={() => handleGenerateAi()}
+                                  onClick={() =>
+                                    handleGenerateAi({ visualAnalysis: lastAiVisualRef.current })
+                                  }
                                 >
                                   <RefreshCw size={13} /> Tentar novamente
                                 </button>
@@ -3746,6 +3774,70 @@ export default function App() {
           setAiConsentModalOpen(false);
         }}
       />
+      {visualConfirmOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="spread-deck-popup-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar Análise Visual Avançada"
+            onClick={() => setVisualConfirmOpen(false)}
+          >
+            <div
+              className="spread-deck-popup-card"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="spread-deck-popup-head">
+                <span className="mono-tag">
+                  <Eye size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />
+                  ANÁLISE VISUAL AVANÇADA
+                </span>
+                <button
+                  type="button"
+                  className="circle-btn-white"
+                  style={{ width: 34, height: 34 }}
+                  onClick={() => setVisualConfirmOpen(false)}
+                  aria-label="Fechar aviso"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <h3 className="spread-deck-popup-title">
+                Esta leitura consome 2 usos da cota gratuita
+              </h3>
+              <p className="spread-deck-popup-sub">
+                A IA vai analisar as imagens reais das cartas sorteadas (olhares, gestos, cores, luz/sombra e símbolos repetidos) além da interpretação padrão.
+                {user && aiQuota
+                  ? ` Você tem ${aiQuota.remaining} de ${aiQuota.limit} usos restantes hoje.`
+                  : ` Sua conta gratuita tem até ${dailyAiLimit} usos por dia.`}
+              </p>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setVisualConfirmOpen(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={Boolean(user && aiQuota && aiQuota.remaining < 2)}
+                  onClick={() => {
+                    setVisualConfirmOpen(false);
+                    handleGenerateAi({ visualAnalysis: true });
+                  }}
+                >
+                  {user && aiQuota && aiQuota.remaining < 2
+                    ? 'Cota insuficiente hoje'
+                    : 'Gerar (2 usos)'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </MotionConfig>
   );
 }
