@@ -6,6 +6,15 @@ import { GyroProvider } from './context/GyroContext.jsx';
 import './index.css';
 import './holo.css';
 
+// Recover automatically if a new deploy replaced a lazy-loaded JS chunk while the tab was open
+window.addEventListener('vite:preloadError', () => {
+  const key = 'lamina_chunk_reload_once';
+  if (!window.sessionStorage.getItem(key)) {
+    window.sessionStorage.setItem(key, '1');
+    window.location.reload();
+  }
+});
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
