@@ -136,6 +136,7 @@ async function getCloudRunAccessToken() {
 }
 
 const memoryAiUsage = new Map();
+const inFlightAiByKey = new Map();
 
 function buildQuotaResult(used, dateKey) {
   const safeUsed = Math.max(0, Number(used) || 0);
@@ -227,7 +228,14 @@ async function resolveAiRequestAuth(req) {
       ? req.headers['x-gemini-api-key'].trim()
       : '';
   if (headerKey) {
-    return { ok: true, apiKey: headerKey, usingServerKey: false, user: null, quota: null };
+    return {
+      ok: true,
+      apiKey: headerKey,
+      usingServerKey: false,
+      user: null,
+      quota: null,
+      releaseQuota: () => {},
+    };
   }
 
   const serverKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -258,19 +266,32 @@ async function resolveAiRequestAuth(req) {
   }
 
   const quota = await readDailyAiUsage(verified.uid);
-  if (quota.used >= quota.limit) {
+  const docKey = `${verified.uid}_${quota.dateKey}`;
+  const inFlight = inFlightAiByKey.get(docKey) || 0;
+  if (quota.used + inFlight >= quota.limit) {
     return {
       ok: false,
       status: 429,
       body: {
         error: `Você atingiu o limite de ${quota.limit} usos gratuitos de IA por hoje. O limite renova à meia-noite ou você pode usar sua própria chave em Conta & Ajustes.`,
         code: 'DAILY_QUOTA_EXCEEDED',
-        quota,
+        quota: buildQuotaResult(Math.min(quota.limit, quota.used + inFlight), quota.dateKey),
       },
     };
   }
 
-  return { ok: true, apiKey: serverKey, usingServerKey: true, user: verified, quota };
+  // Reserve slot synchronously before yielding to upstream Gemini/TTS call
+  inFlightAiByKey.set(docKey, inFlight + 1);
+  let released = false;
+  const releaseQuota = () => {
+    if (released) return;
+    released = true;
+    const cur = inFlightAiByKey.get(docKey) || 0;
+    if (cur <= 1) inFlightAiByKey.delete(docKey);
+    else inFlightAiByKey.set(docKey, cur - 1);
+  };
+
+  return { ok: true, apiKey: serverKey, usingServerKey: true, user: verified, quota, releaseQuota };
 }
 
 const app = express();
@@ -327,16 +348,25 @@ app.get('/api/ai-quota', async (req, res) => {
 });
 
 app.post('/api/analyze', async (req, res) => {
+  let releaseQuota = () => {};
   try {
     const authCheck = await resolveAiRequestAuth(req);
     if (!authCheck.ok) {
       return res.status(authCheck.status).json(authCheck.body);
     }
     const { apiKey, usingServerKey, user, quota } = authCheck;
+    releaseQuota = authCheck.releaseQuota || releaseQuota;
 
     const { spread, question, cards, dominantSuit, mode, reversalsEnabled } = req.body || {};
-    if (!spread || !Array.isArray(cards) || cards.length === 0) {
-      return res.status(400).json({ error: 'Dados da tiragem incompletos.' });
+    if (
+      !spread ||
+      typeof spread !== 'object' ||
+      !Array.isArray(cards) ||
+      cards.length === 0 ||
+      cards.length > 16 ||
+      !cards.every((item) => item && item.card && typeof item.card.pt === 'string')
+    ) {
+      return res.status(400).json({ error: 'Dados da tiragem inválidos ou incompletos.' });
     }
 
     const cardsBlock = cards
@@ -571,6 +601,8 @@ ${effectiveInstructions}${synthesisClosingRule}`;
   } catch (err) {
     console.error('Analyze route error:', err instanceof Error ? err.message : String(err));
     return res.status(500).json({ error: 'Erro interno ao gerar a análise.' });
+  } finally {
+    releaseQuota();
   }
 });
 
@@ -638,12 +670,14 @@ function wrapPcmAsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample
 }
 
 app.post('/api/tts', async (req, res) => {
+  let releaseQuota = () => {};
   try {
     const authCheck = await resolveAiRequestAuth(req);
     if (!authCheck.ok) {
       return res.status(authCheck.status).json(authCheck.body);
     }
     const { apiKey, usingServerKey, user, quota } = authCheck;
+    releaseQuota = authCheck.releaseQuota || releaseQuota;
 
     const { text, voice = 'female' } = req.body || {};
     const voiceKey = voice === 'male' ? 'male' : 'female';
@@ -788,6 +822,8 @@ app.post('/api/tts', async (req, res) => {
   } catch (err) {
     console.error('TTS route error:', err instanceof Error ? err.message : String(err));
     return res.status(500).json({ error: 'Erro interno ao gerar o áudio.' });
+  } finally {
+    releaseQuota();
   }
 });
 

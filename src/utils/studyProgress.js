@@ -90,7 +90,7 @@ export function normalizeProgress(raw) {
     activeDates: dedupeStrings(raw.activeDates, 60),
     dailyCompletedDates: dedupeStrings(raw.dailyCompletedDates, 60),
     topicStats,
-    masteredItems: dedupeStrings(raw.masteredItems, 160),
+    masteredItems: dedupeStrings(raw.masteredItems, 350),
     weakItems: dedupeStrings(raw.weakItems, 100),
     history,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 64) : '',
@@ -158,9 +158,15 @@ export function getTopicMastery(progress, topicId) {
   if (topicId === 'suits') {
     masteredCount = mastered.filter((id) => id.startsWith('suit:')).length;
   } else if (topicId === 'majors') {
-    masteredCount = mastered.filter((id) => id.startsWith('card:m')).length;
+    masteredCount = mastered.filter(
+      (id) =>
+        id.startsWith('card:m') ||
+        id.startsWith('card:lilifer:m') ||
+        id.startsWith('card:lenormand:') ||
+        id.startsWith('card:prism:')
+    ).length;
   } else if (topicId === 'minors') {
-    masteredCount = mastered.filter((id) => /^card:[bced]/.test(id)).length;
+    masteredCount = mastered.filter((id) => /^card:(?:lilifer:)?[bced]/.test(id)).length;
   } else if (topicId === 'spreads') {
     masteredCount = mastered.filter(
       (id) => id.startsWith('spread:') || id.startsWith('practice:')

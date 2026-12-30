@@ -165,7 +165,7 @@ service cloud.firestore {
         && (!('activeDates' in data) || (data.activeDates is list && data.activeDates.size() <= 60))
         && (!('dailyCompletedDates' in data) || (data.dailyCompletedDates is list && data.dailyCompletedDates.size() <= 60))
         && (!('topicStats' in data) || isValidTopicStatsMap(data.topicStats))
-        && (!('masteredItems' in data) || (data.masteredItems is list && data.masteredItems.size() <= 160))
+        && (!('masteredItems' in data) || (data.masteredItems is list && data.masteredItems.size() <= 350))
         && (!('weakItems' in data) || (data.weakItems is list && data.weakItems.size() <= 100))
         && (!('history' in data) || (data.history is list && data.history.size() <= 40))
         && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));

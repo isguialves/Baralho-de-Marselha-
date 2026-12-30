@@ -5,8 +5,24 @@ import { stopCardAmbient } from '../utils/immersive.js';
 
 const TTS_VOICE_KEY = 'lamina_tts_voice';
 
-// Cache em memória (limpo ao recarregar) para evitar regerar áudio já sintetizado na sessão
+// Cache em memória limitado (evita vazamento de Blob/RAM no iOS Safari)
+const MAX_TTS_CACHE_ITEMS = 5;
 const audioUrlCache = new Map();
+
+function setCachedAudioUrl(key, url) {
+  if (audioUrlCache.has(key)) {
+    const prev = audioUrlCache.get(key);
+    if (prev && prev !== url) URL.revokeObjectURL(prev);
+    audioUrlCache.delete(key);
+  }
+  audioUrlCache.set(key, url);
+  while (audioUrlCache.size > MAX_TTS_CACHE_ITEMS) {
+    const oldestKey = audioUrlCache.keys().next().value;
+    const oldestUrl = audioUrlCache.get(oldestKey);
+    audioUrlCache.delete(oldestKey);
+    if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+  }
+}
 
 function hashText(str) {
   let h = 2166136261;
@@ -277,7 +293,7 @@ export default function TtsReaderBar({
       }
 
       const url = URL.createObjectURL(blob);
-      audioUrlCache.set(cacheKey, url);
+      setCachedAudioUrl(cacheKey, url);
       if (abortRef.current !== controller) return;
       abortRef.current = null;
       await attachAndPlay(url, cacheKey);
